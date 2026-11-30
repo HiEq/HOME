@@ -5612,7 +5612,7 @@ for (const sel of GLASS_SELECTORS) {
       instances.set(key, new LiquidGlass(el, {
         tint: base,
         tintTone: glassTone(),
-        frost: sel === '.glass-btn' ? 0.5 : 0.42
+        frost: 0
       }));
       glassBase.set(key, base);
       mountGlassClip(el);
@@ -5664,7 +5664,7 @@ function ensureMergeGlass() {
     mergeGlass = new LiquidGlass(mergeHost, {
       tint: alpha,
       tintTone: glassTone(),
-      frost: 0.42
+      frost: 0
     });
     instances.set('merge', mergeGlass);
     glassBase.set('merge', 0.5);
