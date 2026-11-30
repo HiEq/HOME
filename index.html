@@ -5555,27 +5555,34 @@ function bind(){
 /* 真·液态玻璃：WebGL2 折射（apple-liquid-glass-webgl，MIT，vendored in vendor/liquid-glass） */
 import { LiquidGlass } from './vendor/liquid-glass/index.js';
 
-const GLASS_TARGETS = ['.nav', '.toolbar', '.dock', 'footer'];
-const GLASS_TINT = { '.nav': 0.5, '.toolbar': 0.5, '.dock': 0.52, 'footer': 0.72 };
+const GLASS_SELECTORS = ['.nav', '.toolbar', '.dock', 'footer', '.home-title', '.glass-btn'];
+const GLASS_TINT = { '.nav': 0.5, '.toolbar': 0.5, '.dock': 0.52, 'footer': 0.72, '.home-title': 0.45, '.glass-btn': 0.34 };
+const GLASS_POS = { '.dock': 'fixed' };
 const instances = new Map();
+const glassBase = new Map();
 const glassTone = () => document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light';
 
-for (const sel of GLASS_TARGETS) {
-  const el = document.querySelector(sel);
-  if (!el) continue;
-  try {
-    instances.set(sel, new LiquidGlass(el, {
-      tint: GLASS_TINT[sel] ?? 0.5,
-      tintTone: glassTone(),
-      frost: 0.42
-    }));
-  } catch (e) {}
+for (const sel of GLASS_SELECTORS) {
+  document.querySelectorAll(sel).forEach((el, i) => {
+    if (GLASS_POS[sel]) el.style.position = GLASS_POS[sel];   /* 隐藏时（媒体查询未生效）别被库改成 relative */
+    const base = GLASS_TINT[sel] ?? 0.5;
+    const key = sel + '#' + i;
+    try {
+      instances.set(key, new LiquidGlass(el, {
+        tint: base,
+        tintTone: glassTone(),
+        frost: sel === '.glass-btn' ? 0.5 : 0.42
+      }));
+      glassBase.set(key, base);
+    } catch (e) {}
+  });
 }
 window.__liquidGlass = instances;
 window.__setGlassTint = (v) => {
   const base = Math.max(0, Math.min(0.9, Number(v) || 0));
-  instances.forEach((g, sel) => {
-    const t = Math.max(0, Math.min(0.95, base * ((GLASS_TINT[sel] || 0.5) / 0.5)));
+  instances.forEach((g, key) => {
+    const k = glassBase.get(key) || 0.5;
+    const t = Math.max(0, Math.min(0.95, base * (k / 0.5)));
     try { g.update({ tint: t }); } catch (e) {}
   });
 };
@@ -5591,7 +5598,11 @@ new MutationObserver(() => {
 }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
 
 function refreshGlass() {
-  instances.forEach((g) => { try { g.refresh(); } catch (e) {} });
+  const tone = glassTone();
+  instances.forEach((g) => {
+    try { g.update({ tintTone: tone }); } catch (e) {}
+    try { g.refresh(); } catch (e) {}
+  });
 }
 window.addEventListener('hashchange', () => setTimeout(refreshGlass, 320));
 window.addEventListener('load', () => setTimeout(refreshGlass, 600));
