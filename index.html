@@ -5562,6 +5562,28 @@ const instances = new Map();
 const glassBase = new Map();
 const glassTone = () => document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light';
 
+/* 画布比元素大一圈（bleed，用于采样折射），但库只认“左上角半径”这一种圆角，
+   所以像吸顶融合那种 0 0 16 16 的非对称圆角会被画成直角、盖住 CSS 圆角。
+   这里按元素自身的 CSS 圆角裁一下画布，让它和元素的盒子完全对齐。 */
+function clipGlassCanvas(el) {
+  const canvas = el.querySelector(':scope > canvas[data-liquid-glass-layer]');
+  if (!canvas || canvas.style.display === 'none') return;
+  const cr = canvas.getBoundingClientRect();
+  const er = el.getBoundingClientRect();
+  if (!cr.width || !cr.height || !er.width || !er.height) return;
+  const top = Math.max(0, er.top - cr.top);
+  const left = Math.max(0, er.left - cr.left);
+  const right = Math.max(0, cr.right - er.right);
+  const bottom = Math.max(0, cr.bottom - er.bottom);
+  const radius = getComputedStyle(el).borderRadius || '0';
+  const value = `inset(${top}px ${right}px ${bottom}px ${left}px round ${radius})`;
+  if (canvas.dataset.clip === value) return;
+  canvas.dataset.clip = value;
+  canvas.style.clipPath = value;
+  canvas.style.webkitClipPath = value;
+}
+window.__clipGlassCanvas = clipGlassCanvas;
+
 for (const sel of GLASS_SELECTORS) {
   document.querySelectorAll(sel).forEach((el, i) => {
     if (GLASS_POS[sel]) el.style.position = GLASS_POS[sel];   /* 隐藏时（媒体查询未生效）别被库改成 relative */
@@ -5571,7 +5593,8 @@ for (const sel of GLASS_SELECTORS) {
       instances.set(key, new LiquidGlass(el, {
         tint: base,
         tintTone: glassTone(),
-        frost: sel === '.glass-btn' ? 0.5 : 0.42
+        frost: sel === '.glass-btn' ? 0.5 : 0.42,
+        onRender: () => clipGlassCanvas(el)
       }));
       glassBase.set(key, base);
     } catch (e) {}
@@ -5603,9 +5626,21 @@ function refreshGlass() {
     try { g.update({ tintTone: tone }); } catch (e) {}
     try { g.refresh(); } catch (e) {}
   });
+  document.querySelectorAll('.nav, .toolbar, .dock, footer, .home-title, .glass-btn').forEach(clipGlassCanvas);
 }
 window.addEventListener('hashchange', () => setTimeout(refreshGlass, 320));
 window.addEventListener('load', () => setTimeout(refreshGlass, 600));
+
+/* 顶栏与工具条融合（吸顶）时圆角会变，画布裁切和玻璃形状都要立刻跟上 */
+let refreshTimer = 0;
+const scheduleRefresh = () => {
+  document.querySelectorAll('.nav, .toolbar').forEach(clipGlassCanvas);
+  clearTimeout(refreshTimer);
+  refreshTimer = setTimeout(refreshGlass, 80);
+};
+[document.querySelector('.nav-shell'), document.querySelector('.toolbar')].forEach((el) => {
+  if (el) new MutationObserver(scheduleRefresh).observe(el, { attributes: true, attributeFilter: ['class'] });
+});
 </script>
 </body>
 </html>
