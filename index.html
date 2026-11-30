@@ -1042,6 +1042,10 @@ footer .foot-links a:hover{color:var(--blue);text-decoration:none}
   box-shadow:0 12px 28px -16px rgba(31,42,58,.35), inset 0 .5px 0 rgba(255,255,255,.5);
 }
 :root[data-theme="dark"] .glass-btn{background:rgba(255,255,255,.10);box-shadow:0 12px 28px -16px rgba(0,0,0,.6), inset 0 .5px 0 rgba(255,255,255,.14)}
+/* 页脚文字在浅色玻璃上加深一档，保证可读 */
+footer,footer .foot-links a{color:#4a4a4e}
+footer .fstats b{color:var(--fg)}
+:root[data-theme="dark"] footer,:root[data-theme="dark"] footer .foot-links a{color:var(--fg2)}
 
 @media (prefers-reduced-motion:reduce){
   *,*::before,*::after{
@@ -5552,7 +5556,7 @@ function bind(){
 import { LiquidGlass } from './vendor/liquid-glass/index.js';
 
 const GLASS_TARGETS = ['.nav', '.toolbar', '.dock', 'footer'];
-const GLASS_TINT = { '.nav': 0.5, '.toolbar': 0.5, '.dock': 0.52, 'footer': 0.62 };
+const GLASS_TINT = { '.nav': 0.5, '.toolbar': 0.5, '.dock': 0.52, 'footer': 0.72 };
 const instances = new Map();
 const glassTone = () => document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light';
 
@@ -5569,8 +5573,11 @@ for (const sel of GLASS_TARGETS) {
 }
 window.__liquidGlass = instances;
 window.__setGlassTint = (v) => {
-  const t = Math.max(0, Math.min(0.9, Number(v) || 0));
-  instances.forEach((g) => { try { g.update({ tint: t }); } catch (e) {} });
+  const base = Math.max(0, Math.min(0.9, Number(v) || 0));
+  instances.forEach((g, sel) => {
+    const t = Math.max(0, Math.min(0.95, base * ((GLASS_TINT[sel] || 0.5) / 0.5)));
+    try { g.update({ tint: t }); } catch (e) {}
+  });
 };
 try {
   const saved = parseInt(localStorage.getItem('layout.glassAlpha') || '', 10);
