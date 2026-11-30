@@ -30,9 +30,14 @@
   --shadow-card:0 1px 2px rgba(0,0,0,.04), 0 8px 24px rgba(0,0,0,.06);
   --shadow-card-hover:0 6px 14px rgba(0,0,0,.08), 0 24px 60px rgba(0,0,0,.12);
   --shadow-elev:0 20px 60px rgba(0,0,0,.18);
-  --glass:rgba(255,255,255,.7);
-  --glass-strong:rgba(255,255,255,.52);
-  --glass-tint:linear-gradient(165deg, rgba(255,255,255,.26), rgba(255,255,255,.07) 42%, rgba(255,255,255,0) 100%);
+  --thumb-bg:rgba(255,255,255,.55);
+  --thumb-shadow:0 2px 10px rgba(0,0,0,.10), inset 0 1px 0 rgba(255,255,255,.95);
+  --thumb-ring:linear-gradient(155deg, rgba(255,255,255,.98), rgba(255,255,255,.35) 45%, rgba(255,255,255,.12));
+  --glass:rgba(255,255,255,.66);
+  --glass-base:255 255 255;
+  --glass-alpha:.42;
+  --glass-strong:rgb(var(--glass-base) / var(--glass-alpha));
+  --glass-tint:linear-gradient(165deg, rgba(255,255,255,.18), rgba(255,255,255,.04) 42%, rgba(255,255,255,0) 100%);
   --glass-hi:rgba(255,255,255,.95);
   --glass-ring:linear-gradient(150deg, rgba(255,255,255,.98), rgba(255,255,255,.28) 32%, rgba(255,255,255,0) 56%, rgba(255,255,255,.55));
   --glass-shadow:0 1px 2px rgba(0,0,0,.05), 0 10px 30px -12px rgba(0,0,0,.18), 0 30px 64px -32px rgba(0,0,0,.28);
@@ -55,9 +60,14 @@
     --shadow-card:0 1px 2px rgba(0,0,0,.5), 0 8px 24px rgba(0,0,0,.45);
     --shadow-card-hover:0 6px 14px rgba(0,0,0,.5), 0 24px 60px rgba(0,0,0,.6);
     --shadow-elev:0 20px 60px rgba(0,0,0,.7);
-    --glass:rgba(22,22,23,.7);
-    --glass-strong:rgba(24,24,26,.55);
-    --glass-tint:linear-gradient(165deg, rgba(255,255,255,.055), rgba(255,255,255,.015) 42%, rgba(255,255,255,0) 100%);
+    --glass:rgba(22,22,23,.64);
+    --glass-base:24 24 26;
+    --glass-alpha:.46;
+    --glass-strong:rgb(var(--glass-base) / var(--glass-alpha));
+    --glass-tint:linear-gradient(165deg, rgba(255,255,255,.04), rgba(255,255,255,.01) 42%, rgba(255,255,255,0) 100%);
+    --thumb-bg:rgba(255,255,255,.16);
+    --thumb-shadow:0 2px 10px rgba(0,0,0,.5), inset 0 1px 0 rgba(255,255,255,.2);
+    --thumb-ring:linear-gradient(155deg, rgba(255,255,255,.45), rgba(255,255,255,.12) 45%, rgba(255,255,255,.04));
     --glass-hi:rgba(255,255,255,.22);
     --glass-ring:linear-gradient(150deg, rgba(255,255,255,.42), rgba(255,255,255,.08) 34%, rgba(255,255,255,0) 58%, rgba(255,255,255,.2));
     --glass-shadow:0 1px 2px rgba(0,0,0,.45), 0 12px 34px -12px rgba(0,0,0,.65), 0 34px 72px -34px rgba(0,0,0,.85);
@@ -653,8 +663,8 @@ footer .foot-links a:hover{color:var(--blue);text-decoration:none}
 .seg-opt:active{transform:scale(.93)}
 .seg-thumb{
   position:absolute;top:0;left:0;z-index:0;height:100%;border-radius:980px;
-  background:var(--bg-elev);
-  box-shadow:0 1px 5px rgba(0,0,0,.18), inset 0 1px 0 rgba(255,255,255,.45);
+  background:var(--thumb-bg);
+  box-shadow:var(--thumb-shadow);
   transition:transform .34s var(--spring), width .34s var(--spring), height .2s;
 }
 /* 液态玻璃矩形：镜面高光 + 发丝描边（悬浮层带真实模糊，平铺层用颜色模拟以免耗性能） */
@@ -896,9 +906,19 @@ footer .foot-links a:hover{color:var(--blue);text-decoration:none}
 .dock-inner{position:relative;display:flex;gap:4px}
 .dock-thumb{
   position:absolute;top:0;left:0;height:100%;border-radius:22px;z-index:0;
-  background:var(--bg-elev);
-  box-shadow:0 1px 5px rgba(0,0,0,.16), inset 0 1px 0 rgba(255,255,255,.45);
+  background:var(--thumb-bg);
+  box-shadow:var(--thumb-shadow);
   transition:transform .32s var(--spring), width .32s var(--spring);
+}
+/* 选中滑块也做成玻璃：半透明 + 边缘高光 */
+.seg-thumb::after,.dock-thumb::after{
+  content:'';position:absolute;inset:0;border-radius:inherit;padding:1px;
+  background:var(--thumb-ring);
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);
+  -webkit-mask-composite:xor;
+  mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);
+  mask-composite:exclude;
+  pointer-events:none;
 }
 .dock-item{
   position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;gap:3px;
@@ -1009,18 +1029,18 @@ footer .foot-links a:hover{color:var(--blue);text-decoration:none}
 }
 
 /* ---------- Liquid Glass 2.0：边缘高光 + 环境染色 + 浮动阴影 ---------- */
-.nav,.toolbar,.dock,.toast,.dd-menu{
+.nav,.toolbar,.dock,.toast,.dd-menu,footer{
   background-color:var(--glass-strong);
   background-image:var(--glass-tint);
-  -webkit-backdrop-filter:var(--lg-filter, saturate(190%) blur(28px) brightness(1.03));
-  backdrop-filter:var(--lg-filter, saturate(190%) blur(28px) brightness(1.03));
+  -webkit-backdrop-filter:saturate(190%) blur(22px) brightness(1.02);
+  backdrop-filter:saturate(190%) blur(22px) brightness(1.02);
   box-shadow:
     inset 0 1px 0 var(--glass-hi),
     inset 0 -1px 0 rgba(0,0,0,.06),
     var(--glass-shadow);
 }
 /* 1px 渐变描边：模拟玻璃边缘的折射高光，中间保持通透 */
-.nav::after,.toolbar::after,.dock::after,.toast::after,.dd-menu::after{
+.nav::after,.toolbar::after,.dock::after,.toast::after,.dd-menu::after,footer::after{
   content:'';position:absolute;inset:0;border-radius:inherit;padding:1px;
   background:var(--glass-ring);
   -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);
@@ -1400,6 +1420,14 @@ footer .foot-links a:hover{color:var(--blue);text-decoration:none}
     </div>
 
     <div class="divider"></div>
+    <div class="mini-title">液态玻璃透明度</div>
+    <div style="display:flex;gap:12px;align-items:center">
+      <input type="range" id="glassRange" min="10" max="80" step="1" value="42" style="flex:1;accent-color:var(--blue)">
+      <span class="count" id="glassVal" style="min-width:42px;text-align:right">42%</span>
+    </div>
+    <p class="hint" style="margin-top:6px">数值越小越透明。只影响本机浏览器，不写入仓库。</p>
+
+    <div class="divider"></div>
     <div class="mini-title">主页 Live2D 桌宠</div>
     <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
       <button class="btn tint sm" id="btnL2dEdit">调整位置、表情与大小…</button>
@@ -1607,6 +1635,7 @@ var EN = {
   '暂无杂图':'No images yet', '进入管理模式，即可上传杂图。':'Enter admin mode to upload images.',
   '当前板块：{name}':'Active section: {name}',
   '主页背景':'Homepage background', '更换背景图…':'Change background…', '当前：{v}':'Current: {v}',
+  '液态玻璃透明度':'Liquid glass opacity', '数值越小越透明。只影响本机浏览器，不写入仓库。':'Lower is more transparent. Stored in this browser only.',
   /* 主页 Live2D（位置 / 表情编辑） */
   '主页 Live2D 桌宠':'Homepage Live2D pet',
   '调整位置、表情与大小…':'Adjust position, expression & size…',
@@ -5340,6 +5369,26 @@ function bind(){
     $('bgInput').value = '';
     if(f) applyHomeBg(f);
   });
+  /* 液态玻璃透明度（只存本机） */
+  var gRange = $('glassRange'), gVal = $('glassVal');
+  if(gRange && gVal){
+    var gSaved = 0;
+    try{ gSaved = parseInt(localStorage.getItem('layout.glassAlpha') || '', 10); }catch(e){}
+    if(gSaved >= 10 && gSaved <= 80){
+      gRange.value = String(gSaved);
+      document.documentElement.style.setProperty('--glass-alpha', (gSaved / 100).toFixed(2));
+    }else{
+      var gCur = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--glass-alpha'));
+      gRange.value = String(Math.round((gCur || .42) * 100));
+    }
+    gVal.textContent = gRange.value + '%';
+    gRange.addEventListener('input', function(){
+      var v = +gRange.value;
+      gVal.textContent = v + '%';
+      document.documentElement.style.setProperty('--glass-alpha', (v / 100).toFixed(2));
+      try{ localStorage.setItem('layout.glassAlpha', String(v)); }catch(e){}
+    });
+  }
   /* 悬停小预览：鼠标移开（移动超过阈值）即退出并恢复循环 */
   document.addEventListener('mousemove', function(e){
     if(!MW.peek) return;
@@ -5506,160 +5555,6 @@ function bind(){
 
 })();
 </script>
-<svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" style="position:absolute;overflow:hidden" color-interpolation-filters="sRGB" aria-hidden="true"><defs id="lg-defs"></defs></svg>
-<script>
-/* Liquid Glass：SVG 边缘折射（参考 github.com/archisvaze/liquid-glass）
-   仅 Chromium 支持 backdrop-filter: url(#filter)，其它浏览器自动退回普通模糊。 */
-(function(){
-  var ok = false;
-  try{ ok = !!(window.CSS && (CSS.supports('backdrop-filter','url(#x)') || CSS.supports('-webkit-backdrop-filter','url(#x)'))); }catch(e){}
-  if(!ok) return;
-  var defs = document.getElementById('lg-defs');
-  if(!defs) return;
 
-  var TARGETS = [
-    {sel:'.nav',     radius:16, bezel:12, thick:24, ior:2.2, ratio:.50, blur:3, spec:.42, sat:1.08},
-    {sel:'.toolbar', radius:16, bezel:12, thick:24, ior:2.2, ratio:.50, blur:3, spec:.38, sat:1.08},
-    {sel:'.dock',    radius:28, bezel:14, thick:28, ior:2.2, ratio:.55, blur:4, spec:.48, sat:1.08},
-    {sel:'.dd-menu', radius:16, bezel:9,  thick:18, ior:2.2, ratio:.42, blur:3, spec:.34, sat:1.06},
-    {sel:'.toast',   radius:14, bezel:9,  thick:18, ior:2.2, ratio:.42, blur:3, spec:.34, sat:1.06}
-  ];
-  var seq = 0;
-
-  function heightFn(x){ return Math.pow(1 - Math.pow(1 - x, 4), 0.25); }   /* squircle */
-
-  function profile(thick, bezel, ior, n){
-    var eta = 1 / ior, p = new Float64Array(n), i;
-    for(i = 0; i < n; i++){
-      var x = i / n, y = heightFn(x);
-      var dx = x < 1 ? 0.0001 : -0.0001;
-      var deriv = (heightFn(x + dx) - y) / dx;
-      var mag = Math.sqrt(deriv * deriv + 1);
-      var nx = -deriv / mag, ny = -1 / mag;
-      var dot = ny;
-      var k = 1 - eta * eta * (1 - dot * dot);
-      if(k < 0){ p[i] = 0; continue; }
-      var sq = Math.sqrt(k);
-      var ry = eta - (eta * dot + sq) * ny;
-      p[i] = ry === 0 ? 0 : (-(eta * dot + sq) * nx) * ((y * bezel + thick) / ry);
-    }
-    return p;
-  }
-
-  function dispMap(w, h, radius, bezel, prof, maxDisp){
-    var c = document.createElement('canvas'); c.width = w; c.height = h;
-    var ctx = c.getContext('2d'), img = ctx.createImageData(w, h), d = img.data, i;
-    for(i = 0; i < d.length; i += 4){ d[i] = 128; d[i+1] = 128; d[i+2] = 0; d[i+3] = 255; }
-    var r = radius, rSq = r * r, r1Sq = (r + 1) * (r + 1), rBSq = Math.max(r - bezel, 0) * Math.max(r - bezel, 0);
-    var wB = w - r * 2, hB = h - r * 2, S = prof.length;
-    for(var y1 = 0; y1 < h; y1++){
-      for(var x1 = 0; x1 < w; x1++){
-        var x = x1 < r ? x1 - r : (x1 >= w - r ? x1 - r - wB : 0);
-        var y = y1 < r ? y1 - r : (y1 >= h - r ? y1 - r - hB : 0);
-        var dSq = x * x + y * y;
-        if(dSq > r1Sq || dSq < rBSq) continue;
-        var dist = Math.sqrt(dSq), fromSide = r - dist;
-        var op = dSq < rSq ? 1 : 1 - (dist - Math.sqrt(rSq)) / (Math.sqrt(r1Sq) - Math.sqrt(rSq));
-        if(op <= 0 || dist === 0) continue;
-        var bi = Math.min(((fromSide / bezel) * S) | 0, S - 1);
-        var disp = prof[bi] || 0;
-        var dX = (-x / dist * disp) / maxDisp, dY = (-y / dist * disp) / maxDisp;
-        var idx = (y1 * w + x1) * 4;
-        d[idx] = (128 + dX * 127 * op + 0.5) | 0;
-        d[idx+1] = (128 + dY * 127 * op + 0.5) | 0;
-      }
-    }
-    ctx.putImageData(img, 0, 0);
-    return c.toDataURL();
-  }
-
-  function specMap(w, h, radius, bezel, angle){
-    var c = document.createElement('canvas'); c.width = w; c.height = h;
-    var ctx = c.getContext('2d'), img = ctx.createImageData(w, h), d = img.data, i;
-    for(i = 0; i < d.length; i += 4){ d[i] = 0; d[i+1] = 0; d[i+2] = 0; d[i+3] = 0; }
-    var r = radius, rSq = r * r, r1Sq = (r + 1) * (r + 1), rBSq = Math.max(r - bezel, 0) * Math.max(r - bezel, 0);
-    var wB = w - r * 2, hB = h - r * 2;
-    var sv = [Math.cos(angle), Math.sin(angle)];
-    for(var y1 = 0; y1 < h; y1++){
-      for(var x1 = 0; x1 < w; x1++){
-        var x = x1 < r ? x1 - r : (x1 >= w - r ? x1 - r - wB : 0);
-        var y = y1 < r ? y1 - r : (y1 >= h - r ? y1 - r - hB : 0);
-        var dSq = x * x + y * y;
-        if(dSq > r1Sq || dSq < rBSq) continue;
-        var dist = Math.sqrt(dSq), fromSide = r - dist;
-        var op = dSq < rSq ? 1 : 1 - (dist - Math.sqrt(rSq)) / (Math.sqrt(r1Sq) - Math.sqrt(rSq));
-        if(op <= 0 || dist === 0) continue;
-        var cos = x / dist, sin = -y / dist;
-        var dot = Math.abs(cos * sv[0] + sin * sv[1]);
-        var edge = Math.sqrt(Math.max(0, 1 - (1 - fromSide) * (1 - fromSide)));
-        var coeff = dot * edge;
-        var col = (255 * coeff) | 0, alpha = (col * coeff * op) | 0;
-        var idx = (y1 * w + x1) * 4;
-        d[idx] = col; d[idx+1] = col; d[idx+2] = col; d[idx+3] = alpha;
-      }
-    }
-    ctx.putImageData(img, 0, 0);
-    return c.toDataURL();
-  }
-
-  function build(t){
-    var el = document.querySelector(t.sel);
-    if(!el) return;
-    var w = el.offsetWidth, h = el.offsetHeight;
-    if(w < 24 || h < 14) return;
-    var radius = Math.min(t.radius, w / 2, h / 2);
-    var bezel = Math.max(1, Math.min(t.bezel, radius - 1, Math.min(w, h) / 2 - 1));
-    var prof = profile(t.thick, bezel, t.ior, 128), maxDisp = 1, i;
-    for(i = 0; i < prof.length; i++) maxDisp = Math.max(maxDisp, Math.abs(prof[i]));
-    var dUrl = dispMap(w, h, radius, bezel, prof, maxDisp);
-    var sUrl = specMap(w, h, radius, bezel * 2.5, Math.PI / 3);
-    var id = 'lgf' + (++seq);
-    var f = document.createElementNS('http://www.w3.org/2000/svg', 'filter');
-    f.setAttribute('id', id);
-    f.setAttribute('x', '0'); f.setAttribute('y', '0');
-    f.setAttribute('width', '100%'); f.setAttribute('height', '100%');
-    f.setAttribute('color-interpolation-filters', 'sRGB');
-    f.innerHTML =
-      '<feGaussianBlur in="SourceGraphic" stdDeviation="' + t.blur + '" result="b"/>' +
-      '<feImage href="' + dUrl + '" x="0" y="0" width="' + w + '" height="' + h + '" result="m"/>' +
-      '<feDisplacementMap in="b" in2="m" scale="' + (maxDisp * t.ratio).toFixed(2) + '" xChannelSelector="R" yChannelSelector="G" result="d"/>' +
-      '<feColorMatrix in="d" type="saturate" values="' + t.sat + '" result="ds"/>' +
-      '<feImage href="' + sUrl + '" x="0" y="0" width="' + w + '" height="' + h + '" result="s"/>' +
-      '<feComposite in="ds" in2="s" operator="in" result="sm"/>' +
-      '<feComponentTransfer in="s" result="sf"><feFuncA type="linear" slope="' + t.spec + '"/></feComponentTransfer>' +
-      '<feBlend in="sm" in2="d" mode="normal" result="o"/>' +
-      '<feBlend in="sf" in2="o" mode="normal"/>';
-    if(el._lgFilter && el._lgFilter.parentNode) el._lgFilter.parentNode.removeChild(el._lgFilter);
-    defs.appendChild(f);
-    el._lgFilter = f;
-    el._lgSig = w + 'x' + h;
-    el.style.setProperty('--lg-filter', 'url(#' + id + ')');
-  }
-
-  function buildAll(){ for(var i = 0; i < TARGETS.length; i++) build(TARGETS[i]); }
-  var timer = 0;
-  function schedule(){ clearTimeout(timer); timer = setTimeout(buildAll, 180); }
-
-  buildAll();
-  window.addEventListener('resize', schedule);
-  window.addEventListener('load', schedule);
-  window.addEventListener('hashchange', schedule);
-  /* 兜底：路由切换后元素才显示 / 尺寸变化时补建（RO 在 display:none→block 时不一定靠谱） */
-  setInterval(function(){
-    for(var i = 0; i < TARGETS.length; i++){
-      var t = TARGETS[i], el = document.querySelector(t.sel);
-      if(!el) continue;
-      var s = el.offsetWidth + 'x' + el.offsetHeight;
-      if(s !== '0x0' && s !== el._lgSig) build(t);
-    }
-  }, 1200);
-  if(window.ResizeObserver){
-    try{
-      var ro = new ResizeObserver(schedule);
-      TARGETS.forEach(function(t){ var el = document.querySelector(t.sel); if(el) ro.observe(el); });
-    }catch(e){}
-  }
-})();
-</script>
 </body>
 </html>
