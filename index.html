@@ -235,6 +235,7 @@ main{flex:1 0 auto}
   color:var(--fg);        /* 黑色（浅色模式）；深色模式下玻璃变深、字随之变亮保持可读 */
 }
 /* 打字机光标：逐字输入时跟随，完成后在末尾持续闪烁的 _ */
+.home-title-text{display:inline-flex;align-items:baseline;white-space:nowrap}
 .home-caret{
   display:inline-block;margin-left:2px;
   animation:caretBlink 1s steps(1, end) infinite;
@@ -1047,6 +1048,26 @@ footer,footer .foot-links a{color:#4a4a4e}
 footer .fstats b{color:var(--fg)}
 :root[data-theme="dark"] footer,:root[data-theme="dark"] footer .foot-links a{color:var(--fg2)}
 
+/* ---------- WebGL 玻璃：画布接管后去掉旧的 CSS 毛玻璃层 ---------- */
+/* 只在 webgl 成功时生效；fallback 继续用原来的 CSS 毛玻璃 */
+[data-liquid-glass="webgl"]{
+  background:transparent !important;
+  -webkit-backdrop-filter:none !important;backdrop-filter:none !important;
+  box-shadow:none !important;border-color:transparent !important;
+}
+/* 画布比元素大一圈（refraction 采样区）。套一层裁切盒，既按元素的
+   真实圆角裁掉多余部分，也避免画布把文档撑出横向/纵向滚动条。
+   注意只裁画布，不裁导航菜单等兄弟节点。 */
+.glass-canvas-clip{
+  position:absolute;inset:-1px;overflow:hidden;border-radius:inherit;
+  pointer-events:none;
+}
+/* 吸顶融合时覆盖顶栏 + 工具条的整块玻璃（由 JS 定位） */
+.stack-glass-merge{
+  position:fixed;left:0;top:0;width:0;height:0;display:none;
+  border-radius:16px;pointer-events:none;z-index:55;
+}
+
 @media (prefers-reduced-motion:reduce){
   *,*::before,*::after{
     animation-duration:.001ms !important;animation-iteration-count:1 !important;
@@ -1108,7 +1129,7 @@ footer .fstats b{color:var(--fg)}
     <div class="home-bg" id="homeBg"></div>
     <div class="home-hero">
       <div class="home-hero-inner">
-        <h1 class="home-title">HiEQ is here~</h1>
+        <h1 class="home-title"><span class="home-title-text">HiEQ is here~</span></h1>
         <div class="home-links">
           <a class="glass-btn" href="https://github.com/HiEq" target="_blank" rel="noopener">Github主页</a>
           <a class="glass-btn" href="https://space.bilibili.com/571650607" target="_blank" rel="noopener">Bilibili主页</a>
@@ -2605,17 +2626,19 @@ function scheduleFitHome(){
 function typeHomeTitle(){
   var t = document.querySelector('.home-title');
   if(!t || t.getAttribute('data-typed') === '1') return;
-  var full = t.getAttribute('data-text') || t.textContent.trim();
+  /* 只改文字容器，别把 WebGL 玻璃画布从标题里清掉 */
+  var box = t.querySelector('.home-title-text') || t;
+  var full = t.getAttribute('data-text') || box.textContent.trim();
   t.setAttribute('data-text', full);
   t.setAttribute('data-typed', '1');
   if(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches){
-    t.textContent = full;
-    t.appendChild(el('span', 'home-caret', '_'));
+    box.textContent = full;
+    box.appendChild(el('span', 'home-caret', '_'));
     return;
   }
-  t.textContent = '';
+  box.textContent = '';
   var caret = el('span', 'home-caret', '_');
-  t.appendChild(caret);
+  box.appendChild(caret);
   var i = 0;
   var timer = setInterval(function(){
     if(i >= full.length){ clearInterval(timer); return; }   /* 打完后 _ 继续闪烁 */
@@ -5179,6 +5202,7 @@ function setStuck(on){
   if(tb) tb.classList.toggle('is-stuck', on);
   if(navShell) navShell.classList.toggle('is-merged', on);
   syncStackMetrics();
+  if(window.__syncStackGlass) window.__syncStackGlass(on);
 }
 function syncStackMetrics(){
   var tb = document.querySelector('.toolbar');
@@ -5561,28 +5585,23 @@ const GLASS_POS = { '.dock': 'fixed' };
 const instances = new Map();
 const glassBase = new Map();
 const glassTone = () => document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light';
+const toolbarEl = document.querySelector('.toolbar');
 
-/* 画布比元素大一圈（bleed，用于采样折射），但库只认“左上角半径”这一种圆角，
-   所以像吸顶融合那种 0 0 16 16 的非对称圆角会被画成直角、盖住 CSS 圆角。
-   这里按元素自身的 CSS 圆角裁一下画布，让它和元素的盒子完全对齐。 */
-function clipGlassCanvas(el) {
+/* 画布比元素大一圈（refraction 采样区）。套一个裁切盒：
+   1) 按元素真实的 CSS 圆角裁切（库只支持一种圆角，融合态是 0 0 16 16）；
+   2) 把多余画布挡在盒子内，避免撑出页面滚动条；
+   3) 只裁画布，导航/工具条的菜单是兄弟节点，不受影响。 */
+function mountGlassClip(el) {
+  let wrap = el.querySelector(':scope > .glass-canvas-clip');
+  if (!wrap) {
+    wrap = document.createElement('div');
+    wrap.className = 'glass-canvas-clip';
+    el.appendChild(wrap);
+  }
   const canvas = el.querySelector(':scope > canvas[data-liquid-glass-layer]');
-  if (!canvas || canvas.style.display === 'none') return;
-  const cr = canvas.getBoundingClientRect();
-  const er = el.getBoundingClientRect();
-  if (!cr.width || !cr.height || !er.width || !er.height) return;
-  const top = Math.max(0, er.top - cr.top);
-  const left = Math.max(0, er.left - cr.left);
-  const right = Math.max(0, cr.right - er.right);
-  const bottom = Math.max(0, cr.bottom - er.bottom);
-  const radius = getComputedStyle(el).borderRadius || '0';
-  const value = `inset(${top}px ${right}px ${bottom}px ${left}px round ${radius})`;
-  if (canvas.dataset.clip === value) return;
-  canvas.dataset.clip = value;
-  canvas.style.clipPath = value;
-  canvas.style.webkitClipPath = value;
+  if (canvas && canvas.parentElement !== wrap) wrap.appendChild(canvas);
+  return wrap;
 }
-window.__clipGlassCanvas = clipGlassCanvas;
 
 for (const sel of GLASS_SELECTORS) {
   document.querySelectorAll(sel).forEach((el, i) => {
@@ -5593,10 +5612,10 @@ for (const sel of GLASS_SELECTORS) {
       instances.set(key, new LiquidGlass(el, {
         tint: base,
         tintTone: glassTone(),
-        frost: sel === '.glass-btn' ? 0.5 : 0.42,
-        onRender: () => clipGlassCanvas(el)
+        frost: sel === '.glass-btn' ? 0.5 : 0.42
       }));
       glassBase.set(key, base);
+      mountGlassClip(el);
     } catch (e) {}
   });
 }
@@ -5618,29 +5637,154 @@ try {
 new MutationObserver(() => {
   const tone = glassTone();
   instances.forEach((g) => { try { g.update({ tintTone: tone }); } catch (e) {} });
+  backdropKey = '';
+  applyPageBackdrop();
 }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
 
-function refreshGlass() {
-  const tone = glassTone();
-  instances.forEach((g) => {
-    try { g.update({ tintTone: tone }); } catch (e) {}
-    try { g.refresh(); } catch (e) {}
-  });
-  document.querySelectorAll('.nav, .toolbar, .dock, footer, .home-title, .glass-btn').forEach(clipGlassCanvas);
+/* ---------- 吸顶融合：整条（顶栏 + 工具条）用同一块玻璃 ----------
+   Nav 和 Toolbar 各自一块玻璃时，接缝处会有两条边缘高光，而且库不支持
+   “上圆下直”的非对称圆角。这里融合时额外挂一块 fixed 玻璃，形状覆盖
+   两者并集的圆角矩形；原来的两块画布先隐藏，接缝就真的连成一片。 */
+let mergeHost = null;
+let mergeGlass = null;
+let mergeOn = false;
+let mergeKey = '';
+function ensureMergeGlass() {
+  if (!toolbarEl || mergeHost) return;
+  mergeHost = document.createElement('div');
+  mergeHost.className = 'stack-glass-merge';
+  mergeHost.setAttribute('aria-hidden', 'true');
+  document.body.appendChild(mergeHost);
+  try {
+    let alpha = 0.5;
+    try {
+      const saved = parseInt(localStorage.getItem('layout.glassAlpha') || '', 10);
+      if (saved >= 10 && saved <= 80) alpha = saved / 100;
+    } catch (e) {}
+    mergeGlass = new LiquidGlass(mergeHost, {
+      tint: alpha,
+      tintTone: glassTone(),
+      frost: 0.42
+    });
+    instances.set('merge', mergeGlass);
+    glassBase.set('merge', 0.5);
+    mountGlassClip(mergeHost);
+  } catch (e) {
+    mergeHost.remove();
+    mergeHost = null;
+    mergeGlass = null;
+  }
 }
-window.addEventListener('hashchange', () => setTimeout(refreshGlass, 320));
-window.addEventListener('load', () => setTimeout(refreshGlass, 600));
+function syncStackGlass(on) {
+  ensureMergeGlass();
+  if (!toolbarEl || !mergeHost || !mergeGlass) return;
+  const nav = document.querySelector('.nav');
+  const navCanvas = nav ? nav.querySelector('canvas[data-liquid-glass-layer]') : null;
+  const tbCanvas = toolbarEl.querySelector('canvas[data-liquid-glass-layer]');
+  on = !!on && !!document.querySelector('#view-layout.is-active');
+  if (!on) {
+    if (!mergeOn) return;
+    mergeOn = false;
+    mergeKey = '';
+    mergeHost.style.display = 'none';
+    mergeGlass.refresh();
+    if (navCanvas) navCanvas.style.display = '';
+    if (tbCanvas) tbCanvas.style.display = '';
+    try { instances.get('.nav#0')?.refresh(); } catch (e) {}
+    try { instances.get('.toolbar#0')?.refresh(); } catch (e) {}
+    return;
+  }
+  if (!nav) return;
+  const nr = nav.getBoundingClientRect();
+  const tr = toolbarEl.getBoundingClientRect();
+  if (nr.width < 2 || nr.height < 2 || tr.height < 2) return;
+  const radius = getComputedStyle(nav).borderTopLeftRadius || '16px';
+  const height = tr.bottom - nr.top;
+  const key = [nr.left, nr.top, nr.width, height, radius].map((v) => typeof v === 'number' ? v.toFixed(1) : v).join('|');
+  if (mergeOn && key === mergeKey) return;
+  mergeOn = true;
+  mergeKey = key;
+  mergeHost.style.display = 'block';
+  mergeHost.style.left = nr.left + 'px';
+  mergeHost.style.top = nr.top + 'px';
+  mergeHost.style.width = nr.width + 'px';
+  mergeHost.style.height = height + 'px';
+  mergeHost.style.borderRadius = radius;
+  if (navCanvas) navCanvas.style.display = 'none';
+  if (tbCanvas) tbCanvas.style.display = 'none';
+  mergeGlass.visible = true;   /* 懒创建时 display:none，IntersectionObserver 会先判不可见 */
+  try {
+    mergeGlass.refresh();
+    mergeGlass.measure(performance.now());
+    mergeGlass.draw(performance.now());
+  } catch (e) {}
+}
+window.__syncStackGlass = syncStackGlass;
 
-/* 顶栏与工具条融合（吸顶）时圆角会变，画布裁切和玻璃形状都要立刻跟上 */
-let refreshTimer = 0;
-const scheduleRefresh = () => {
-  document.querySelectorAll('.nav, .toolbar').forEach(clipGlassCanvas);
-  clearTimeout(refreshTimer);
-  refreshTimer = setTimeout(refreshGlass, 80);
-};
-[document.querySelector('.nav-shell'), document.querySelector('.toolbar')].forEach((el) => {
-  if (el) new MutationObserver(scheduleRefresh).observe(el, { attributes: true, attributeFilter: ['class'] });
+/* 杂图页的瀑布流是持续动画的轨道，轨道里有大量被 overflow 裁掉的图。
+   玻璃库的页面采样不会复制祖先裁切，会把这些图采到顶栏/页脚里。
+   这一页改成纯色背景（视觉上就是白色玻璃），顺便消除穿帮。 */
+let backdropKey = '';
+function applyPageBackdrop() {
+  const solid = (location.hash || '').indexOf('/misc') >= 0;
+  const bg = (getComputedStyle(document.documentElement).getPropertyValue('--bg') || '').trim() || '#fff';
+  const key = solid ? 'solid:' + bg : 'auto';
+  if (key === backdropKey) return;
+  backdropKey = key;
+  ['.nav#0', '.dock#0', 'footer#0'].forEach((k) => {
+    const g = instances.get(k);
+    if (!g) return;
+    try { g.update({ backdrop: solid ? { color: bg } : 'auto' }); } catch (e) {}
+  });
+}
+
+/* 路由切换 / 图片加载后重新采样背景。refreshAll 会丢掉整页 display list，
+   只 refresh() 的话会拿到上一页的滚动偏移，顶栏就会残留旧背景。 */
+function refreshGlass() {
+  applyPageBackdrop();
+  const tone = glassTone();
+  instances.forEach((g) => { try { g.update({ tintTone: tone }); } catch (e) {} });
+  try { LiquidGlass.refreshAll(); } catch (e) {
+    instances.forEach((g) => { try { g.refresh(); } catch (e) {} });
+  }
+  syncStackGlass(toolbarEl && toolbarEl.classList.contains('is-stuck'));
+}
+window.addEventListener('hashchange', () => {
+  refreshGlass();
+  [80, 320, 900].forEach((ms) => setTimeout(refreshGlass, ms));
 });
+window.addEventListener('load', () => {
+  refreshGlass();
+  setTimeout(refreshGlass, 500);
+});
+/* 杂图/图库的图片加载后会把内容往下挤；背景 display list 不重建的话，
+   顶栏会按旧位置采样到下方的图片。图片是异步加载的，必须在 load 后重采。 */
+let assetTimer = 0;
+const scheduleAssetRefresh = () => {
+  clearTimeout(assetTimer);
+  assetTimer = setTimeout(refreshGlass, 160);
+};
+document.addEventListener('load', (e) => {
+  const t = e.target;
+  if (t && t.tagName === 'IMG') scheduleAssetRefresh();
+}, true);
+
+/* 融合态圆角变化 / 尺寸变化时重建玻璃形状（不再逐帧测量，避免滚动掉帧） */
+let stackTimer = 0;
+const scheduleStackRefresh = () => {
+  clearTimeout(stackTimer);
+  stackTimer = setTimeout(refreshGlass, 60);
+};
+[document.querySelector('.nav-shell'), toolbarEl].forEach((el) => {
+  if (el) new MutationObserver(scheduleStackRefresh).observe(el, { attributes: true, attributeFilter: ['class'] });
+});
+if (window.ResizeObserver) {
+  const ro = new ResizeObserver(scheduleStackRefresh);
+  if (toolbarEl) ro.observe(toolbarEl);
+  const navEl = document.querySelector('.nav');
+  if (navEl) ro.observe(navEl);
+}
+setTimeout(() => { refreshGlass(); syncStackGlass(toolbarEl && toolbarEl.classList.contains('is-stuck')); }, 300);
 </script>
 </body>
 </html>
