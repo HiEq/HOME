@@ -452,59 +452,105 @@ main{flex:1 0 auto}
 
 /* ---------- 灯箱 ---------- */
 .lightbox{
-  position:fixed;inset:0;z-index:500;display:none;
-  background:var(--overlay);
+  position:fixed;inset:0;z-index:500;display:none;overflow:hidden;
+  background:#0b0b10;color:#f5f5f7;
   -webkit-backdrop-filter:saturate(180%) blur(28px);
   backdrop-filter:saturate(180%) blur(28px);
 }
 .lightbox.is-open{display:flex;flex-direction:column}
+/* 当前图片的模糊环境色，给灯箱一点“照片本身”的氛围 */
+.lb-ambient{
+  position:absolute;inset:-64px;z-index:0;pointer-events:none;
+  background-size:cover;background-position:center;
+  filter:blur(46px) saturate(1.45) brightness(.78);
+  transform:scale(1.08);opacity:.72;
+}
+.lightbox::after{
+  content:'';position:absolute;inset:0;z-index:0;pointer-events:none;
+  background:linear-gradient(180deg,rgba(6,6,8,.34),rgba(6,6,8,.10) 38%,rgba(6,6,8,.70));
+}
+.lb-top,.lb-stage,.lb-bar{position:relative;z-index:1}
 .lb-top{
   height:58px;flex:none;display:flex;align-items:center;justify-content:space-between;
-  padding:0 18px;border-bottom:1px solid var(--hairline);
+  padding:0 18px;
+}
+.lb-top .count{color:rgba(255,255,255,.7);font-variant-numeric:tabular-nums}
+.lb-top .icon-btn{
+  background:rgba(255,255,255,.10);
+  -webkit-backdrop-filter:saturate(180%) blur(18px);backdrop-filter:saturate(180%) blur(18px);
+  border:1px solid rgba(255,255,255,.14);color:#fff;
 }
 .lb-stage{
   flex:1;position:relative;display:flex;align-items:center;justify-content:center;
-  padding:26px 74px;min-height:0;
+  min-height:0;padding:10px 72px 8px;
 }
 .lb-stage img{
-  max-width:100%;max-height:100%;border-radius:10px;
-  box-shadow:0 30px 80px rgba(0,0,0,.3);
+  display:block;max-width:100%;max-height:100%;
+  width:auto;height:auto;border-radius:10px;object-fit:contain;
   background:var(--bg-alt);
+  box-shadow:0 30px 80px rgba(0,0,0,.3);
   transition:opacity .25s ease;
   animation:pop .32s cubic-bezier(.2,.8,.2,1);
 }
 @keyframes pop{from{opacity:0;transform:scale(.97)}to{opacity:1;transform:none}}
 .lb-nav{
-  position:absolute;top:50%;transform:translateY(-50%);
-  width:44px;height:44px;border-radius:50%;
-  background:var(--glass-strong);color:var(--fg);
+  position:absolute;top:50%;transform:translateY(-50%);z-index:2;
+  width:46px;height:46px;border-radius:50%;
+  background:rgba(22,22,26,.48);color:#fff;
+  -webkit-backdrop-filter:saturate(180%) blur(18px);backdrop-filter:saturate(180%) blur(18px);
+  border:1px solid rgba(255,255,255,.14);
   display:flex;align-items:center;justify-content:center;
-  box-shadow:0 2px 12px rgba(0,0,0,.14);
+  box-shadow:0 16px 36px rgba(0,0,0,.4), inset 0 .5px 0 rgba(255,255,255,.25);
+  transition:background .2s, transform .2s var(--spring);
 }
-.lb-nav:hover{background:var(--bg-elev)}
-.lb-nav.prev{left:16px}
-.lb-nav.next{right:16px}
+.lb-nav:hover{background:rgba(255,255,255,.16);transform:translateY(-50%) scale(1.04)}
+.lb-nav.prev{left:14px}
+.lb-nav.next{right:14px}
 .lb-nav svg{width:18px;height:18px}
 .lb-bar{
-  flex:none;border-top:1px solid var(--hairline);
-  background:var(--glass);
-  -webkit-backdrop-filter:saturate(180%) blur(20px);
-  backdrop-filter:saturate(180%) blur(20px);
-  padding:16px 24px calc(18px + env(safe-area-inset-bottom));
+  flex:none;position:relative;
+  width:calc(100% - 32px);max-width:var(--max);
+  margin:0 auto calc(16px + env(safe-area-inset-bottom));
+  padding:12px 18px 14px;border-radius:26px;
+  background:transparent;color:#f5f5f7;
+  border:1px solid rgba(255,255,255,.13);
+  box-shadow:0 28px 70px rgba(0,0,0,.5);
 }
+.lb-thumbs{
+  display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;
+  padding:2px 2px 10px;margin-bottom:2px;
+}
+.lb-thumbs::-webkit-scrollbar{display:none}
+.lb-thumb{
+  flex:none;width:66px;height:44px;border-radius:11px;overflow:hidden;
+  border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.06);
+  opacity:.55;cursor:pointer;padding:0;
+  transition:opacity .2s, border-color .2s, transform .2s var(--spring);
+}
+.lb-thumb img{width:100%;height:100%;object-fit:cover;display:block}
+.lb-thumb:hover{opacity:.85}
+.lb-thumb.is-on{opacity:1;border-color:rgba(255,255,255,.62);transform:translateY(-1px)}
 .lb-bar-inner{
-  max-width:var(--max);margin:0 auto;display:flex;gap:20px;align-items:flex-start;
+  max-width:100%;display:flex;gap:20px;align-items:flex-start;
 }
 .lb-info{flex:1;min-width:0}
-.lb-info h4{margin:0;font-size:18px;letter-spacing:-.02em}
-.lb-info p{margin:5px 0 0;color:var(--fg2);font-size:14.5px;line-height:1.5;max-width:70ch}
-.lb-info .facts{margin-top:8px;color:var(--fg3);font-size:12.5px;display:flex;gap:14px;flex-wrap:wrap}
+.lb-info h4{margin:0;font-size:18px;letter-spacing:-.02em;color:#fff}
+.lb-info p{margin:5px 0 0;color:rgba(255,255,255,.68);font-size:14.5px;line-height:1.5;max-width:70ch}
+.lb-info .facts{margin-top:8px;color:rgba(255,255,255,.46);font-size:12.5px;display:flex;gap:14px;flex-wrap:wrap}
 .lb-actions{display:flex;gap:10px;align-items:center;flex:none;padding-top:2px}
+.lb-actions .btn{
+  background:rgba(255,255,255,.10);color:#fff;
+  box-shadow:inset 0 0 0 .6px rgba(255,255,255,.16), inset 0 .5px 0 rgba(255,255,255,.18);
+}
+.lb-actions .btn:hover{background:rgba(255,255,255,.17)}
 @media (max-width:720px){
-  .lb-stage{padding:18px 12px}
+  .lb-stage{padding:8px 10px 6px}
   .lb-nav.prev{left:6px}.lb-nav.next{right:6px}
-  .lb-bar-inner{flex-direction:column}
+  .lb-nav{width:42px;height:42px}
+  .lb-bar{width:calc(100% - 20px);margin-bottom:calc(10px + env(safe-area-inset-bottom));padding:10px 14px 12px;border-radius:22px}
+  .lb-bar-inner{flex-direction:column;gap:12px}
   .lb-actions{width:100%}
+  .lb-actions .btn{flex:1}
 }
 
 /* ---------- 弹层 / 管理面板 ---------- */
@@ -1351,6 +1397,7 @@ footer .fstats b{color:var(--fg)}
 
 <!-- ================= 灯箱 ================= -->
 <div class="lightbox" id="lightbox" role="dialog" aria-modal="true">
+  <div class="lb-ambient" id="lbAmbient" aria-hidden="true"></div>
   <div class="lb-top">
     <div class="count" id="lbPos"></div>
     <button class="icon-btn" id="lbClose" title="关闭 (Esc)">
@@ -1363,6 +1410,7 @@ footer .fstats b{color:var(--fg)}
     <button class="lb-nav next" id="lbNext" title="下一张 (→)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M9 5l7 7-7 7"/></svg></button>
   </div>
   <div class="lb-bar">
+    <div class="lb-thumbs" id="lbThumbs" aria-label="附近图片"></div>
     <div class="lb-bar-inner">
       <div class="lb-info">
         <h4 id="lbTitle"></h4>
@@ -3116,6 +3164,7 @@ function openLightbox(list, idx){
   state.lightboxOpen = true;          /* 压图队列让位，把带宽留给原图 */
   $('lightbox').classList.add('is-open');
   document.body.classList.add('no-scroll');
+  if(window.__syncLightboxGlass) window.__syncLightboxGlass(true);
   showLb();
 }
 function showLb(){
@@ -3136,6 +3185,40 @@ function showLb(){
   paintFacts(facts.slice(), it);
   loadLbImage(it, facts);
   preloadNeighbors();
+  /* 灯箱氛围：当前图的模糊环境色 + 附近缩略图 */
+  var ambient = $('lbAmbient');
+  if(ambient){
+    var bg = it.thumb || it._thumbUrl || it.src || '';
+    ambient.style.backgroundImage = bg ? 'url("' + bg.replace(/"/g, '\\"') + '")' : 'none';
+  }
+  renderLbThumbs();
+  if(window.__refreshLbGlass) window.__refreshLbGlass();
+}
+/* 灯箱底部胶片条：当前图附近 9 张，点击直接跳转 */
+function renderLbThumbs(){
+  var rail = $('lbThumbs');
+  var list = state.lb.list, idx = state.lb.idx;
+  if(!rail) return;
+  rail.innerHTML = '';
+  var start = Math.max(0, idx - 4), end = Math.min(list.length, idx + 5);
+  for(var i = start; i < end; i++){
+    var it = list[i];
+    var b = el('button', 'lb-thumb' + (i === idx ? ' is-on' : ''));
+    b.type = 'button';
+    b.title = it.title;
+    var im = el('img');
+    im.decoding = 'async'; im.loading = 'lazy'; im.alt = it.title;
+    im.src = it.thumb || it._thumbUrl || it.src || '';
+    b.appendChild(im);
+    b.addEventListener('click', (function(n){
+      return function(){ if(n !== state.lb.idx){ state.lb.idx = n; showLb(); } };
+    })(i));
+    rail.appendChild(b);
+  }
+  if(rail.scrollTo){
+    var active = rail.querySelector('.lb-thumb.is-on');
+    if(active) rail.scrollTo({ left: Math.max(0, active.offsetLeft - rail.clientWidth / 2 + active.offsetWidth / 2), behavior: 'smooth' });
+  }
 }
 /* 渐进加载：同步先上小图（点击立刻有反馈），原图在后台解码完成后无缝替换 */
 var lbSeq = 0;
@@ -3147,6 +3230,7 @@ function loadLbImage(it, facts){
     var f = facts.slice();
     if(w && h && f.indexOf(w + ' × ' + h) < 0) f.push(w + ' × ' + h);
     paintFacts(f, it);
+    if(window.__refreshLbGlass) window.__refreshLbGlass();
   };
   img.alt = it.title;
   img.decoding = 'async';
@@ -3223,6 +3307,7 @@ function paintFacts(facts, it){
   if(it.local) f.appendChild(el('span', null, t('仅本机可见')));
 }
 function closeLightbox(){
+  if(window.__syncLightboxGlass) window.__syncLightboxGlass(false);
   $('lightbox').classList.remove('is-open');
   document.body.classList.remove('no-scroll');
   $('lbImg').removeAttribute('src');
@@ -4609,10 +4694,19 @@ function initDockFold(){
 }
 
 /* ---------- 管理：登录 ---------- */
+function syncPageGlassPause(){
+  if(!window.__pausePageGlass) return;
+  window.__pausePageGlass(
+    $('lightbox').classList.contains('is-open') ||
+    $('modalLogin').classList.contains('is-open') ||
+    $('modalPanel').classList.contains('is-open')
+  );
+}
 function openLogin(){
   $('pwErr').classList.add('hidden');
   $('pw').value = '';
   $('modalLogin').classList.add('is-open');
+  syncPageGlassPause();
   /* 人机验证只做在进站闸门（initGate），登录框这里只校验口令 */
   setTimeout(function(){ $('pw').focus(); }, 60);
 }
@@ -4762,6 +4856,7 @@ function openPanel(){
   renderDraftNote();
   renderQueue();
   $('modalPanel').classList.add('is-open');
+  syncPageGlassPause();
 }
 function renderDraftNote(){
   var n = $('draftNote');
@@ -5332,9 +5427,9 @@ function bind(){
   });
   $('btnPanel').addEventListener('click', openPanel);
   $('pwOk').addEventListener('click', tryLogin);
-  $('pwCancel').addEventListener('click', function(){ $('modalLogin').classList.remove('is-open'); });
+  $('pwCancel').addEventListener('click', function(){ $('modalLogin').classList.remove('is-open'); syncPageGlassPause(); });
   $('pw').addEventListener('keydown', function(e){ if(e.key === 'Enter') tryLogin(); });
-  $('panelClose').addEventListener('click', function(){ $('modalPanel').classList.remove('is-open'); renderGallery(); });
+  $('panelClose').addEventListener('click', function(){ $('modalPanel').classList.remove('is-open'); syncPageGlassPause(); renderGallery(); });
   $('btnCommit').addEventListener('click', commitQueue);
   $('btnExport').addEventListener('click', exportManifest);
   $('btnSync').addEventListener('click', syncToGitHub);
@@ -5344,7 +5439,7 @@ function bind(){
     await loadManifest(); clearCards(); renderGallery(); openPanel(); toast('已重新加载清单');
   });
   $('btnLogout').addEventListener('click', function(){
-    state.admin = false; $('modalPanel').classList.remove('is-open'); setAdminUI(); toast('已退出管理模式');
+    state.admin = false; $('modalPanel').classList.remove('is-open'); syncPageGlassPause(); setAdminUI(); toast('已退出管理模式');
   });
   $('btnPw').addEventListener('click', async function(){
     var v = $('newPw').value || '';
@@ -5544,6 +5639,7 @@ function bind(){
       closeDD();
       $('modalLogin').classList.remove('is-open');
       $('modalPanel').classList.remove('is-open');
+      syncPageGlassPause();
     }
   });
 
@@ -5648,7 +5744,7 @@ function bind(){
 
   /* 点击遮罩关闭（编辑弹窗除外：只能用「取消」/「保存」关闭，防误触丢改动） */
   ['modalLogin','modalPanel'].forEach(function(id){
-    $(id).addEventListener('click', function(e){ if(e.target === $(id)) $(id).classList.remove('is-open'); });
+    $(id).addEventListener('click', function(e){ if(e.target === $(id)){ $(id).classList.remove('is-open'); syncPageGlassPause(); } });
   });
 
   window.addEventListener('hashchange', route);
@@ -5680,15 +5776,17 @@ import { LiquidGlass } from './vendor/liquid-glass/index.js';
 
 const isTouch = ((navigator.maxTouchPoints || 0) > 0)
   || (typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches);
-const GLASS_SELECTORS = ['.nav', '.toolbar', '.dock', 'footer', '.home-title', '.glass-btn'];
-const GLASS_TINT = { '.nav': 0.5, '.toolbar': 0.5, '.dock': 0.5, 'footer': 0.5, '.home-title': 0.5, '.glass-btn': 0.5 };
-const GLASS_FROST = { '.nav': 0.16, '.toolbar': 0.16, '.dock': 0.16, 'footer': 0.16 };   /* 顶栏/底栏/页脚同一档透明度与柔化 */
-const GLASS_VIEW = { '.toolbar': 'layout', '.home-title': 'home', '.glass-btn': 'home' };
+const GLASS_SELECTORS = ['.nav', '.toolbar', '.dock', 'footer', '.home-title', '.glass-btn', '.lb-bar'];
+const GLASS_TINT = { '.nav': 0.5, '.toolbar': 0.5, '.dock': 0.5, 'footer': 0.5, '.home-title': 0.5, '.glass-btn': 0.5, '.lb-bar': 0.55 };
+const GLASS_FROST = { '.nav': 0.16, '.toolbar': 0.16, '.dock': 0.16, 'footer': 0.16, '.lb-bar': 0.1 };
+const GLASS_VIEW = { '.toolbar': 'layout', '.home-title': 'home', '.glass-btn': 'home', '.lb-bar': 'lightbox' };
+const GLASS_BACKDROP = { '.lb-bar': { color: '#0b0b0d' } };
 const GLASS_POS = { '.dock': 'fixed' };
 const instances = new Map();
 const glassBase = new Map();
 const glassDefs = new Map();
 let currentAlpha = 0.5;
+let pageGlassPaused = false;
 const glassTone = () => document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light';
 const toolbarEl = document.querySelector('.toolbar');
 
@@ -5720,13 +5818,16 @@ function glassFallbackAttr(el) {
 }
 function makeGlass(key, el, base) {
   let inst;
+  const sel = key.split('#')[0];
+  const backdrop = GLASS_BACKDROP[sel];
   try {
     inst = new LiquidGlass(el, {
       tint: Math.min(0.95, currentAlpha * (base / 0.5)),
-      tintTone: glassTone(),
-      frost: GLASS_FROST[key.split('#')[0]] ?? 0,
+      tintTone: sel === '.lb-bar' ? 'dark' : glassTone(),
+      frost: GLASS_FROST[sel] ?? 0,
       live: false,
       maxDpr: isTouch ? 1 : 2,
+      ...(backdrop ? { backdrop } : {}),
       onContextLost: () => {
         if (!inst || inst.destroyed) return;
         glassFallbackAttr(el);
@@ -5923,16 +6024,62 @@ function syncRouteGlass(name) {
   name = name || routeName();
   document.documentElement.classList.toggle('is-home', name === 'home');
   document.body.classList.toggle('is-home', name === 'home');
+  const lbOpen = !!document.getElementById('lightbox')?.classList.contains('is-open');
   glassDefs.forEach((def, key) => {
     const need = GLASS_VIEW[def.sel];
+    if (need === 'lightbox') {
+      if (!lbOpen) unmountGlass(key);
+      else if (!instances.has(key)) makeGlass(key, def.el, def.base);
+      return;
+    }
     if (need && need !== name) unmountGlass(key);
     else if (!instances.has(key)) makeGlass(key, def.el, def.base);
   });
   if (name !== 'layout') releaseMergeGlass();
   else syncStackGlass(toolbarEl && toolbarEl.classList.contains('is-stuck'));
+  if (pageGlassPaused) setPageGlassPaused(true);
 }
 window.__syncRouteGlass = syncRouteGlass;
 syncRouteGlass(routeName());
+
+/* 打开灯箱/设置弹层时暂停背后的页面玻璃；关闭时按视口恢复。
+   灯箱是全屏遮罩，后面的 nav/dock/footer 玻璃看不到，却还在每帧采样页面。
+   iPad 上这也是省上下文/显存的关键。 */
+function setPageGlassPaused(on) {
+  pageGlassPaused = !!on;
+  instances.forEach((g, key) => {
+    if (g.destroyed || key.indexOf('.lb-') === 0) return;
+    if (pageGlassPaused) { g.visible = false; return; }
+    const r = g.element.getBoundingClientRect();
+    const vis = r.width > 0 && r.height > 0 && r.bottom > -256 && r.top < innerHeight + 256;
+    g.visible = vis;
+    if (vis) { try { g.refresh(); } catch (e) {} }
+  });
+}
+function syncLightboxGlass(open) {
+  ['.lb-bar#0'].forEach((key) => {
+    const def = glassDefs.get(key);
+    if (!def) return;
+    if (open) {
+      if (!instances.has(key)) makeGlass(key, def.el, def.base);
+      const g = instances.get(key);
+      if (g) { g.visible = true; try { g.refresh(); } catch (e) {} }
+    } else {
+      unmountGlass(key);
+    }
+  });
+  setPageGlassPaused(open);
+}
+function refreshLbGlass() {
+  instances.forEach((g, key) => {
+    if (key.indexOf('.lb-') !== 0 || g.destroyed) return;
+    g.visible = true;
+    try { g.refresh(); } catch (e) {}
+  });
+}
+window.__syncLightboxGlass = syncLightboxGlass;
+window.__refreshLbGlass = refreshLbGlass;
+window.__pausePageGlass = setPageGlassPaused;
 
 
 /* 玻璃采样页面内容；杂图的动画轨道现在已经由库的 ancestor clip 正确裁切，
