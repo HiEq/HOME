@@ -34,6 +34,8 @@ let list = null;
 let dirty = true;
 let listening = false;
 let measureContext = null;
+let scrollActive = false;
+let scrollSettle = 0;
 const fontMetricsCache = new Map();
 
 /** Stacking keys: [[level, order], …] from the root context down. */
@@ -302,7 +304,7 @@ function current() {
     || Math.abs((globalThis.scrollX || 0) - list.scrollX) > width * 0.25
     || width !== list.width || height !== list.height
   );
-  if (!list || dirty || drifted) {
+  if (!list || (!scrollActive && (dirty || drifted))) {
     list = build();
     dirty = false;
   }
@@ -337,8 +339,20 @@ function listen() {
   globalThis.addEventListener('scroll', (event) => {
     if (event.target !== document && event.target !== document.documentElement) invalidate();
   }, { capture: true, passive: true });
+  // During a scroll keep the existing display list (boxes are in document
+  // coordinates); rebuild once the scroll settles. This removes the periodic
+  // full-page rebuild hitch on the dense Layout gallery while the glass stays
+  // live every frame.
+  globalThis.addEventListener('scroll', () => {
+    scrollActive = true;
+    clearTimeout(scrollSettle);
+    scrollSettle = setTimeout(() => {
+      scrollActive = false;
+      invalidateLayout();
+    }, 180);
+  }, { capture: true, passive: true });
   globalThis.addEventListener('resize', invalidate, { passive: true });
-  for (const type of ['transitionend', 'transitioncancel', 'animationend', 'load']) {
+  for (const type of ['transitionend', 'transitioncancel', 'animationend']) {
     document.addEventListener(type, invalidate, true);
   }
   const fontsChanged = () => {
