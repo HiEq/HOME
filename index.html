@@ -3343,10 +3343,13 @@ async function initLive2D(){
     await l2dLoad('live2d/lib/pixi.min.js', function(){ return !!window.PIXI; });
     await l2dLoad('live2d/lib/cubism4.min.js', function(){ return !!(window.PIXI && window.PIXI.live2d); });
     var PIXI = window.PIXI;
+    var l2dTouch = ((navigator.maxTouchPoints || 0) > 0);
     var app = new PIXI.Application({
       view: $('l2dCanvas'), backgroundAlpha: 0, resizeTo: host,
-      autoDensity: true, resolution: Math.min(window.devicePixelRatio || 1, 2)
+      autoDensity: true, antialias: false, powerPreference: 'low-power',
+      resolution: Math.min(window.devicePixelRatio || 1, l2dTouch ? 1.35 : 2)
     });
+    if(l2dTouch && app.ticker && 'maxFPS' in app.ticker) app.ticker.maxFPS = 30;
     L2D.app = app;
     /* —— 互动只绑定一次，永远跟着「当前模型」走（换模型不用重绑）：
        鼠标视线跟踪 + 表情随机展示（开关控制），眨眼由表情联动自动开关 */
