@@ -952,9 +952,9 @@ footer .foot-links a:hover{color:var(--blue);text-decoration:none}
   .dock.is-folded .dock-fold{width:44px;min-width:44px;height:44px;border-radius:50%}
   .dock.is-folded .dock-mini-ic{display:flex;width:20px;height:20px}
   .dock.is-folded .dock-chev{display:block;width:10px;height:10px;color:var(--fg2);transform:none!important}
-  body.is-dock-folded{padding-bottom:calc(56px + env(safe-area-inset-bottom))}
+  body.is-dock-folded{padding-bottom:calc(var(--dock-space, 56px) + env(safe-area-inset-bottom))}
   .nav-menu{display:none}                                     /* 版块入口移至底部 Dock */
-  body{padding-bottom:calc(86px + env(safe-area-inset-bottom))} /* 内容不被 Dock 遮挡 */
+  body{padding-bottom:calc(var(--dock-space, 86px) + env(safe-area-inset-bottom))} /* 内容不被 Dock 遮挡 */
 }
 
 /* ---------- FPGA 终端（#/serial）：本机 USB 串口 · 真彩终端 ---------- */
@@ -4582,6 +4582,7 @@ function setDockFolded(fold, save){
   updateDockFold();
   if(save){ try{ localStorage.setItem('layout.dockFolded', fold ? '1' : '0'); }catch(e){} }
   setTimeout(syncDock, 40);
+  setTimeout(syncStackMetrics, 80);
 }
 function initDockFold(){
   var d = $('dock'), b = $('dockFold');
@@ -5305,6 +5306,11 @@ function syncStackMetrics(){
   /* 页脚上边缘到视口底的距离（移动视图下 Live2D 与之对齐） */
   var foot = document.querySelector('footer');
   if(foot) document.documentElement.style.setProperty('--footer-stack', Math.ceil(window.innerHeight - foot.getBoundingClientRect().top) + 'px');
+  /* 底栏实际高度 + 底部间距：页脚和 Dock 不再重叠，Dock 的玻璃才是干净的一层 */
+  var dockEl = document.getElementById('dock');
+  if(dockEl && getComputedStyle(dockEl).display !== 'none'){
+    document.documentElement.style.setProperty('--dock-space', (Math.ceil(dockEl.offsetHeight) + 20) + 'px');
+  }
 }
 function scheduleStackMetrics(){
   if(stackPending) return;
@@ -5677,6 +5683,8 @@ const glassDefs = new Map();
 let currentAlpha = 0.5;
 const glassTone = () => document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light';
 const toolbarEl = document.querySelector('.toolbar');
+let glassScrollPaused = false;
+let glassScrollTimer = 0;
 
 try {
   const saved = parseInt(localStorage.getItem('layout.glassAlpha') || '', 10);
@@ -5895,6 +5903,7 @@ function syncStackGlass(on) {
     mergeGlass.measure(performance.now());
     mergeGlass.draw(performance.now());
   } catch (e) {}
+  if (glassScrollPaused) mergeGlass.visible = false;
 }
 window.__syncStackGlass = syncStackGlass;
 
@@ -5919,6 +5928,35 @@ function syncRouteGlass(name) {
 }
 window.__syncRouteGlass = syncRouteGlass;
 syncRouteGlass(routeName());
+
+/* Layout 页图库图片最密，滚动时玻璃重采样最重。
+   滚动期间暂停玻璃绘制，停止 160ms 后再补一帧：页面滚动先恢复顺滑。 */
+function pauseGlassForScroll() {
+  if (glassScrollPaused || routeName() !== 'layout') return;
+  glassScrollPaused = true;
+  instances.forEach((g) => { if (!g.destroyed) g.visible = false; });
+}
+function resumeGlassAfterScroll() {
+  if (!glassScrollPaused) return;
+  glassScrollPaused = false;
+  instances.forEach((g) => {
+    if (g.destroyed) return;
+    const r = g.element.getBoundingClientRect();
+    const vis = r.width > 0 && r.height > 0 && r.bottom > -256 && r.top < innerHeight + 256;
+    g.visible = vis;
+    if (vis) { try { g.refresh(); } catch (e) {} }
+  });
+  if (mergeOn) {
+    const ni = instances.get('.nav#0'); if (ni) ni.visible = false;
+    const ti = instances.get('.toolbar#0'); if (ti) ti.visible = false;
+  }
+}
+window.addEventListener('scroll', () => {
+  if (routeName() !== 'layout') return;
+  pauseGlassForScroll();
+  clearTimeout(glassScrollTimer);
+  glassScrollTimer = setTimeout(resumeGlassAfterScroll, 160);
+}, { passive: true, capture: true });
 
 /* 玻璃采样页面内容；杂图的动画轨道现在已经由库的 ancestor clip 正确裁切，
    所有页面都直接采样真实背景，不再需要纯色回退。 */
