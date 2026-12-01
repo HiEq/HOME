@@ -4654,7 +4654,8 @@ function buildDock(){
     a.dataset.nav = n.id;
     a.innerHTML = (DOCK_ICONS[n.id] || '') + '<span></span>';
     a.querySelector('span').textContent = t(n.label);
-    a.addEventListener('click', function(){ setTimeout(syncDock, 0); });
+    /* 选中态统一由 route()/hashchange 里的 syncDock 更新，避免 click 的延时回调
+       在 hash 还没变时用旧位置覆盖一次 */
     inner.appendChild(a);
   });
   syncDock();
@@ -4705,9 +4706,9 @@ function syncDock(){
   }
   var th = $('dockThumb');
   if(th && on){
+    /* 高度交给 CSS 的 100%（所有 tab 同高），避免 offsetHeight 取整多出半像素；
+       宽度和水平位置用整数几何，胶囊与选中项严丝合缝 */
     th.style.width = on.offsetWidth + 'px';
-    th.style.height = on.offsetHeight + 'px';
-    th.style.top = on.offsetTop + 'px';
     th.style.transform = 'translateX(' + on.offsetLeft + 'px)';
   }
   var mini = $('dockMiniIc');
