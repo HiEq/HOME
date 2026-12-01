@@ -11,6 +11,14 @@
 <meta property="og:description" content="一个小小的个人网页">
 <meta property="og:type" content="website">
 <meta name="theme-color" content="#ffffff">
+<link rel="preconnect" href="https://github.com" crossorigin>
+<link rel="dns-prefetch" href="https://github.com">
+<link rel="modulepreload" href="vendor/liquid-glass/index.js">
+<link rel="preload" as="image" href="images/home-bg.jpg" fetchpriority="high">
+<link rel="preload" as="script" href="live2d/lib/live2dcubismcore.min.js">
+<link rel="preload" as="script" href="live2d/lib/pixi.min.js">
+<link rel="preload" as="script" href="live2d/lib/cubism4.min.js">
+<link rel="preload" as="fetch" href="live2d/model/cat.model3.json" crossorigin>
 <style>
 /* ============================================================
    Layout · 极简图库  ——  样式
@@ -2903,7 +2911,12 @@ function syncOrder(){
     buildTimer = null;
     var frag = document.createDocumentFragment();
     for(var n = 0; i < list.length && n < BUILD_CHUNK; n++, i++){
-      frag.appendChild(getCard(list[i]));      /* 已有节点 = 移动而非重建 */
+      var card = getCard(list[i]);      /* 已有节点 = 移动而非重建 */
+      if(i < 8){
+        var firstImg = card.querySelector('img');
+        if(firstImg){ firstImg.loading = 'eager'; firstImg.fetchPriority = 'high'; }
+      }
+      frag.appendChild(card);
     }
     if(frag.childNodes.length) grid.appendChild(frag);
     applyFilter();
@@ -3428,42 +3441,47 @@ async function l2dLoadModel(id){
 async function initLive2D(){
   if(L2D.state) return;
   L2D.state = 'loading';
-  var host = $('l2d');
-  try{
-    await l2dLoad('live2d/lib/live2dcubismcore.min.js', function(){ return !!window.Live2DCubismCore; });
-    await l2dLoad('live2d/lib/pixi.min.js', function(){ return !!window.PIXI; });
-    await l2dLoad('live2d/lib/cubism4.min.js', function(){ return !!(window.PIXI && window.PIXI.live2d); });
-    var PIXI = window.PIXI;
-    var l2dTouch = ((navigator.maxTouchPoints || 0) > 0);
-    var app = new PIXI.Application({
-      view: $('l2dCanvas'), backgroundAlpha: 0, resizeTo: host,
-      autoDensity: true, antialias: false, powerPreference: 'low-power',
-      resolution: Math.min(window.devicePixelRatio || 1, l2dTouch ? 1.35 : 2)
-    });
-    if(l2dTouch && app.ticker && 'maxFPS' in app.ticker) app.ticker.maxFPS = 30;
-    L2D.app = app;
-    /* —— 互动只绑定一次，永远跟着「当前模型」走（换模型不用重绑）：
-       鼠标视线跟踪 + 表情随机展示（开关控制），眨眼由表情联动自动开关 */
+  var run = async function(){
+    var host = $('l2d');
     try{
-      window.addEventListener('mousemove', function(e){
-        if(!host.hidden && L2D.model) L2D.model.focus(e.clientX, e.clientY);
+      await l2dLoad('live2d/lib/live2dcubismcore.min.js', function(){ return !!window.Live2DCubismCore; });
+      await l2dLoad('live2d/lib/pixi.min.js', function(){ return !!window.PIXI; });
+      await l2dLoad('live2d/lib/cubism4.min.js', function(){ return !!(window.PIXI && window.PIXI.live2d); });
+      var PIXI = window.PIXI;
+      var l2dTouch = ((navigator.maxTouchPoints || 0) > 0);
+      var app = new PIXI.Application({
+        view: $('l2dCanvas'), backgroundAlpha: 0, resizeTo: host,
+        autoDensity: true, antialias: false, powerPreference: 'low-power',
+        resolution: Math.min(window.devicePixelRatio || 1, l2dTouch ? 1.35 : 2)
       });
+      if(l2dTouch && app.ticker && 'maxFPS' in app.ticker) app.ticker.maxFPS = 30;
+      L2D.app = app;
+      /* —— 互动只绑定一次，永远跟着「当前模型」走（换模型不用重绑）：
+         鼠标视线跟踪 + 表情随机展示（开关控制），眨眼由表情联动自动开关 */
+      try{
+        window.addEventListener('mousemove', function(e){
+          if(!host.hidden && L2D.model) L2D.model.focus(e.clientX, e.clientY);
+        });
+      }catch(err){
+        try{ console.warn('[Live2D] 互动绑定失败（模型仍正常显示）：', err); }catch(e){}
+      }
+      /* 表情随机展示（「表情随机展示」开关控制）：点按或每 8 秒切换；非默认表情时自动停眨眼 */
+      $('l2dCanvas').addEventListener('click', l2dCycleExpression);
+      L2D.exprTimer = setInterval(function(){
+        if(document.hidden || $('l2d').hidden) return;
+        l2dCycleExpression();
+      }, 8000);
+      await l2dLoadModel(l2dActiveModel());
     }catch(err){
-      try{ console.warn('[Live2D] 互动绑定失败（模型仍正常显示）：', err); }catch(e){}
+      /* 只有「库或模型加载失败」才隐藏桌宠，且不影响站点其余功能 */
+      L2D.state = 'error';
+      try{ console.warn('[Live2D] 桌宠加载失败：', err); }catch(e){}
+      host.hidden = true;
     }
-    /* 表情随机展示（「表情随机展示」开关控制）：点按或每 8 秒切换；非默认表情时自动停眨眼 */
-    $('l2dCanvas').addEventListener('click', l2dCycleExpression);
-    L2D.exprTimer = setInterval(function(){
-      if(document.hidden || $('l2d').hidden) return;
-      l2dCycleExpression();
-    }, 8000);
-    await l2dLoadModel(l2dActiveModel());
-  }catch(err){
-    /* 只有「库或模型加载失败」才隐藏桌宠，且不影响站点其余功能 */
-    L2D.state = 'error';
-    try{ console.warn('[Live2D] 桌宠加载失败：', err); }catch(e){}
-    host.hidden = true;
-  }
+  };
+  /* 首屏先让页面/玻璃出图；桌宠和它的三个脚本放到空闲时再加载 */
+  if('requestIdleCallback' in window) requestIdleCallback(function(){ run(); }, {timeout: 2500});
+  else setTimeout(run, 1200);
 }
 function l2dShow(show){
   var box = $('l2d');
@@ -4646,10 +4664,18 @@ function syncDock(){
   });
   var th = $('dockThumb');
   if(th && on){
-    th.style.width = on.offsetWidth + 'px';
-    th.style.height = on.offsetHeight + 'px';
-    th.style.top = on.offsetTop + 'px';
-    th.style.transform = 'translateX(' + on.offsetLeft + 'px)';
+    /* 选中胶囊统一按最大的 tab 尺寸，所有页面一样大 */
+    var dockItems = inner.querySelectorAll('.dock-item');
+    var maxW = 0, maxH = 0;
+    for(var di = 0; di < dockItems.length; di++){
+      maxW = Math.max(maxW, dockItems[di].offsetWidth);
+      maxH = Math.max(maxH, dockItems[di].offsetHeight);
+    }
+    if(!maxW){ maxW = on.offsetWidth; maxH = on.offsetHeight; }
+    th.style.width = maxW + 'px';
+    th.style.height = maxH + 'px';
+    th.style.top = '0px';
+    th.style.transform = 'translateX(' + (on.offsetLeft + (on.offsetWidth - maxW) / 2) + 'px)';
   }
   var mini = $('dockMiniIc');
   if(mini){
