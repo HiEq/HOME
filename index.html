@@ -700,11 +700,11 @@ footer .foot-links a:hover{color:var(--blue);text-decoration:none}
 /* 中 / EN 并排分段切换：玻璃底 + 滑块平移 */
 .seg{
   position:relative;display:inline-flex;align-items:center;height:32px;padding:3px;border-radius:980px;
-  background:#ececee;
+  background:transparent;   /* 不再铺白色实底：直接坐在导航的液态玻璃上，只有选中滑块有底色 */
   -webkit-backdrop-filter:none;backdrop-filter:none;
   box-shadow:inset 0 0 0 .6px var(--hairline);
 }
-:root[data-theme="dark"] .seg{background:#2c2c2e}
+:root[data-theme="dark"] .seg{background:transparent}
 .seg-opt{
   position:relative;z-index:1;min-width:42px;height:26px;border-radius:980px;
   font-size:12.5px;font-weight:600;letter-spacing:.02em;color:var(--fg);
@@ -4678,15 +4678,39 @@ function syncDock(){
   /* 所有 tab 统一成「最宽标签」的宽度：胶囊一样大，间隔仍按 4px 保留。
      窄屏先按可用宽度取整，避免 flex 把每项压成小数 → 胶囊用整数 offsetLeft 会偏、
      相邻间距也会因为半像素出现忽宽忽窄。 */
-  var needText = 0, range = document.createRange();
+  var needText = 0;
   var items = inner.querySelectorAll('.dock-item');
-  Array.prototype.forEach.call(items, function(o){
-    var sp = o.querySelector('span');
-    if(!sp) return;
-    range.selectNodeContents(sp);
-    var w = range.getBoundingClientRect().width;
-    if(w > needText) needText = w;
-  });
+  if(items.length){
+    /* 用中英两种标签一起量：切语言时 dock 不再忽宽忽窄。
+       探针只做文字测量，不参与布局。 */
+    var firstSpan = items[0].querySelector('span');
+    var fs = firstSpan ? getComputedStyle(firstSpan) : null;
+    var probe = document.createElement('span');
+    probe.setAttribute('aria-hidden', 'true');
+    probe.style.cssText = 'position:absolute;left:-9999px;top:0;visibility:hidden;white-space:nowrap;max-width:none;pointer-events:none;';
+    if(fs){
+      probe.style.fontFamily = fs.fontFamily;
+      probe.style.fontSize = fs.fontSize;
+      probe.style.fontWeight = fs.fontWeight;
+      probe.style.fontStyle = fs.fontStyle;
+      probe.style.letterSpacing = fs.letterSpacing;
+    }
+    inner.appendChild(probe);
+    Array.prototype.forEach.call(items, function(o){
+      var nav = null;
+      for(var n = 0; n < NAV.length; n++){ if(NAV[n].id === o.dataset.nav){ nav = NAV[n]; break; } }
+      var texts = [];
+      if(nav){ texts.push(nav.label, EN[nav.label] || nav.label); }
+      var sp = o.querySelector('span');
+      if(sp) texts.push(sp.textContent);
+      for(var k = 0; k < texts.length; k++){
+        probe.textContent = texts[k];
+        var w = probe.getBoundingClientRect().width;
+        if(w > needText) needText = w;
+      }
+    });
+    if(probe.parentNode) probe.parentNode.removeChild(probe);
+  }
   if(needText > 0 && items.length){
     var ics = getComputedStyle(items[0]);
     var padX = (parseFloat(ics.paddingLeft) || 0) + (parseFloat(ics.paddingRight) || 0);
@@ -5856,6 +5880,9 @@ const isTouch = ((navigator.maxTouchPoints || 0) > 0)
 const GLASS_SELECTORS = ['.nav', '.toolbar', '.dock', 'footer', '.home-title', '.glass-btn', '.lb-bar'];
 const GLASS_TINT = { '.nav': 0.5, '.toolbar': 0.5, '.dock': 0.5, 'footer': 0.5, '.home-title': 0.5, '.glass-btn': 0.5, '.lb-bar': 0.55 };
 const GLASS_FROST = { '.nav': 0.16, '.toolbar': 0.16, '.dock': 0.16, 'footer': 0.16, '.lb-bar': 0.1 };
+/* 底栏面积小、边上就是选中胶囊：默认的镜面高光会压到胶囊左上角。
+   只给 .dock 降低高光/反射，保留折射和磨砂，避免那块莫名的白斑。 */
+const GLASS_MATERIAL = { '.dock': { highlight: 0.05, reflection: 0.10 } };
 const GLASS_VIEW = { '.toolbar': 'layout', '.home-title': 'home', '.glass-btn': 'home', '.lb-bar': 'lightbox' };
 const GLASS_BACKDROP = { '.lb-bar': { color: '#0b0b0d' } };
 const GLASS_POS = { '.dock': 'fixed' };
@@ -5904,6 +5931,7 @@ function makeGlass(key, el, base) {
       frost: GLASS_FROST[sel] ?? 0,
       live: false,
       maxDpr: isTouch ? 1 : 2,
+      ...(GLASS_MATERIAL[sel] ? { material: GLASS_MATERIAL[sel] } : {}),
       ...(backdrop ? { backdrop } : {}),
       onContextLost: () => {
         if (!inst || inst.destroyed) return;
