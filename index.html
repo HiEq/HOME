@@ -30,8 +30,8 @@
   --shadow-card:0 1px 2px rgba(0,0,0,.04), 0 8px 24px rgba(0,0,0,.06);
   --shadow-card-hover:0 6px 14px rgba(0,0,0,.08), 0 24px 60px rgba(0,0,0,.12);
   --shadow-elev:0 20px 60px rgba(0,0,0,.18);
-  --thumb-bg:rgba(255,255,255,.50);
-  --thumb-shadow:0 1px 3px rgba(34,48,72,.09), inset 0 .5px 0 rgba(255,255,255,.8);
+  --thumb-bg:rgba(0,0,0,.16);
+  --thumb-shadow:0 1px 2px rgba(0,0,0,.08), inset 0 .5px 0 rgba(255,255,255,.35);
   --glass:rgba(255,255,255,.66);
   --glass-base:255 255 255;
   --glass-alpha:.42;
@@ -64,8 +64,8 @@
     --glass-alpha:.46;
     --glass-strong:rgb(var(--glass-base) / var(--glass-alpha));
     --glass-tint:linear-gradient(165deg, rgba(255,255,255,.04), rgba(255,255,255,.01) 42%, rgba(255,255,255,0) 100%);
-    --thumb-bg:rgba(255,255,255,.16);
-    --thumb-shadow:0 1px 3px rgba(0,0,0,.4), inset 0 .5px 0 rgba(255,255,255,.18);
+    --thumb-bg:rgba(255,255,255,.20);
+    --thumb-shadow:0 1px 2px rgba(0,0,0,.35), inset 0 .5px 0 rgba(255,255,255,.18);
     --glass-hi:rgba(255,255,255,.22);
     --glass-ring:linear-gradient(150deg, rgba(255,255,255,.42), rgba(255,255,255,.08) 34%, rgba(255,255,255,0) 58%, rgba(255,255,255,.2));
     --glass-shadow:0 1px 2px rgba(0,0,0,.45), 0 12px 34px -12px rgba(0,0,0,.65), 0 34px 72px -34px rgba(0,0,0,.85);
@@ -332,7 +332,8 @@ main{flex:1 0 auto}
   display:inline-flex;align-items:center;gap:6px;transition:background .2s,color .2s;
 }
 .chip:hover{background:rgba(128,128,128,.18)}
-.chip.is-on{background:var(--fg);color:var(--bg);font-weight:500}
+.chip.is-on{background:rgba(0,0,0,.06);color:var(--blue);font-weight:600}
+:root[data-theme="dark"] .chip.is-on{background:rgba(255,255,255,.13)}
 .chip .n{opacity:.55;font-size:12px}
 .count{color:var(--fg2);font-size:13.5px;white-space:nowrap}
 /* 排序下拉：站内自绘「液态玻璃」圆角菜单（替代系统 select 弹层，风格与整体统一） */
@@ -372,7 +373,7 @@ main{flex:1 0 auto}
   transition:background .16s;
 }
 .dd-opt:hover{background:rgba(128,128,128,.14)}
-.dd-opt.is-on{font-weight:600}
+.dd-opt.is-on{font-weight:600;color:var(--blue)}
 .dd-opt.is-on::after{content:'✓';font-size:12px;color:var(--blue)}
 
 .gallery{padding:26px 0 90px;display:flex;gap:24px;align-items:flex-start}
@@ -656,11 +657,11 @@ footer .foot-links a:hover{color:var(--blue);text-decoration:none}
 }
 .seg-opt{
   position:relative;z-index:1;min-width:42px;height:26px;border-radius:980px;
-  font-size:12.5px;font-weight:600;letter-spacing:.02em;color:var(--fg2);
+  font-size:12.5px;font-weight:600;letter-spacing:.02em;color:var(--fg);
   transition:color .25s var(--ease),transform .18s var(--spring);
 }
 .seg-opt:hover{color:var(--fg)}
-.seg-opt.is-on{color:var(--fg)}
+.seg-opt.is-on{color:var(--blue)}
 .seg-opt:active{transform:scale(.93)}
 .seg-thumb{
   position:absolute;top:0;left:0;z-index:0;height:100%;border-radius:980px;
@@ -914,7 +915,7 @@ footer .foot-links a:hover{color:var(--blue);text-decoration:none}
 /* 选中滑块：标准胶囊高光，不额外描边 */
 .dock-item{
   position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;gap:3px;
-  min-width:66px;padding:8px 14px;border-radius:22px;color:var(--fg2);
+  min-width:66px;padding:8px 14px;border-radius:22px;color:var(--fg);
   transition:color .2s,transform .18s var(--spring);
   -webkit-tap-highlight-color:transparent;   /* 去掉移动端点按时的蓝色方块 */
   outline:none;
@@ -922,17 +923,36 @@ footer .foot-links a:hover{color:var(--blue);text-decoration:none}
 .dock-item:focus-visible{outline:2px solid var(--blue);outline-offset:2px}  /* 键盘访问仍保留焦点环 */
 .dock-item svg{width:22px;height:22px}
 .dock-item span{font-size:11px;font-weight:600}
-.dock-item.is-on{color:var(--fg)}
+.dock-item.is-on{color:var(--blue)}
 .dock-item:active{transform:scale(.94)}
 @media (max-width:720px){
   .dock{
-    display:block;position:fixed;left:50%;transform:translateX(-50%);
+    display:flex;align-items:center;gap:2px;position:fixed;left:50%;transform:translateX(-50%);
     bottom:calc(10px + env(safe-area-inset-bottom));z-index:150;
     padding:6px;border-radius:28px;
     background:var(--glass-strong);
     -webkit-backdrop-filter:saturate(180%) blur(22px);backdrop-filter:saturate(180%) blur(22px);
     box-shadow:inset 0 1px 0 rgba(255,255,255,.35), inset 0 0 0 1px var(--hairline), 0 12px 32px rgba(0,0,0,.2);
   }
+  .dock-fold{
+    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;
+    width:28px;min-width:28px;height:46px;border-radius:16px;color:var(--fg);
+    -webkit-tap-highlight-color:transparent;
+    transition:background .2s,width .22s var(--spring),border-radius .22s;
+  }
+  .dock-fold:hover{background:rgba(128,128,128,.12)}
+  .dock-mini-ic{display:none;width:22px;height:22px;align-items:center;justify-content:center;color:var(--blue)}
+  .dock-mini-ic svg{width:22px;height:22px}
+  .dock-chev{width:14px;height:14px;color:var(--fg2);transition:transform .25s var(--ease)}
+  .dock:not(.is-folded) .dock-chev{transform:rotate(180deg)}
+  .dock.is-folded{
+    left:calc(12px + env(safe-area-inset-left));transform:none;padding:4px;border-radius:50%;
+  }
+  .dock.is-folded .dock-inner{display:none}
+  .dock.is-folded .dock-fold{width:44px;min-width:44px;height:44px;border-radius:50%}
+  .dock.is-folded .dock-mini-ic{display:flex;width:20px;height:20px}
+  .dock.is-folded .dock-chev{display:block;width:10px;height:10px;color:var(--fg2);transform:none!important}
+  body.is-dock-folded{padding-bottom:calc(56px + env(safe-area-inset-bottom))}
   .nav-menu{display:none}                                     /* 版块入口移至底部 Dock */
   body{padding-bottom:calc(86px + env(safe-area-inset-bottom))} /* 内容不被 Dock 遮挡 */
 }
@@ -1049,6 +1069,7 @@ footer .foot-links a:hover{color:var(--blue);text-decoration:none}
 footer,footer .foot-links a{color:#4a4a4e}
 footer .fstats b{color:var(--fg)}
 :root[data-theme="dark"] footer,:root[data-theme="dark"] footer .foot-links a{color:var(--fg2)}
+@media (max-width:720px){ footer,footer .foot-links a{color:var(--fg)} }
 
 /* ---------- WebGL 玻璃：画布接管后去掉旧的 CSS 毛玻璃层 ---------- */
 /* 只在 webgl 成功时生效；fallback 继续用原来的 CSS 毛玻璃 */
@@ -1073,6 +1094,12 @@ footer .fstats b{color:var(--fg)}
   background:var(--glass-strong);
   -webkit-backdrop-filter:saturate(180%) blur(20px);backdrop-filter:saturate(180%) blur(20px);
   border:1px solid var(--hairline);
+}
+
+/* 移动端关闭所有 CSS backdrop-filter：它是滚动/合成时最贵的一层。
+   液态玻璃由 WebGL 负责，不受影响；控制件改为半透明底色。 */
+@media (max-width:720px){
+  body *{-webkit-backdrop-filter:none !important;backdrop-filter:none !important}
 }
 
 @media (prefers-reduced-motion:reduce){
@@ -1495,6 +1522,10 @@ footer .fstats b{color:var(--fg)}
   <div class="dock-inner" id="dockInner">
     <span class="dock-thumb" id="dockThumb"></span>
   </div>
+  <button class="dock-fold" id="dockFold" type="button" aria-label="折叠底栏" aria-expanded="true">
+    <span class="dock-mini-ic" id="dockMiniIc" aria-hidden="true"></span>
+    <svg class="dock-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg>
+  </button>
 </nav>
 
 <!-- 杂图悬停小预览卡片 -->
@@ -1641,6 +1672,7 @@ var EN = {
   '退出管理模式':'Exit admin',
   /* 页脚 */
   'Cloudflare Pages':'Cloudflare Pages', '友情链接':'Friend links',
+  '折叠底栏':'Collapse dock', '展开底栏':'Expand dock',
   '正在验证您是人类':'Verifying you are human',
   '通过下方验证后即可进入网站':'Complete the check below to enter the site',
   '重新验证':'Verify again',
@@ -1820,6 +1852,7 @@ function setLang(l){
   applyI18n();
   buildNav();
   buildDock();
+  initDockFold();
   route();
   l2dSyncUI();          /* 动态文案（位置 / 表情）随语言重绘 */
   if(typeof SER !== 'undefined' && SER.uiReady && SER.lastHint) serHint(SER.lastHint, SER.lastWarn);  /* 串口提示按新语言重绘 */
@@ -4522,6 +4555,45 @@ function syncDock(){
     th.style.width = on.offsetWidth + 'px';
     th.style.transform = 'translateX(' + on.offsetLeft + 'px)';
   }
+  var mini = $('dockMiniIc');
+  if(mini){
+    var svg = on ? on.querySelector('svg') : null;
+    mini.innerHTML = svg ? svg.outerHTML : '';
+  }
+}
+/* 移动端底栏折叠：默认竖屏收起成左下角一个小圆按钮，横屏/桌面保持展开 */
+function updateDockFold(){
+  var d = $('dock'), b = $('dockFold');
+  if(!d || !b) return;
+  var folded = d.classList.contains('is-folded');
+  document.body.classList.toggle('is-dock-folded', folded);
+  b.setAttribute('aria-expanded', folded ? 'false' : 'true');
+  var label = folded ? t('展开底栏') : t('折叠底栏');
+  b.setAttribute('aria-label', label);
+  b.title = label;
+}
+function setDockFolded(fold, save){
+  var d = $('dock');
+  if(!d) return;
+  d.classList.toggle('is-folded', !!fold);
+  updateDockFold();
+  if(save){ try{ localStorage.setItem('layout.dockFolded', fold ? '1' : '0'); }catch(e){} }
+  setTimeout(syncDock, 40);
+}
+function initDockFold(){
+  var d = $('dock'), b = $('dockFold');
+  if(!d || !b) return;
+  var saved = null;
+  try{ saved = localStorage.getItem('layout.dockFolded'); }catch(e){}
+  /* 默认展开，用户主动折叠后记住；折叠态只占左下角一个小圆钮 */
+  setDockFolded(saved == null ? false : saved === '1', false);
+  if(!b.__foldBound){
+    b.__foldBound = true;
+    b.addEventListener('click', function(e){
+      e.preventDefault();
+      setDockFolded(!d.classList.contains('is-folded'), true);
+    });
+  }
 }
 
 /* ---------- 管理：登录 ---------- */
@@ -5592,7 +5664,8 @@ import { LiquidGlass } from './vendor/liquid-glass/index.js';
 const isTouch = ((navigator.maxTouchPoints || 0) > 0)
   || (typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches);
 const GLASS_SELECTORS = ['.nav', '.toolbar', '.dock', 'footer', '.home-title', '.glass-btn'];
-const GLASS_TINT = { '.nav': 0.5, '.toolbar': 0.5, '.dock': 0.52, 'footer': 0.72, '.home-title': 0.45, '.glass-btn': 0.34 };
+const GLASS_TINT = { '.nav': 0.5, '.toolbar': 0.5, '.dock': 0.5, 'footer': 0.5, '.home-title': 0.5, '.glass-btn': 0.5 };
+const GLASS_FROST = { '.nav': 0.16, '.toolbar': 0.16, '.dock': 0.16, 'footer': 0.16 };   /* 顶栏/底栏/页脚同一档透明度与柔化 */
 const GLASS_VIEW = { '.toolbar': 'layout', '.home-title': 'home', '.glass-btn': 'home' };
 const GLASS_POS = { '.dock': 'fixed' };
 const instances = new Map();
@@ -5634,9 +5707,9 @@ function makeGlass(key, el, base) {
     inst = new LiquidGlass(el, {
       tint: Math.min(0.95, currentAlpha * (base / 0.5)),
       tintTone: glassTone(),
-      frost: 0,
+      frost: GLASS_FROST[key.split('#')[0]] ?? 0,
       live: false,
-      maxDpr: isTouch ? 1.35 : 2,
+      maxDpr: isTouch ? 1 : 2,
       onContextLost: () => {
         if (!inst || inst.destroyed) return;
         glassFallbackAttr(el);
@@ -5705,8 +5778,6 @@ try {
 new MutationObserver(() => {
   const tone = glassTone();
   instances.forEach((g) => { try { g.update({ tintTone: tone }); } catch (e) {} });
-  backdropKey = '';
-  applyPageBackdrop();
 }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
 
 /* ---------- 吸顶融合：整条（顶栏 + 工具条）用同一块玻璃 ----------
@@ -5727,9 +5798,9 @@ function ensureMergeGlass() {
     mergeGlass = new LiquidGlass(mergeHost, {
       tint: currentAlpha,
       tintTone: glassTone(),
-      frost: 0,
+      frost: 0.16,
       live: false,
-      maxDpr: isTouch ? 1.35 : 2,
+      maxDpr: isTouch ? 1 : 2,
       onContextLost: () => { if (mergeGlass && !mergeGlass.destroyed) glassFallbackAttr(mergeHost); },
       onContextRestored: () => {
         if (!mergeGlass || mergeGlass.destroyed) return;
@@ -5846,28 +5917,10 @@ function syncRouteGlass(name) {
 window.__syncRouteGlass = syncRouteGlass;
 syncRouteGlass(routeName());
 
-/* 杂图页的瀑布流是持续动画的轨道，轨道里有大量被 overflow 裁掉的图。
-   玻璃库的页面采样不会复制祖先裁切，会把这些图采到顶栏/页脚里。
-   这一页改成纯色背景（视觉上就是白色玻璃），顺便消除穿帮。 */
-let backdropKey = '';
-function applyPageBackdrop() {
-  const solid = (location.hash || '').indexOf('/misc') >= 0;
-  const bg = (getComputedStyle(document.documentElement).getPropertyValue('--bg') || '').trim() || '#fff';
-  const key = solid ? 'solid:' + bg : 'auto';
-  if (key === backdropKey) return;
-  backdropKey = key;
-  ['.nav#0', '.dock#0', 'footer#0'].forEach((k) => {
-    const g = instances.get(k);
-    if (!g) return;
-    try { g.update({ backdrop: solid ? { color: bg } : 'auto' }); } catch (e) {}
-  });
-}
-
-/* 路由切换 / 图片加载后重新采样背景。refreshAll 会丢掉整页 display list，
-   只 refresh() 的话会拿到上一页的滚动偏移，顶栏就会残留旧背景。 */
+/* 玻璃采样页面内容；杂图的动画轨道现在已经由库的 ancestor clip 正确裁切，
+   所有页面都直接采样真实背景，不再需要纯色回退。 */
 function refreshGlass() {
   syncRouteGlass();
-  applyPageBackdrop();
   const tone = glassTone();
   instances.forEach((g) => { try { g.update({ tintTone: tone }); } catch (e) {} });
   try { LiquidGlass.refreshAll(); } catch (e) {
@@ -5877,18 +5930,21 @@ function refreshGlass() {
 }
 window.addEventListener('hashchange', () => {
   refreshGlass();
-  [80, 320, 900, 1800].forEach((ms) => setTimeout(refreshGlass, ms));
+  [80, 700].forEach((ms) => setTimeout(refreshGlass, ms));
 });
 window.addEventListener('load', () => {
   refreshGlass();
   setTimeout(refreshGlass, 500);
 });
 
-/* 融合态圆角变化 / 尺寸变化时重建玻璃形状（不再逐帧测量，避免滚动掉帧） */
+/* 融合态圆角变化 / 尺寸变化时只重建玻璃形状，不重建整页背景列表 */
 let stackTimer = 0;
 const scheduleStackRefresh = () => {
   clearTimeout(stackTimer);
-  stackTimer = setTimeout(refreshGlass, 60);
+  stackTimer = setTimeout(() => {
+    syncStackGlass(toolbarEl && toolbarEl.classList.contains('is-stuck'));
+    instances.forEach((g) => { try { g.refresh(); } catch (e) {} });
+  }, 50);
 };
 [document.querySelector('.nav-shell'), toolbarEl].forEach((el) => {
   if (el) new MutationObserver(scheduleStackRefresh).observe(el, { attributes: true, attributeFilter: ['class'] });

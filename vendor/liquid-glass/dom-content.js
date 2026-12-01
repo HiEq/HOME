@@ -105,6 +105,14 @@ function transformText(text, transform) {
 const intersects = (box, area) => box.x < area.x + area.width && box.x + box.width > area.x
   && box.y < area.y + area.height && box.y + box.height > area.y;
 
+function intersectRect(a, b) {
+  const x = Math.max(a.x, b.x);
+  const y = Math.max(a.y, b.y);
+  const right = Math.min(a.x + a.width, b.x + b.width);
+  const bottom = Math.min(a.y + a.height, b.y + b.height);
+  return { x, y, width: Math.max(0, right - x), height: Math.max(0, bottom - y) };
+}
+
 function build() {
   const scrollX = globalThis.scrollX || 0;
   const scrollY = globalThis.scrollY || 0;
@@ -121,7 +129,7 @@ function build() {
   const rootStyle = getComputedStyle(document.documentElement);
   const rootPainted = hasBackground(rootStyle);
 
-  function textItem(node, style, key, alpha, fixed) {
+  function textItem(node, style, key, alpha, fixed, clip = null) {
     const data = node.data;
     if (!/\S/.test(data)) return;
     const fill = style.webkitTextFillColor || style.color;
@@ -171,7 +179,7 @@ function build() {
     }
     if (!words.length) return;
     items.push({
-      type: 'text', key, fixed, alpha, words,
+      type: 'text', key, fixed, alpha, clip, words,
       box: { x: whole.left + offsetX, y: whole.top + offsetY, width: whole.width, height: whole.height },
       font: fontOf(style),
       size: parseFloat(style.fontSize) || 16,
@@ -182,7 +190,7 @@ function build() {
     });
   }
 
-  function visit(element, path, alpha, fixed, paintSelf = true) {
+  function visit(element, path, alpha, fixed, paintSelf = true, clip = null) {
     if (element.namespaceURI !== XHTML) return;
     const tag = element.tagName.toUpperCase();
     // Glass layer canvases are not skipped: a surface above another glass
@@ -198,6 +206,7 @@ function build() {
       : positioned || context ? 0 : style.display.startsWith('inline') ? INLINE : BLOCK;
     const key = [...path, [level, order++]];
     const isFixed = fixed || style.position === 'fixed';
+    if (isFixed && !fixed) clip = null;   /* fixed descendants escape ancestor overflow */
     // A glass element is recorded and then walked like anything else, so a
     // control nested in a glass card sees the card's glass and its text.
     // Its own CSS background is under that glass, so it is not painted.
@@ -213,7 +222,7 @@ function build() {
       const rect = element.getBoundingClientRect();
       if (rect.width && rect.height) {
         items.push({
-          type: media ? 'media' : 'box', element, key, fixed: isFixed, alpha,
+          type: media ? 'media' : 'box', element, key, fixed: isFixed, alpha, clip,
           box: {
             x: rect.left + (isFixed ? 0 : scrollX), y: rect.top + (isFixed ? 0 : scrollY),
             width: rect.width, height: rect.height,
@@ -222,15 +231,33 @@ function build() {
       }
     }
     if (media) return;
+    /* Ancestor overflow (e.g. the misc marquee wall) clips its content in the
+       real page. The backdrop painter draws elements from their boxes, so it
+       must get the same clip or offscreen tiles leak into the glass above. */
+    let childClip = clip;
+    if (!isFixed && (style.overflowX !== 'visible' || style.overflowY !== 'visible')) {
+      const rect = element.getBoundingClientRect();
+      const bl = parseFloat(style.borderLeftWidth) || 0;
+      const br = parseFloat(style.borderRightWidth) || 0;
+      const bt = parseFloat(style.borderTopWidth) || 0;
+      const bb = parseFloat(style.borderBottomWidth) || 0;
+      const box = {
+        x: rect.left + scrollX + bl,
+        y: rect.top + scrollY + bt,
+        width: Math.max(0, rect.width - bl - br),
+        height: Math.max(0, rect.height - bt - bb),
+      };
+      childClip = clip ? intersectRect(clip, box) : box;
+    }
     // A positioned element paints its content as one unit at its own level,
     // as if it were a stacking context (CSS 2.1 Appendix E), so its text and
     // children stay above its background.
     const childPath = context || positioned ? key : path;
     for (const child of element.childNodes) {
       if (child.nodeType === 1) {
-        visit(child, childPath, childAlpha, isFixed);
+        visit(child, childPath, childAlpha, isFixed, true, childClip);
       } else if (child.nodeType === 3 && visible) {
-        textItem(child, style, [...childPath, [INLINE, order++]], childAlpha, isFixed);
+        textItem(child, style, [...childPath, [INLINE, order++]], childAlpha, isFixed, childClip);
       }
     }
   }
@@ -363,8 +390,25 @@ export function paintPageContent(context, region, host) {
     const offsetX = item.fixed ? 0 : -scrollX;
     const offsetY = item.fixed ? 0 : -scrollY;
     if (!intersects({ ...item.box, x: item.box.x + offsetX, y: item.box.y + offsetY }, region)) continue;
+    let clipRect = null;
+    if (item.clip && !item.fixed) {
+      const cx = item.clip.x - scrollX;
+      const cy = item.clip.y - scrollY;
+      if (!intersects({ x: cx, y: cy, width: item.clip.width, height: item.clip.height }, region)) continue;
+      const left = Math.max(cx, region.x);
+      const top = Math.max(cy, region.y);
+      const right = Math.min(cx + item.clip.width, region.x + region.width);
+      const bottom = Math.min(cy + item.clip.height, region.y + region.height);
+      if (right <= left || bottom <= top) continue;
+      clipRect = { x: left, y: top, width: right - left, height: bottom - top };
+    }
     context.save();
     context.globalAlpha *= item.alpha;
+    if (clipRect) {
+      context.beginPath();
+      context.rect(clipRect.x, clipRect.y, clipRect.width, clipRect.height);
+      context.clip();
+    }
     try {
       if (item.type === 'text') {
         paintText(context, item, offsetX, offsetY, region);
