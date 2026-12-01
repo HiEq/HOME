@@ -5683,8 +5683,6 @@ const glassDefs = new Map();
 let currentAlpha = 0.5;
 const glassTone = () => document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light';
 const toolbarEl = document.querySelector('.toolbar');
-let glassScrollPaused = false;
-let glassScrollTimer = 0;
 
 try {
   const saved = parseInt(localStorage.getItem('layout.glassAlpha') || '', 10);
@@ -5903,7 +5901,6 @@ function syncStackGlass(on) {
     mergeGlass.measure(performance.now());
     mergeGlass.draw(performance.now());
   } catch (e) {}
-  if (glassScrollPaused) mergeGlass.visible = false;
 }
 window.__syncStackGlass = syncStackGlass;
 
@@ -5929,34 +5926,6 @@ function syncRouteGlass(name) {
 window.__syncRouteGlass = syncRouteGlass;
 syncRouteGlass(routeName());
 
-/* Layout 页图库图片最密，滚动时玻璃重采样最重。
-   滚动期间暂停玻璃绘制，停止 160ms 后再补一帧：页面滚动先恢复顺滑。 */
-function pauseGlassForScroll() {
-  if (glassScrollPaused || routeName() !== 'layout') return;
-  glassScrollPaused = true;
-  instances.forEach((g) => { if (!g.destroyed) g.visible = false; });
-}
-function resumeGlassAfterScroll() {
-  if (!glassScrollPaused) return;
-  glassScrollPaused = false;
-  instances.forEach((g) => {
-    if (g.destroyed) return;
-    const r = g.element.getBoundingClientRect();
-    const vis = r.width > 0 && r.height > 0 && r.bottom > -256 && r.top < innerHeight + 256;
-    g.visible = vis;
-    if (vis) { try { g.refresh(); } catch (e) {} }
-  });
-  if (mergeOn) {
-    const ni = instances.get('.nav#0'); if (ni) ni.visible = false;
-    const ti = instances.get('.toolbar#0'); if (ti) ti.visible = false;
-  }
-}
-window.addEventListener('scroll', () => {
-  if (routeName() !== 'layout') return;
-  pauseGlassForScroll();
-  clearTimeout(glassScrollTimer);
-  glassScrollTimer = setTimeout(resumeGlassAfterScroll, 160);
-}, { passive: true, capture: true });
 
 /* 玻璃采样页面内容；杂图的动画轨道现在已经由库的 ancestor clip 正确裁切，
    所有页面都直接采样真实背景，不再需要纯色回退。 */

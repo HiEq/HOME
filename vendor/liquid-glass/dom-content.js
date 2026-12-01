@@ -266,14 +266,39 @@ function build() {
   // has a background of its own (otherwise body's propagates to the root).
   if (document.body) visit(document.body, [], 1, false, rootPainted);
   items.sort((a, b) => compareKeys(a.key, b.key));
-  return { items, hosts, scrollX, scrollY, width, height };
+  /* Spatial bucket index: the glass only needs the items near its surface,
+     not a linear scan of the whole page (the Layout gallery has hundreds of
+     cards). Cells store indices into the stacking-sorted list, so painting
+     order is preserved after sorting the candidates. */
+  const CELL = 256;
+  const cells = new Map();
+  const fixedItems = [];
+  for (let i = 0; i < items.length; i++) {
+    const item = items[i];
+    if (item.fixed) { fixedItems.push(i); continue; }
+    const box = item.box;
+    if (!(box.width > 0 && box.height > 0)) continue;
+    const x0 = Math.floor(box.x / CELL);
+    const x1 = Math.floor((box.x + box.width) / CELL);
+    const y0 = Math.floor(box.y / CELL);
+    const y1 = Math.floor((box.y + box.height) / CELL);
+    for (let x = x0; x <= x1; x++) {
+      for (let y = y0; y <= y1; y++) {
+        const key = x + ',' + y;
+        let arr = cells.get(key);
+        if (!arr) { arr = []; cells.set(key, arr); }
+        arr.push(i);
+      }
+    }
+  }
+  return { items, hosts, scrollX, scrollY, width, height, cells, fixedItems, cell: CELL };
 }
 
 function current() {
   const width = globalThis.innerWidth || 0;
   const height = globalThis.innerHeight || 0;
   const drifted = list && (
-    Math.abs((globalThis.scrollY || 0) - list.scrollY) > height * 0.5
+    Math.abs((globalThis.scrollY || 0) - list.scrollY) > height * 0.9
     || Math.abs((globalThis.scrollX || 0) - list.scrollX) > width * 0.25
     || width !== list.width || height !== list.height
   );
@@ -385,8 +410,38 @@ export function paintPageContent(context, region, host) {
   const scrollX = globalThis.scrollX || 0;
   const scrollY = globalThis.scrollY || 0;
   let settled = true;
-  for (let i = 0; i < end; i++) {
-    const item = state.items[i];
+  let indices;
+  if (state.cells) {
+    const cell = state.cell || 256;
+    const regionDocX = region.x + scrollX;
+    const regionDocY = region.y + scrollY;
+    const x0 = Math.floor(regionDocX / cell);
+    const x1 = Math.floor((regionDocX + region.width) / cell);
+    const y0 = Math.floor(regionDocY / cell);
+    const y1 = Math.floor((regionDocY + region.height) / cell);
+    const set = new Set();
+    for (let x = x0; x <= x1; x++) {
+      for (let y = y0; y <= y1; y++) {
+        const arr = state.cells.get(x + ',' + y);
+        if (!arr) continue;
+        for (let k = 0; k < arr.length; k++) {
+          const idx = arr[k];
+          if (idx < end) set.add(idx);
+        }
+      }
+    }
+    const fixed = state.fixedItems || [];
+    for (let k = 0; k < fixed.length; k++) {
+      const idx = fixed[k];
+      if (idx < end) set.add(idx);
+    }
+    indices = Array.from(set).sort((a, b) => a - b);
+  } else {
+    indices = [];
+    for (let i = 0; i < end; i++) indices.push(i);
+  }
+  for (let n = 0; n < indices.length; n++) {
+    const item = state.items[indices[n]];
     const offsetX = item.fixed ? 0 : -scrollX;
     const offsetY = item.fixed ? 0 : -scrollY;
     if (!intersects({ ...item.box, x: item.box.x + offsetX, y: item.box.y + offsetY }, region)) continue;
