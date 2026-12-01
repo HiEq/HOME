@@ -957,7 +957,7 @@ footer .foot-links a:hover{color:var(--blue);text-decoration:none}
 .dock{display:none}
 .dock-inner{position:relative;display:flex;flex:0 1 auto;min-width:0;align-items:center;gap:4px}
 .dock-thumb{
-  position:absolute;top:0;left:0;height:100%;border-radius:22px;z-index:0;
+  position:absolute;top:0;left:0;height:100%;border-radius:24px;z-index:0;
   background:var(--thumb-bg);
   box-shadow:var(--thumb-shadow);
   transition:transform .32s var(--spring), width .32s var(--spring), height .2s, top .2s;
@@ -965,7 +965,7 @@ footer .foot-links a:hover{color:var(--blue);text-decoration:none}
 /* 选中滑块：标准胶囊高光，不额外描边 */
 .dock-item{
   position:relative;z-index:1;display:flex;flex:0 1 auto;flex-direction:column;align-items:center;justify-content:center;gap:3px;
-  width:var(--dock-item-w, 78px);min-width:0;padding:8px 4px;border-radius:22px;color:var(--fg);
+  width:var(--dock-item-w, 78px);min-width:0;padding:8px 4px;border-radius:24px;color:var(--fg);
   transition:color .2s,transform .18s var(--spring);
   -webkit-tap-highlight-color:transparent;   /* 去掉移动端点按时的蓝色方块 */
   outline:none;
@@ -979,10 +979,10 @@ html.kbd .dock-item:focus-visible{outline:none;box-shadow:inset 0 0 0 2px var(--
 .dock-item:active{transform:scale(.94)}
 @media (max-width:720px){
   .dock{
-    display:flex;align-items:center;gap:2px;position:fixed;left:50%;transform:translateX(-50%);
+    display:flex;align-items:center;gap:4px;position:fixed;left:50%;transform:translateX(-50%);
     bottom:calc(10px + env(safe-area-inset-bottom));z-index:150;
     width:auto;max-width:calc(100% - 24px);
-    padding:6px;border-radius:28px;
+    padding:4px;border-radius:28px;   /* 4px：与选项之间、胶囊四周、折叠按钮的间隔统一 */
     background:var(--glass-strong);
     -webkit-backdrop-filter:saturate(180%) blur(22px);backdrop-filter:saturate(180%) blur(22px);
     box-shadow:inset 0 1px 0 rgba(255,255,255,.35), inset 0 0 0 1px var(--hairline), 0 12px 32px rgba(0,0,0,.2);
