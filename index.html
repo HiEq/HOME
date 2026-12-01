@@ -33,8 +33,8 @@
   --shadow-card:0 1px 2px rgba(0,0,0,.04), 0 8px 24px rgba(0,0,0,.06);
   --shadow-card-hover:0 6px 14px rgba(0,0,0,.08), 0 24px 60px rgba(0,0,0,.12);
   --shadow-elev:0 20px 60px rgba(0,0,0,.18);
-  --thumb-bg:rgba(0,0,0,.16);
-  --thumb-shadow:0 1px 2px rgba(0,0,0,.08), inset 0 .5px 0 rgba(255,255,255,.55);
+  --thumb-bg:rgba(0,0,0,.28);   /* 纯色半透明选中胶囊，不做玻璃高光 */
+  --thumb-shadow:none;
   --glass:rgba(255,255,255,.66);
   --glass-base:255 255 255;
   --glass-alpha:.42;
@@ -67,8 +67,8 @@
     --glass-alpha:.46;
     --glass-strong:rgb(var(--glass-base) / var(--glass-alpha));
     --glass-tint:linear-gradient(165deg, rgba(255,255,255,.04), rgba(255,255,255,.01) 42%, rgba(255,255,255,0) 100%);
-    --thumb-bg:rgba(255,255,255,.20);
-    --thumb-shadow:0 1px 2px rgba(0,0,0,.35), inset 0 .5px 0 rgba(255,255,255,.26);
+    --thumb-bg:rgba(255,255,255,.22);
+    --thumb-shadow:none;
     --glass-hi:rgba(255,255,255,.22);
     --glass-ring:linear-gradient(150deg, rgba(255,255,255,.42), rgba(255,255,255,.08) 34%, rgba(255,255,255,0) 58%, rgba(255,255,255,.2));
     --glass-shadow:0 1px 2px rgba(0,0,0,.45), 0 12px 34px -12px rgba(0,0,0,.65), 0 34px 72px -34px rgba(0,0,0,.85);
@@ -985,7 +985,8 @@ html.kbd .dock-item:focus-visible{outline:none;box-shadow:inset 0 0 0 2px var(--
     padding:4px;border-radius:28px;   /* 4px：与选项之间、胶囊四周、折叠按钮的间隔统一 */
     background:var(--glass-strong);
     -webkit-backdrop-filter:saturate(180%) blur(22px);backdrop-filter:saturate(180%) blur(22px);
-    box-shadow:inset 0 1px 0 rgba(255,255,255,.35), inset 0 0 0 1px var(--hairline), 0 12px 32px rgba(0,0,0,.2);
+    box-shadow:inset 0 0 0 1px var(--hairline), 0 12px 32px rgba(0,0,0,.2);
+
   }
   .dock-fold{
     display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;
@@ -1161,10 +1162,8 @@ footer .fstats b{color:var(--fg)}
   body *{-webkit-backdrop-filter:none !important;backdrop-filter:none !important}
 }
 
-/* 选中胶囊：灰玻璃 + 顶部高光，完整包住 icon/文字，而不是纯色小方块 */
-.dock-thumb,.seg-thumb{
-  background-image:linear-gradient(180deg, rgba(255,255,255,.12), rgba(255,255,255,0) 62%);
-}
+/* 选中胶囊：只做半透明深色覆盖，不加玻璃高光/渐变 */
+.dock-thumb,.seg-thumb{background-image:none}
 @media (prefers-reduced-motion:reduce){
   *,*::before,*::after{
     animation-duration:.001ms !important;animation-iteration-count:1 !important;
@@ -5882,7 +5881,7 @@ const GLASS_TINT = { '.nav': 0.5, '.toolbar': 0.5, '.dock': 0.5, 'footer': 0.5, 
 const GLASS_FROST = { '.nav': 0.16, '.toolbar': 0.16, '.dock': 0.16, 'footer': 0.16, '.lb-bar': 0.1 };
 /* 底栏面积小、边上就是选中胶囊：默认的镜面高光会压到胶囊左上角。
    只给 .dock 降低高光/反射，保留折射和磨砂，避免那块莫名的白斑。 */
-const GLASS_MATERIAL = { '.dock': { highlight: 0.05, reflection: 0.10 } };
+const GLASS_MATERIAL = { '.dock': { highlight: 0, reflection: 0, rim: 0, hairline: 0 } };
 const GLASS_VIEW = { '.toolbar': 'layout', '.home-title': 'home', '.glass-btn': 'home', '.lb-bar': 'lightbox' };
 const GLASS_BACKDROP = { '.lb-bar': { color: '#0b0b0d' } };
 const GLASS_POS = { '.dock': 'fixed' };
