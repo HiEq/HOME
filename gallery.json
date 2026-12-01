@@ -4,8 +4,8 @@
     "title": "Layout",
     "sub": "Die Shot 裸片图库：{tags} 家厂商 · {items} 张裸片显微影像。",
     "brand": "HiEq",
-    "avatar": "https://github.com/HiEq.png?size=64",
-    "bg": "images/home-bg.jpg",
+    "avatar": "images/avatar.jpg",
+    "bg": "images/home-bg-2560.jpg",
     "bgFocus": {
       "x": 51,
       "y": 51

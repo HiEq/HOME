@@ -4,21 +4,16 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>HiEQ·HOME</title>
-<link rel="icon" type="image/jpeg" href="1.jpg">
-<link rel="apple-touch-icon" href="1.jpg">
+<link rel="icon" type="image/jpeg" href="images/avatar.jpg">
+<link rel="apple-touch-icon" href="images/avatar.jpg">
 <meta name="description" content="一个小小的个人网页">
 <meta property="og:title" content="HiEQ·HOME">
 <meta property="og:description" content="一个小小的个人网页">
 <meta property="og:type" content="website">
 <meta name="theme-color" content="#ffffff">
-<link rel="preconnect" href="https://github.com" crossorigin>
-<link rel="dns-prefetch" href="https://github.com">
 <link rel="modulepreload" href="vendor/liquid-glass/index.js">
-<link rel="preload" as="image" href="images/home-bg.jpg" fetchpriority="high">
-<link rel="preload" as="script" href="live2d/lib/live2dcubismcore.min.js">
-<link rel="preload" as="script" href="live2d/lib/pixi.min.js">
-<link rel="preload" as="script" href="live2d/lib/cubism4.min.js">
-<link rel="preload" as="fetch" href="live2d/model/cat.model3.json" crossorigin>
+<!-- 首屏背景用压缩版（2560px / ~420KB），原图 8160px / 1.8MB 仍保留在 images/home-bg.jpg -->
+<link rel="preload" as="image" href="images/home-bg-2560.jpg" fetchpriority="high">
 <style>
 /* ============================================================
    Layout · 极简图库  ——  样式
@@ -208,7 +203,7 @@ main{flex:1 0 auto}
 /* 首页：整屏背景图（fixed 铺满整个视口，上下不留白；cover 只裁切不拉伸，比例不变） */
 .home-bg{
   position:fixed;inset:0;z-index:-1;
-  background:var(--bg-alt) url("images/home-bg.jpg") center center / cover no-repeat;
+  background:var(--bg-alt) url("images/home-bg-2560.jpg") center center / cover no-repeat;
 }
 /* 首页字体：Qualcomm Next（打包在 fonts/ 下，访客也用同一套） */
 @font-face{
@@ -960,7 +955,7 @@ footer .foot-links a:hover{color:var(--blue);text-decoration:none}
 
 /* ---------- 移动端底部 Dock：高斯模糊液态玻璃大圆角（桌面隐藏） ---------- */
 .dock{display:none}
-.dock-inner{position:relative;display:flex;align-items:center;gap:4px}
+.dock-inner{position:relative;display:flex;flex:0 1 auto;min-width:0;align-items:center;gap:4px}
 .dock-thumb{
   position:absolute;top:0;left:0;height:100%;border-radius:22px;z-index:0;
   background:var(--thumb-bg);
@@ -969,21 +964,22 @@ footer .foot-links a:hover{color:var(--blue);text-decoration:none}
 }
 /* 选中滑块：标准胶囊高光，不额外描边 */
 .dock-item{
-  position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;
-  min-width:66px;padding:8px 14px;border-radius:22px;color:var(--fg);
+  position:relative;z-index:1;display:flex;flex:0 1 auto;flex-direction:column;align-items:center;justify-content:center;gap:3px;
+  width:var(--dock-item-w, 78px);min-width:0;padding:8px 4px;border-radius:22px;color:var(--fg);
   transition:color .2s,transform .18s var(--spring);
   -webkit-tap-highlight-color:transparent;   /* 去掉移动端点按时的蓝色方块 */
   outline:none;
 }
 .dock-item:focus-visible{outline:2px solid var(--blue);outline-offset:2px}  /* 键盘访问仍保留焦点环 */
 .dock-item svg{width:22px;height:22px}
-.dock-item span{font-size:11px;font-weight:600}
+.dock-item span{font-size:11px;font-weight:600;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .dock-item.is-on{color:var(--blue)}
 .dock-item:active{transform:scale(.94)}
 @media (max-width:720px){
   .dock{
     display:flex;align-items:center;gap:2px;position:fixed;left:50%;transform:translateX(-50%);
     bottom:calc(10px + env(safe-area-inset-bottom));z-index:150;
+    width:auto;max-width:calc(100% - 24px);
     padding:6px;border-radius:28px;
     background:var(--glass-strong);
     -webkit-backdrop-filter:saturate(180%) blur(22px);backdrop-filter:saturate(180%) blur(22px);
@@ -1010,6 +1006,11 @@ footer .foot-links a:hover{color:var(--blue);text-decoration:none}
   body.is-dock-folded{padding-bottom:calc(var(--dock-space, 56px) + env(safe-area-inset-bottom))}
   .nav-menu{display:none}                                     /* 版块入口移至底部 Dock */
   body{padding-bottom:calc(var(--dock-space, 86px) + env(safe-area-inset-bottom))} /* 内容不被 Dock 遮挡 */
+}
+/* 窄屏手机：标签随宽度微缩，保证四个 tab 等宽的同时文字不被裁掉 */
+@media (max-width:430px){
+  .dock-item{padding:8px 2px}
+  .dock-item span{font-size:min(11px, 2.52vw);letter-spacing:-.2px}
 }
 
 /* ---------- FPGA 终端（#/serial）：本机 USB 串口 · 真彩终端 ---------- */
@@ -1189,7 +1190,7 @@ footer .fstats b{color:var(--fg)}
 <div class="nav-shell" id="navShell">
   <header class="nav">
     <div class="nav-inner">
-      <a class="brand" href="https://github.com/HiEq" target="_blank" rel="noopener" title="HiEq 的 GitHub 主页"><img class="avatar" id="brandAvatar" src="https://github.com/HiEq.png?size=64" alt="HiEq"><span id="brandName">HiEq</span></a>
+      <a class="brand" href="https://github.com/HiEq" target="_blank" rel="noopener" title="HiEq 的 GitHub 主页"><img class="avatar" id="brandAvatar" src="images/avatar.jpg" alt="HiEq" width="32" height="32" decoding="async"><span id="brandName">HiEq</span></a>
       <nav class="nav-menu" id="navMenu"></nav>
       <div class="nav-right">
         <div class="seg" id="langSeg" role="group" aria-label="语言 / Language">
@@ -1653,7 +1654,7 @@ var DEFAULT_CFG = {
 
 /* ---------- 状态 ---------- */
 var state = {
-  site:{title:'Layout', sub:'Dieshot 图库：{tags} 家厂商 · {items} 张 Dieshot。', brand:'HiEq', avatar:'https://github.com/HiEq.png?size=64'},
+  site:{title:'Layout', sub:'Dieshot 图库：{tags} 家厂商 · {items} 张 Dieshot。', brand:'HiEq', avatar:'images/avatar.jpg', bg:'images/home-bg-2560.jpg', bgFocus:{x:51,y:51}},
   cfg: JSON.parse(JSON.stringify(DEFAULT_CFG)),
   items: [],       /* 当前版块的条目（由 enterCollection 指向下面两个集合之一） */
   dieshot: [],     /* Dieshot 条目（gallery.json + images/dieshot） */
@@ -2283,11 +2284,20 @@ async function loadManifest(){
   var mdraft = lsGet(LS.draftMisc, null);
   if(mdraft && Array.isArray(mdraft.items)) state.misc = normalizeItems(mdraft.items);
 
-  /* 杂图自动发现：仓库 images/misc/ 里放了图就会出现（与 misc.json 去重合并） */
+  /* 杂图自动发现：仓库 images/misc/ 里放了图就会出现（与 misc.json 去重合并）。
+     api.github.com 在部分网络下很慢，最多等 800ms 就先出首屏，扫描继续在后台补入。 */
   var seen = {};
   state.misc.forEach(function(it){ if(it.src) seen[it.src] = 1; });
-  var found = await discoverMisc();
-  found.forEach(function(d){ if(d.src && !seen[d.src]){ seen[d.src] = 1; state.misc.push(d); } });
+  var scan = discoverMisc();
+  scan.then(function(found){
+    var added = 0;
+    (found || []).forEach(function(d){ if(d.src && !seen[d.src]){ seen[d.src] = 1; state.misc.push(d); added++; } });
+    if(added){
+      renderCounts();
+      if(state.active === 'misc' && (location.hash || '').indexOf('/misc') === 0) renderMiscWall();
+    }
+  });
+  await Promise.race([scan, new Promise(function(res){ setTimeout(res, 800); })]);
 
   /* 本机图片按所属版块归位（须在清单之后，避免被覆盖） */
   (localItems || []).forEach(function(li){ (li.coll === 'misc' ? state.misc : state.dieshot).unshift(li); });
@@ -4662,20 +4672,25 @@ function syncDock(){
     o.setAttribute('aria-current', isOn ? 'page' : 'false');
     if(isOn) on = o;
   });
+  /* 所有 tab 统一成「最宽标签」的宽度：胶囊一样大，间隔仍按 4px 保留 */
+  var needW = 0, range = document.createRange();
+  Array.prototype.forEach.call(inner.querySelectorAll('.dock-item'), function(o){
+    var sp = o.querySelector('span');
+    if(!sp) return;
+    range.selectNodeContents(sp);
+    var w = range.getBoundingClientRect().width;
+    if(w > needW) needW = w;
+  });
+  if(needW > 0){
+    needW = Math.max(52, Math.ceil(needW) + 8);   /* 左右 padding 4 + 4 */
+    inner.style.setProperty('--dock-item-w', needW + 'px');
+  }
   var th = $('dockThumb');
   if(th && on){
-    /* 选中胶囊统一按最大的 tab 尺寸，所有页面一样大 */
-    var dockItems = inner.querySelectorAll('.dock-item');
-    var maxW = 0, maxH = 0;
-    for(var di = 0; di < dockItems.length; di++){
-      maxW = Math.max(maxW, dockItems[di].offsetWidth);
-      maxH = Math.max(maxH, dockItems[di].offsetHeight);
-    }
-    if(!maxW){ maxW = on.offsetWidth; maxH = on.offsetHeight; }
-    th.style.width = maxW + 'px';
-    th.style.height = maxH + 'px';
-    th.style.top = '0px';
-    th.style.transform = 'translateX(' + (on.offsetLeft + (on.offsetWidth - maxW) / 2) + 'px)';
+    th.style.width = on.offsetWidth + 'px';
+    th.style.height = on.offsetHeight + 'px';
+    th.style.top = on.offsetTop + 'px';
+    th.style.transform = 'translateX(' + on.offsetLeft + 'px)';
   }
   var mini = $('dockMiniIc');
   if(mini){
@@ -4718,6 +4733,12 @@ function initDockFold(){
     });
   }
 }
+/* 旋转/改窗口大小后标签宽度会变：重新量一次，胶囊继续跟选中项等宽 */
+var dockResizeTimer = null;
+window.addEventListener('resize', function(){
+  if(dockResizeTimer) clearTimeout(dockResizeTimer);
+  dockResizeTimer = setTimeout(function(){ dockResizeTimer = null; syncDock(); }, 150);
+});
 
 /* ---------- 管理：登录 ---------- */
 function syncPageGlassPause(){
@@ -4877,7 +4898,7 @@ function openPanel(){
     : t('当前为「本机模式」：改动只保存在这台设备上。填写下方 GitHub 接口设置后，即可把图片与清单直接提交到仓库。'));
   $('panelStat').textContent = fmtTpl(t('共 {n} 张图片，其中本机 {m} 张'),
     {n: state.items.length, m: state.items.filter(function(i){ return i.local; }).length});
-  $('bgHint').textContent = fmtTpl(t('当前：{v}'), {v: state.site.bg || 'images/home-bg.jpg'});
+  $('bgHint').textContent = fmtTpl(t('当前：{v}'), {v: state.site.bg || 'images/home-bg-2560.jpg'});
   l2dSyncUI();   /* 主页 Live2D 当前位置 / 表情 */
   renderDraftNote();
   renderQueue();
@@ -5349,7 +5370,7 @@ async function applyHomeBg(file){
     if(ghReady()){
       /* 与当前背景图同一路径：直接覆盖，不再往仓库里堆积新文件 */
       var path = state.site.bg;
-      if(!path || path === 'idb:site:bg' || path.indexOf('images/') !== 0) path = 'images/home-bg.jpg';
+      if(!path || path === 'idb:site:bg' || path.indexOf('images/') !== 0) path = 'images/home-bg-2560.jpg';
       var put = await ghPutFile(path, await file.arrayBuffer(), 'update home background');
       if(!put.ok) throw new Error((put.data && put.data.message) || ('HTTP ' + put.status));
       state.site.bg = path;
