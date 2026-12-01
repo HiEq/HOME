@@ -31,7 +31,7 @@
   --shadow-card-hover:0 6px 14px rgba(0,0,0,.08), 0 24px 60px rgba(0,0,0,.12);
   --shadow-elev:0 20px 60px rgba(0,0,0,.18);
   --thumb-bg:rgba(0,0,0,.16);
-  --thumb-shadow:0 1px 2px rgba(0,0,0,.08), inset 0 .5px 0 rgba(255,255,255,.35);
+  --thumb-shadow:0 1px 2px rgba(0,0,0,.08), inset 0 .5px 0 rgba(255,255,255,.55);
   --glass:rgba(255,255,255,.66);
   --glass-base:255 255 255;
   --glass-alpha:.42;
@@ -65,7 +65,7 @@
     --glass-strong:rgb(var(--glass-base) / var(--glass-alpha));
     --glass-tint:linear-gradient(165deg, rgba(255,255,255,.04), rgba(255,255,255,.01) 42%, rgba(255,255,255,0) 100%);
     --thumb-bg:rgba(255,255,255,.20);
-    --thumb-shadow:0 1px 2px rgba(0,0,0,.35), inset 0 .5px 0 rgba(255,255,255,.18);
+    --thumb-shadow:0 1px 2px rgba(0,0,0,.35), inset 0 .5px 0 rgba(255,255,255,.26);
     --glass-hi:rgba(255,255,255,.22);
     --glass-ring:linear-gradient(150deg, rgba(255,255,255,.42), rgba(255,255,255,.08) 34%, rgba(255,255,255,0) 58%, rgba(255,255,255,.2));
     --glass-shadow:0 1px 2px rgba(0,0,0,.45), 0 12px 34px -12px rgba(0,0,0,.65), 0 34px 72px -34px rgba(0,0,0,.85);
@@ -651,11 +651,11 @@ footer .foot-links a:hover{color:var(--blue);text-decoration:none}
 /* 中 / EN 并排分段切换：玻璃底 + 滑块平移 */
 .seg{
   position:relative;display:inline-flex;align-items:center;height:32px;padding:3px;border-radius:980px;
-  background:rgba(0,0,0,.04);
+  background:#ececee;
   -webkit-backdrop-filter:none;backdrop-filter:none;
   box-shadow:inset 0 0 0 .6px var(--hairline);
 }
-:root[data-theme="dark"] .seg{background:rgba(255,255,255,.07)}
+:root[data-theme="dark"] .seg{background:#2c2c2e}
 .seg-opt{
   position:relative;z-index:1;min-width:42px;height:26px;border-radius:980px;
   font-size:12.5px;font-weight:600;letter-spacing:.02em;color:var(--fg);
@@ -915,7 +915,7 @@ footer .foot-links a:hover{color:var(--blue);text-decoration:none}
 }
 /* 选中滑块：标准胶囊高光，不额外描边 */
 .dock-item{
-  position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;gap:3px;
+  position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;
   min-width:66px;padding:8px 14px;border-radius:22px;color:var(--fg);
   transition:color .2s,transform .18s var(--spring);
   -webkit-tap-highlight-color:transparent;   /* 去掉移动端点按时的蓝色方块 */
@@ -1058,7 +1058,8 @@ footer .foot-links a:hover{color:var(--blue);text-decoration:none}
 :root[data-theme="dark"] .dd-btn{background:rgba(255,255,255,.08);box-shadow:inset 0 0 0 .6px var(--hairline), inset 0 .5px 0 rgba(255,255,255,.12)}
 .chip{background:transparent;box-shadow:inset 0 0 0 .6px var(--hairline)}
 .chip:hover{background:rgba(255,255,255,.14)}
-.chip.is-on{background:var(--fg);box-shadow:none}
+.chip.is-on{background:rgba(0,0,0,.07);color:var(--blue);box-shadow:none;font-weight:600}
+:root[data-theme="dark"] .chip.is-on{background:rgba(255,255,255,.14)}
 :root[data-theme="dark"] .chip:hover{background:rgba(255,255,255,.08)}
 .seg{box-shadow:inset 0 0 0 .6px var(--hairline)}
 .glass-btn{
@@ -1103,6 +1104,10 @@ footer .fstats b{color:var(--fg)}
   body *{-webkit-backdrop-filter:none !important;backdrop-filter:none !important}
 }
 
+/* 选中胶囊：灰玻璃 + 顶部高光，完整包住 icon/文字，而不是纯色小方块 */
+.dock-thumb,.seg-thumb{
+  background-image:linear-gradient(180deg, rgba(255,255,255,.12), rgba(255,255,255,0) 62%);
+}
 @media (prefers-reduced-motion:reduce){
   *,*::before,*::after{
     animation-duration:.001ms !important;animation-iteration-count:1 !important;
