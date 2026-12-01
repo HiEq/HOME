@@ -4672,18 +4672,36 @@ function syncDock(){
     o.setAttribute('aria-current', isOn ? 'page' : 'false');
     if(isOn) on = o;
   });
-  /* 所有 tab 统一成「最宽标签」的宽度：胶囊一样大，间隔仍按 4px 保留 */
-  var needW = 0, range = document.createRange();
-  Array.prototype.forEach.call(inner.querySelectorAll('.dock-item'), function(o){
+  /* 所有 tab 统一成「最宽标签」的宽度：胶囊一样大，间隔仍按 4px 保留。
+     窄屏先按可用宽度取整，避免 flex 把每项压成小数 → 胶囊用整数 offsetLeft 会偏、
+     相邻间距也会因为半像素出现忽宽忽窄。 */
+  var needText = 0, range = document.createRange();
+  var items = inner.querySelectorAll('.dock-item');
+  Array.prototype.forEach.call(items, function(o){
     var sp = o.querySelector('span');
     if(!sp) return;
     range.selectNodeContents(sp);
     var w = range.getBoundingClientRect().width;
-    if(w > needW) needW = w;
+    if(w > needText) needText = w;
   });
-  if(needW > 0){
-    needW = Math.max(52, Math.ceil(needW) + 8);   /* 左右 padding 4 + 4 */
-    inner.style.setProperty('--dock-item-w', needW + 'px');
+  if(needText > 0 && items.length){
+    var ics = getComputedStyle(items[0]);
+    var padX = (parseFloat(ics.paddingLeft) || 0) + (parseFloat(ics.paddingRight) || 0);
+    var per = Math.ceil(needText + padX);
+    var dockEl = $('dock');
+    var dcs = getComputedStyle(dockEl);
+    if(dcs.display !== 'none'){
+      var dPad = (parseFloat(dcs.paddingLeft) || 0) + (parseFloat(dcs.paddingRight) || 0);
+      var dGap = parseFloat(dcs.columnGap) || 0;
+      var iGap = parseFloat(getComputedStyle(inner).columnGap) || 0;
+      var foldEl = $('dockFold');
+      var foldW = foldEl ? foldEl.offsetWidth : 0;
+      var maxDock = document.documentElement.clientWidth - 24;   /* 与 .dock 的 max-width:calc(100% - 24px) 对齐 */
+      var fit = Math.floor((maxDock - dPad - dGap - foldW - iGap * (items.length - 1)) / items.length);
+      if(fit > 0 && per > fit) per = fit;
+    }
+    per = Math.max(44, per);
+    inner.style.setProperty('--dock-item-w', per + 'px');
   }
   var th = $('dockThumb');
   if(th && on){
@@ -4715,7 +4733,8 @@ function setDockFolded(fold, save){
   d.classList.toggle('is-folded', !!fold);
   updateDockFold();
   if(save){ try{ localStorage.setItem('layout.dockFolded', fold ? '1' : '0'); }catch(e){} }
-  setTimeout(syncDock, 40);
+  /* 等折叠按钮的宽度过渡结束再量：否则会把过渡中的宽度算进可用空间 */
+  setTimeout(syncDock, 260);
   setTimeout(syncStackMetrics, 80);
 }
 function initDockFold(){
