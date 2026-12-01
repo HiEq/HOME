@@ -78,7 +78,7 @@ body{
   background:var(--bg);
   color:var(--fg);
   touch-action:manipulation;            /* 触屏点击免去双击缩放判定延迟 */
-  display:flex;flex-direction:column;min-height:100vh;   /* footer 沉底 */
+  display:flex;flex-direction:column;min-height:100vh;min-height:100dvh;   /* footer 沉底 */
   font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","SF Pro Display","Helvetica Neue","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
   font-size:17px;
   line-height:1.5;
@@ -87,6 +87,8 @@ body{
   text-rendering:optimizeLegibility;
 }
 body.no-scroll{overflow:hidden}
+/* 首页是一屏固定舞台，禁掉移动端地址栏伸缩造成的“能往下滑一点点” */
+html.is-home,html.is-home body,body.is-home{overflow:hidden;overscroll-behavior:none}
 a{color:var(--blue);text-decoration:none}
 a:hover{text-decoration:underline}
 img{display:block;max-width:100%}
@@ -1066,6 +1068,11 @@ footer .fstats b{color:var(--fg)}
 .stack-glass-merge{
   position:fixed;left:0;top:0;width:0;height:0;display:none;
   border-radius:16px;pointer-events:none;z-index:55;
+}
+.stack-glass-merge[data-liquid-glass="fallback"]{
+  background:var(--glass-strong);
+  -webkit-backdrop-filter:saturate(180%) blur(20px);backdrop-filter:saturate(180%) blur(20px);
+  border:1px solid var(--hairline);
 }
 
 @media (prefers-reduced-motion:reduce){
@@ -2581,9 +2588,12 @@ function route(){
   syncDock();                            /* 底部 Dock 高亮当前版块 */
   if(L2D_EDIT && L2D_EDIT.editing && name !== 'home') l2dEditClose(true);  /* 离开首页 = 认可改动 */
   l2dShow(name === 'home');          /* 桌宠仅首页显示 */
+  document.documentElement.classList.toggle('is-home', name === 'home');
+  document.body.classList.toggle('is-home', name === 'home');
   if(name !== 'layout') setStuck(false);   /* 非 Layout 页：顶栏保持完整圆角矩形 */
   else if(!('IntersectionObserver' in window)) setStuck(true);  /* 无 IO 环境在 Layout 页默认融合 */
   window.scrollTo(0, 0);
+  if(window.__syncRouteGlass) window.__syncRouteGlass(name);   /* 释放隐藏页面的 WebGL 上下文 */
 }
 
 /* ---------- 首页标题：字号自动适配到方框内（方框与下方按钮行等宽） ---------- */
@@ -5579,13 +5589,24 @@ function bind(){
 /* 真·液态玻璃：WebGL2 折射（apple-liquid-glass-webgl，MIT，vendored in vendor/liquid-glass） */
 import { LiquidGlass } from './vendor/liquid-glass/index.js';
 
-const GLASS_SELECTORS = ['.nav', '.toolbar', '.dock', 'footer', '.home-title', '.glass-btn'];
+const isTouch = ((navigator.maxTouchPoints || 0) > 0)
+  || (typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches);
+const GLASS_SELECTORS = ['.nav', '.toolbar', '.dock', '.home-title',
+  ...(isTouch ? [] : ['footer', '.glass-btn'])];   /* 触屏少开几个 WebGL 上下文，给 Live2D 留余量 */
 const GLASS_TINT = { '.nav': 0.5, '.toolbar': 0.5, '.dock': 0.52, 'footer': 0.72, '.home-title': 0.45, '.glass-btn': 0.34 };
+const GLASS_VIEW = { '.toolbar': 'layout', '.home-title': 'home', '.glass-btn': 'home' };
 const GLASS_POS = { '.dock': 'fixed' };
 const instances = new Map();
 const glassBase = new Map();
+const glassDefs = new Map();
+let currentAlpha = 0.5;
 const glassTone = () => document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light';
 const toolbarEl = document.querySelector('.toolbar');
+
+try {
+  const saved = parseInt(localStorage.getItem('layout.glassAlpha') || '', 10);
+  if (saved >= 10 && saved <= 80) currentAlpha = saved / 100;
+} catch (e) {}
 
 /* 画布比元素大一圈（refraction 采样区）。套一个裁切盒：
    1) 按元素真实的 CSS 圆角裁切（库只支持一种圆角，融合态是 0 0 16 16）；
@@ -5603,28 +5624,57 @@ function mountGlassClip(el) {
   return wrap;
 }
 
+/* 上下文丢失时退回 CSS 玻璃；恢复后再切回 WebGL。
+   iPad/Safari 的 WebGL 上下文数很少，Live2D 也在抢，必须能优雅退化。 */
+function glassFallbackAttr(el) {
+  try { el.setAttribute('data-liquid-glass', 'fallback'); } catch (e) {}
+}
+function makeGlass(key, el, base) {
+  let inst;
+  try {
+    inst = new LiquidGlass(el, {
+      tint: Math.min(0.95, currentAlpha * (base / 0.5)),
+      tintTone: glassTone(),
+      frost: 0,
+      maxDpr: isTouch ? 1.5 : 2,
+      onContextLost: () => { if (inst && !inst.destroyed) glassFallbackAttr(el); },
+      onContextRestored: () => {
+        if (!inst || inst.destroyed) return;
+        try { el.setAttribute('data-liquid-glass', 'webgl'); } catch (e) {}
+        try { inst.refresh(); } catch (e) {}
+      }
+    });
+  } catch (e) { return null; }
+  instances.set(key, inst);
+  glassBase.set(key, base);
+  mountGlassClip(el);
+  return inst;
+}
+function unmountGlass(key) {
+  const inst = instances.get(key);
+  if (!inst) return;
+  const el = glassDefs.get(key)?.el;
+  try { inst.destroy(); } catch (e) {}
+  instances.delete(key);
+  glassBase.delete(key);
+  if (el) { try { el.removeAttribute('data-liquid-glass'); } catch (e) {} }
+}
+
 for (const sel of GLASS_SELECTORS) {
   document.querySelectorAll(sel).forEach((el, i) => {
     if (GLASS_POS[sel]) el.style.position = GLASS_POS[sel];   /* 隐藏时（媒体查询未生效）别被库改成 relative */
     const base = GLASS_TINT[sel] ?? 0.5;
     const key = sel + '#' + i;
-    try {
-      instances.set(key, new LiquidGlass(el, {
-        tint: base,
-        tintTone: glassTone(),
-        frost: 0
-      }));
-      glassBase.set(key, base);
-      mountGlassClip(el);
-    } catch (e) {}
+    glassDefs.set(key, { el, sel, base });
+    makeGlass(key, el, base);
   });
 }
 window.__liquidGlass = instances;
 window.__setGlassTint = (v) => {
-  const base = Math.max(0, Math.min(0.9, Number(v) || 0));
+  currentAlpha = Math.max(0, Math.min(0.9, Number(v) || 0));
   instances.forEach((g, key) => {
     const k = glassBase.get(key) || 0.5;
-    const t = Math.max(0, Math.min(0.95, base * (k / 0.5)));
+    const t = Math.max(0, Math.min(0.95, currentAlpha * (k / 0.5)));
     try { g.update({ tint: t }); } catch (e) {}
   });
 };
@@ -5656,15 +5706,17 @@ function ensureMergeGlass() {
   mergeHost.setAttribute('aria-hidden', 'true');
   document.body.appendChild(mergeHost);
   try {
-    let alpha = 0.5;
-    try {
-      const saved = parseInt(localStorage.getItem('layout.glassAlpha') || '', 10);
-      if (saved >= 10 && saved <= 80) alpha = saved / 100;
-    } catch (e) {}
     mergeGlass = new LiquidGlass(mergeHost, {
-      tint: alpha,
+      tint: currentAlpha,
       tintTone: glassTone(),
-      frost: 0
+      frost: 0,
+      maxDpr: isTouch ? 1.5 : 2,
+      onContextLost: () => { if (mergeGlass && !mergeGlass.destroyed) glassFallbackAttr(mergeHost); },
+      onContextRestored: () => {
+        if (!mergeGlass || mergeGlass.destroyed) return;
+        try { mergeHost.setAttribute('data-liquid-glass', 'webgl'); } catch (e) {}
+        try { mergeGlass.refresh(); } catch (e) {}
+      }
     });
     instances.set('merge', mergeGlass);
     glassBase.set('merge', 0.5);
@@ -5675,26 +5727,45 @@ function ensureMergeGlass() {
     mergeGlass = null;
   }
 }
+function releaseMergeGlass() {
+  if (!mergeHost && !instances.has('merge')) return;
+  if (mergeOn) { mergeOn = false; mergeKey = ''; }
+  const g = instances.get('merge');
+  if (g) {
+    try { g.destroy(); } catch (e) {}
+    instances.delete('merge');
+    glassBase.delete('merge');
+  }
+  mergeGlass = null;
+  if (mergeHost) { mergeHost.remove(); mergeHost = null; }
+  /* 离开 Layout 时把被融合态隐藏的两块画布放回来 */
+  const navC = document.querySelector('.nav canvas[data-liquid-glass-layer]');
+  if (navC) navC.style.display = '';
+  const tbC = toolbarEl ? toolbarEl.querySelector('canvas[data-liquid-glass-layer]') : null;
+  if (tbC) tbC.style.display = '';
+  try { instances.get('.nav#0')?.refresh(); } catch (e) {}
+}
 function syncStackGlass(on) {
-  ensureMergeGlass();
-  if (!toolbarEl || !mergeHost || !mergeGlass) return;
+  on = !!on && !!document.querySelector('#view-layout.is-active');
   const nav = document.querySelector('.nav');
   const navCanvas = nav ? nav.querySelector('canvas[data-liquid-glass-layer]') : null;
-  const tbCanvas = toolbarEl.querySelector('canvas[data-liquid-glass-layer]');
-  on = !!on && !!document.querySelector('#view-layout.is-active');
+  const tbCanvas = toolbarEl ? toolbarEl.querySelector('canvas[data-liquid-glass-layer]') : null;
   if (!on) {
     if (!mergeOn) return;
     mergeOn = false;
     mergeKey = '';
-    mergeHost.style.display = 'none';
-    mergeGlass.refresh();
+    if (mergeHost) {
+      mergeHost.style.display = 'none';
+      try { mergeGlass?.refresh(); } catch (e) {}
+    }
     if (navCanvas) navCanvas.style.display = '';
     if (tbCanvas) tbCanvas.style.display = '';
     try { instances.get('.nav#0')?.refresh(); } catch (e) {}
     try { instances.get('.toolbar#0')?.refresh(); } catch (e) {}
     return;
   }
-  if (!nav) return;
+  ensureMergeGlass();
+  if (!nav || !toolbarEl || !mergeHost || !mergeGlass) return;
   const nr = nav.getBoundingClientRect();
   const tr = toolbarEl.getBoundingClientRect();
   if (nr.width < 2 || nr.height < 2 || tr.height < 2) return;
@@ -5721,6 +5792,28 @@ function syncStackGlass(on) {
 }
 window.__syncStackGlass = syncStackGlass;
 
+/* 按路由挂载/释放玻璃：隐藏页面的 WebGL 上下文必须真的销毁，
+   否则 iPad 上 8 个上下文很容易被顶掉，底栏和 Live2D 就一起没了。 */
+function routeName() {
+  const h = (location.hash || '#/').replace(/^#/, '');
+  return h.indexOf('/layout') === 0 ? 'layout' : h.indexOf('/misc') === 0 ? 'misc'
+    : h.indexOf('/serial') === 0 ? 'serial' : 'home';
+}
+function syncRouteGlass(name) {
+  name = name || routeName();
+  document.documentElement.classList.toggle('is-home', name === 'home');
+  document.body.classList.toggle('is-home', name === 'home');
+  glassDefs.forEach((def, key) => {
+    const need = GLASS_VIEW[def.sel];
+    if (need && need !== name) unmountGlass(key);
+    else if (!instances.has(key)) makeGlass(key, def.el, def.base);
+  });
+  if (name !== 'layout') releaseMergeGlass();
+  else syncStackGlass(toolbarEl && toolbarEl.classList.contains('is-stuck'));
+}
+window.__syncRouteGlass = syncRouteGlass;
+syncRouteGlass(routeName());
+
 /* 杂图页的瀑布流是持续动画的轨道，轨道里有大量被 overflow 裁掉的图。
    玻璃库的页面采样不会复制祖先裁切，会把这些图采到顶栏/页脚里。
    这一页改成纯色背景（视觉上就是白色玻璃），顺便消除穿帮。 */
@@ -5741,6 +5834,7 @@ function applyPageBackdrop() {
 /* 路由切换 / 图片加载后重新采样背景。refreshAll 会丢掉整页 display list，
    只 refresh() 的话会拿到上一页的滚动偏移，顶栏就会残留旧背景。 */
 function refreshGlass() {
+  syncRouteGlass();
   applyPageBackdrop();
   const tone = glassTone();
   instances.forEach((g) => { try { g.update({ tintTone: tone }); } catch (e) {} });
