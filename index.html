@@ -5591,8 +5591,7 @@ import { LiquidGlass } from './vendor/liquid-glass/index.js';
 
 const isTouch = ((navigator.maxTouchPoints || 0) > 0)
   || (typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches);
-const GLASS_SELECTORS = ['.nav', '.toolbar', '.dock', '.home-title',
-  ...(isTouch ? [] : ['footer', '.glass-btn'])];   /* 触屏少开几个 WebGL 上下文，给 Live2D 留余量 */
+const GLASS_SELECTORS = ['.nav', '.toolbar', '.dock', 'footer', '.home-title', '.glass-btn'];
 const GLASS_TINT = { '.nav': 0.5, '.toolbar': 0.5, '.dock': 0.52, 'footer': 0.72, '.home-title': 0.45, '.glass-btn': 0.34 };
 const GLASS_VIEW = { '.toolbar': 'layout', '.home-title': 'home', '.glass-btn': 'home' };
 const GLASS_POS = { '.dock': 'fixed' };
@@ -5636,8 +5635,27 @@ function makeGlass(key, el, base) {
       tint: Math.min(0.95, currentAlpha * (base / 0.5)),
       tintTone: glassTone(),
       frost: 0,
-      maxDpr: isTouch ? 1.5 : 2,
-      onContextLost: () => { if (inst && !inst.destroyed) glassFallbackAttr(el); },
+      live: false,
+      maxDpr: isTouch ? 1.35 : 2,
+      onContextLost: () => {
+        if (!inst || inst.destroyed) return;
+        glassFallbackAttr(el);
+        /* 上下文被回收后先显示 CSS 玻璃；释放旧上下文，稍后尝试重建一次，
+           避免一直停在“这一块是毛玻璃、那一块是液态玻璃”的混合状态 */
+        if (el.__glassRetried) return;
+        el.__glassRetried = true;
+        setTimeout(() => {
+          if (inst.destroyed || instances.get(key) !== inst) return;
+          const def = glassDefs.get(key);
+          if (!def) return;
+          try { inst.destroy(); } catch (e) {}
+          instances.delete(key);
+          glassBase.delete(key);
+          makeGlass(key, el, def.base);
+          if (mergeOn) mergeKey = '';   /* 让融合态重新隐藏刚重建的画布 */
+          try { refreshGlass(); } catch (e) {}
+        }, 1500);
+      },
       onContextRestored: () => {
         if (!inst || inst.destroyed) return;
         try { el.setAttribute('data-liquid-glass', 'webgl'); } catch (e) {}
@@ -5710,7 +5728,8 @@ function ensureMergeGlass() {
       tint: currentAlpha,
       tintTone: glassTone(),
       frost: 0,
-      maxDpr: isTouch ? 1.5 : 2,
+      live: false,
+      maxDpr: isTouch ? 1.35 : 2,
       onContextLost: () => { if (mergeGlass && !mergeGlass.destroyed) glassFallbackAttr(mergeHost); },
       onContextRestored: () => {
         if (!mergeGlass || mergeGlass.destroyed) return;
@@ -5743,6 +5762,10 @@ function releaseMergeGlass() {
   if (navC) navC.style.display = '';
   const tbC = toolbarEl ? toolbarEl.querySelector('canvas[data-liquid-glass-layer]') : null;
   if (tbC) tbC.style.display = '';
+  const ni = instances.get('.nav#0');
+  const ti = instances.get('.toolbar#0');
+  if (ni && !ni.destroyed) ni.visible = true;
+  if (ti && !ti.destroyed) ti.visible = true;
   try { instances.get('.nav#0')?.refresh(); } catch (e) {}
 }
 function syncStackGlass(on) {
@@ -5760,6 +5783,10 @@ function syncStackGlass(on) {
     }
     if (navCanvas) navCanvas.style.display = '';
     if (tbCanvas) tbCanvas.style.display = '';
+    const ni = instances.get('.nav#0');
+    const ti = instances.get('.toolbar#0');
+    if (ni && !ni.destroyed) ni.visible = true;
+    if (ti && !ti.destroyed) ti.visible = true;
     try { instances.get('.nav#0')?.refresh(); } catch (e) {}
     try { instances.get('.toolbar#0')?.refresh(); } catch (e) {}
     return;
@@ -5783,6 +5810,11 @@ function syncStackGlass(on) {
   mergeHost.style.borderRadius = radius;
   if (navCanvas) navCanvas.style.display = 'none';
   if (tbCanvas) tbCanvas.style.display = 'none';
+  /* 融合期间两块原画布已经不可见，暂停它们的绘制，滚动只重画融合条 */
+  const ni = instances.get('.nav#0');
+  const ti = instances.get('.toolbar#0');
+  if (ni) ni.visible = false;
+  if (ti) ti.visible = false;
   mergeGlass.visible = true;   /* 懒创建时 display:none，IntersectionObserver 会先判不可见 */
   try {
     mergeGlass.refresh();
@@ -5845,23 +5877,12 @@ function refreshGlass() {
 }
 window.addEventListener('hashchange', () => {
   refreshGlass();
-  [80, 320, 900].forEach((ms) => setTimeout(refreshGlass, ms));
+  [80, 320, 900, 1800].forEach((ms) => setTimeout(refreshGlass, ms));
 });
 window.addEventListener('load', () => {
   refreshGlass();
   setTimeout(refreshGlass, 500);
 });
-/* 杂图/图库的图片加载后会把内容往下挤；背景 display list 不重建的话，
-   顶栏会按旧位置采样到下方的图片。图片是异步加载的，必须在 load 后重采。 */
-let assetTimer = 0;
-const scheduleAssetRefresh = () => {
-  clearTimeout(assetTimer);
-  assetTimer = setTimeout(refreshGlass, 160);
-};
-document.addEventListener('load', (e) => {
-  const t = e.target;
-  if (t && t.tagName === 'IMG') scheduleAssetRefresh();
-}, true);
 
 /* 融合态圆角变化 / 尺寸变化时重建玻璃形状（不再逐帧测量，避免滚动掉帧） */
 let stackTimer = 0;
