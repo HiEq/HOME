@@ -957,7 +957,10 @@ footer .foot-links a:hover{color:var(--blue);text-decoration:none}
 .dock{display:none}
 .dock-inner{position:relative;display:flex;flex:0 1 auto;min-width:0;align-items:center;gap:4px}
 .dock-thumb{
-  position:absolute;top:0;left:0;height:100%;border-radius:24px;z-index:0;
+  /* 底栏玻璃的下边缘会折射出一条约 1px 的暗边，肉眼看会把「胶囊到底栏底部」的
+     留白吃掉一截，于是上下不等。胶囊本身下沿抬高 1px 抵消这条暗边：
+     上 4px、下 5px（对盒子而言），视觉上两边都是 4px。 */
+  position:absolute;top:0;left:0;height:calc(100% - 1px);border-radius:24px;z-index:0;
   background:var(--thumb-bg);
   box-shadow:var(--thumb-shadow);
   transition:transform .32s var(--spring), width .32s var(--spring), height .2s, top .2s;
