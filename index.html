@@ -970,7 +970,9 @@ footer .foot-links a:hover{color:var(--blue);text-decoration:none}
   -webkit-tap-highlight-color:transparent;   /* 去掉移动端点按时的蓝色方块 */
   outline:none;
 }
-.dock-item:focus-visible{outline:2px solid var(--blue);outline-offset:2px}  /* 键盘访问仍保留焦点环 */
+/* 键盘访问保留焦点环：画在 tab 内侧，不向外撑大，也不占用 4px 间隔；
+   触摸/鼠标点按不显示（只由 html.kbd 开关控制） */
+html.kbd .dock-item:focus-visible{outline:none;box-shadow:inset 0 0 0 2px var(--blue)}
 .dock-item svg{width:22px;height:22px}
 .dock-item span{font-size:11px;font-weight:600;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .dock-item.is-on{color:var(--blue)}
@@ -4759,6 +4761,14 @@ window.addEventListener('resize', function(){
   if(dockResizeTimer) clearTimeout(dockResizeTimer);
   dockResizeTimer = setTimeout(function(){ dockResizeTimer = null; syncDock(); }, 150);
 });
+/* 输入方式标记：只有键盘 Tab 导航才显示底栏焦点环。
+   触摸/鼠标点按后不带 kbd，选中态只有等宽胶囊，额外描边不会把 tab 撑大。 */
+document.addEventListener('keydown', function(e){
+  if(e.key === 'Tab') document.documentElement.classList.add('kbd');
+}, true);
+document.addEventListener('pointerdown', function(){
+  document.documentElement.classList.remove('kbd');
+}, true);
 
 /* ---------- 管理：登录 ---------- */
 function syncPageGlassPause(){
