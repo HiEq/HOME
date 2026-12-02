@@ -2442,6 +2442,8 @@ function openMenu(n){
     mm.style.left = Math.max(12, Math.min(left, max)) + 'px';
   }
   $('megamenu').classList.add('is-open');
+  /* 预览卡片用真正的液态玻璃（按需挂载，收起就释放上下文） */
+  try{ window.__wantGlass && window.__wantGlass('.megamenu#0', true); }catch(e){}
   Array.prototype.forEach.call(document.querySelectorAll('.nav-item'), function(a){
     a.classList.toggle('is-open', a.dataset.nav === n.id);
   });
@@ -2451,6 +2453,12 @@ function closeMenu(){
   menuOpenFor = null;
   $('megamenu').classList.remove('is-open');
   Array.prototype.forEach.call(document.querySelectorAll('.nav-item'), function(a){ a.classList.remove('is-open'); });
+  /* 等淡出动画结束再销毁玻璃，收起过程不会突然变成 CSS 毛玻璃 */
+  setTimeout(function(){
+    var mm = $('megamenu');
+    if(mm && mm.classList.contains('is-open')) return;
+    try{ window.__wantGlass && window.__wantGlass('.megamenu#0', false); }catch(e){}
+  }, 300);
 }
 /* ---------- 实时统计：{tags} 厂商数 / {items} 图片数，随增删即时更新 ---------- */
 var LAYOUT_SUB_TPL = '{tags} 家厂商 · {items} 张 Dieshot · 支持搜索与标签筛选';
@@ -3507,10 +3515,16 @@ async function initLive2D(){
 }
 function l2dShow(show){
   var box = $('l2d');
-  if(!show){ box.hidden = true; if(L2D.app) L2D.app.stop(); return; }
+  if(!show){
+    box.hidden = true;
+    if(L2D.app) L2D.app.stop();
+    try{ window.__syncL2dGlass && window.__syncL2dGlass(); }catch(e){}
+    return;
+  }
   box.hidden = false;
   if(L2D.app){ if(!box.classList.contains('is-hidden')) L2D.app.start(); }
   else initLive2D();
+  try{ window.__syncL2dGlass && window.__syncL2dGlass(); }catch(e){}
 }
 
 /* 表情/眨眼联动（「表情随机展示」开关）：
@@ -3824,6 +3838,7 @@ function l2dEditOpen(kind){
   L2D_EDIT.cfg = l2dCfgClean(L2D_EDIT.backup);
   $('l2d').classList.add('is-editing');
   $('l2dEditBar').classList.remove('hidden');
+  try{ window.__wantGlass && window.__wantGlass('.l2d-editbar#0', true); }catch(e){}
   applyL2dLayout(L2D_EDIT.cfg);
   l2dSyncUI();
 }
@@ -3837,6 +3852,7 @@ function l2dEditClose(save){
   L2D_EDIT.drag = null;
   $('l2d').classList.remove('is-editing', 'is-dragging');
   $('l2dEditBar').classList.add('hidden');
+  try{ window.__wantGlass && window.__wantGlass('.l2d-editbar#0', false); }catch(e){}
   if(save){
     var out = l2dSaveCfg(L2D_EDIT.cfg, dev, model);   /* 位置 / 大小 / 表情 / 随机 / 模型一起落本机 */
     applyL2dLayout(out[dev]);
@@ -5814,13 +5830,30 @@ function bind(){
   var l2dHidden = false;
   try{ l2dHidden = localStorage.getItem('layout.l2dHidden') === '1'; }catch(e){}
   $('l2d').classList.toggle('is-hidden', l2dHidden);
+  /* 桌宠两侧的折叠箭头 / 齿轮平时是隐藏的：只在露出来的时候挂液态玻璃，
+     收起就销毁，省 iPad 上宝贵的 WebGL 上下文。 */
+  function syncL2dGlass(){
+    var box = $('l2d');
+    if(!box || !window.__wantGlass) return;
+    var onHome = !box.hidden;
+    var folded = box.classList.contains('is-hidden');
+    var hover = !!(window.matchMedia && matchMedia('(hover: hover)').matches && box.matches(':hover'));
+    var shown = onHome && (folded || box.classList.contains('show-tab') || hover);
+    window.__wantGlass('.l2d-tab#0', shown);
+    window.__wantGlass('.l2d-gear#0', shown && !folded);
+  }
+  window.__syncL2dGlass = syncL2dGlass;
+  syncL2dGlass();
+  $('l2d').addEventListener('pointerenter', syncL2dGlass);
+  $('l2d').addEventListener('pointerleave', syncL2dGlass);
   /* 触屏点按桌宠 → 收起按钮自动出现；几秒内没有操作再自动收起（每次操作都重新计时）。
      桌面仍为悬停显示；折叠后按钮常显，不受这里影响 */
   var l2dTabTimer = 0;
   function l2dTabPing(){
     $('l2d').classList.add('show-tab');
+    syncL2dGlass();
     clearTimeout(l2dTabTimer);
-    l2dTabTimer = setTimeout(function(){ $('l2d').classList.remove('show-tab'); }, 3000);
+    l2dTabTimer = setTimeout(function(){ $('l2d').classList.remove('show-tab'); syncL2dGlass(); }, 3000);
   }
   $('l2dCanvas').addEventListener('pointerdown', l2dTabPing);
   $('l2dTab').addEventListener('pointerdown', l2dTabPing);   /* 按按钮也是「有操作」，重新计时 */
@@ -5828,6 +5861,7 @@ function bind(){
     var h = $('l2d').classList.toggle('is-hidden');
     try{ localStorage.setItem('layout.l2dHidden', h ? '1' : '0'); }catch(e){}
     if(L2D.app){ h ? L2D.app.stop() : L2D.app.start(); }
+    syncL2dGlass();
   });
 
   /* 访客桌宠样式入口：齿轮（显隐与收起箭头完全一致；只动桌宠、只存本机） */
@@ -5911,9 +5945,13 @@ import { LiquidGlass } from './vendor/liquid-glass/index.js';
 
 const isTouch = ((navigator.maxTouchPoints || 0) > 0)
   || (typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches);
-const GLASS_SELECTORS = ['.nav', '.toolbar', '.dock', 'footer', '.home-title', '.glass-btn', '.lb-bar'];
-const GLASS_TINT = { '.nav': 0.5, '.toolbar': 0.5, '.dock': 0.5, 'footer': 0.5, '.home-title': 0.5, '.glass-btn': 0.5, '.lb-bar': 0.55 };
-const GLASS_FROST = { '.nav': 0.16, '.toolbar': 0.16, '.dock': 0.16, 'footer': 0.16, '.lb-bar': 0.1 };
+const GLASS_SELECTORS = ['.nav', '.toolbar', '.dock', 'footer', '.home-title', '.glass-btn', '.lb-bar',
+  '.megamenu', '.l2d-tab', '.l2d-gear', '.l2d-editbar'];
+const GLASS_TINT = { '.nav': 0.5, '.toolbar': 0.5, '.dock': 0.5, 'footer': 0.5, '.home-title': 0.5, '.glass-btn': 0.5, '.lb-bar': 0.55, '.megamenu': 0.55 };
+const GLASS_FROST = { '.nav': 0.16, '.toolbar': 0.16, '.dock': 0.16, 'footer': 0.16, '.lb-bar': 0.1, '.megamenu': 0.18, '.l2d-tab': 0.14, '.l2d-gear': 0.14, '.l2d-editbar': 0.16 };
+/* 按需挂载：这些元素平时是隐藏/收起的，常驻会白白多吃几个 WebGL 上下文
+   （iPad 限额很低）。只在真正显示时创建，收起就销毁。 */
+const GLASS_DEMAND = new Set(['.megamenu', '.l2d-tab', '.l2d-gear', '.l2d-editbar']);
 /* 底栏面积小、边上就是选中胶囊：默认的镜面高光会压到胶囊左上角。
    只给 .dock 降低高光/反射，保留折射和磨砂，避免那块莫名的白斑。 */
 const GLASS_MATERIAL = { '.dock': { highlight: 0, reflection: 0, rim: 0, hairline: 0 } };
@@ -6043,10 +6081,22 @@ for (const sel of GLASS_SELECTORS) {
     if (GLASS_POS[sel]) el.style.position = GLASS_POS[sel];   /* 隐藏时（媒体查询未生效）别被库改成 relative */
     const base = GLASS_TINT[sel] ?? 0.5;
     const key = sel + '#' + i;
-    glassDefs.set(key, { el, sel, base });
-    makeGlass(key, el, base);
+    const demand = GLASS_DEMAND.has(sel);
+    glassDefs.set(key, { el, sel, base, demand });
+    if (!demand) makeGlass(key, el, base);
   });
 }
+/* 按需玻璃的开关：true 时挂载，false 时销毁并退回 CSS（调用方负责时机） */
+window.__wantGlass = function(key, on){
+  const def = glassDefs.get(key);
+  if (!def) return;
+  def.el.__glassWanted = !!on;
+  if (on) {
+    if (!instances.has(key) && glassOnScreen(def.el)) makeGlass(key, def.el, def.base);
+  } else if (instances.has(key)) {
+    unmountGlass(key);
+  }
+};
 window.__liquidGlass = instances;
 window.__setGlassTint = (v) => {
   currentAlpha = Math.max(0, Math.min(0.9, Number(v) || 0));
@@ -6235,6 +6285,12 @@ function syncRouteGlass(name) {
   document.body.classList.toggle('is-home', name === 'home');
   const lbOpen = !!document.getElementById('lightbox')?.classList.contains('is-open');
   glassDefs.forEach((def, key) => {
+    if (def.demand) {
+      /* 按需玻璃：由菜单/桌宠的显隐逻辑决定，路由只负责把不该留的收掉 */
+      if (!def.el.__glassWanted) { if (instances.has(key)) unmountGlass(key); }
+      else if (!instances.has(key) && glassOnScreen(def.el)) makeGlass(key, def.el, def.base);
+      return;
+    }
     const need = GLASS_VIEW[def.sel];
     if (need === 'lightbox') {
       if (!lbOpen) unmountGlass(key);
@@ -6250,6 +6306,8 @@ function syncRouteGlass(name) {
 }
 window.__syncRouteGlass = syncRouteGlass;
 syncRouteGlass(routeName());
+/* 桌宠两侧按钮的玻璃按「当前是否露出」挂载（路由/折叠状态变化时重新判断） */
+try { window.__syncL2dGlass && window.__syncL2dGlass(); } catch (e) {}
 
 /* 打开灯箱/设置弹层时暂停背后的页面玻璃；关闭时按视口恢复。
    灯箱是全屏遮罩，后面的 nav/dock/footer 玻璃看不到，却还在每帧采样页面。
