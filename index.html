@@ -960,7 +960,7 @@ footer .foot-links a:hover{color:var(--blue);text-decoration:none}
   /* 底栏玻璃的下边缘会折射出一条约 1px 的暗边，肉眼看会把「胶囊到底栏底部」的
      留白吃掉一截，于是上下不等。胶囊本身下沿抬高 1px 抵消这条暗边：
      上 4px、下 5px（对盒子而言），视觉上两边都是 4px。 */
-  position:absolute;top:0;left:0;height:calc(100% - 1px);border-radius:24px;z-index:0;
+  position:absolute;top:0;left:0;width:var(--dock-item-w, 78px);height:calc(100% - 1px);border-radius:24px;z-index:0;
   background:var(--thumb-bg);
   box-shadow:var(--thumb-shadow);
   transition:transform .32s var(--spring), width .32s var(--spring), height .2s, top .2s;
@@ -1163,6 +1163,14 @@ footer .fstats b{color:var(--fg)}
    液态玻璃由 WebGL 负责，不受影响；控制件改为半透明底色。 */
 @media (max-width:720px){
   body *{-webkit-backdrop-filter:none !important;backdrop-filter:none !important}
+  /* 例外：WebGL 掉线时的回退态。iPad/Android 上下文被回收时会短暂/长期
+     退回 CSS 玻璃，如果这里也把 blur 关掉，顶栏就成了一块不透明的实心板。
+     回退元素很少（nav/toolbar/融合条），这点模糊不影响滚动性能。 */
+  [data-liquid-glass="fallback"],
+  .stack-glass-merge[data-liquid-glass="fallback"]{
+    -webkit-backdrop-filter:saturate(160%) blur(18px) !important;
+    backdrop-filter:saturate(160%) blur(18px) !important;
+  }
 }
 
 /* 选中胶囊：只做半透明深色覆盖，不加玻璃高光/渐变 */
@@ -4730,14 +4738,22 @@ function syncDock(){
       if(fit > 0 && per > fit) per = fit;
     }
     per = Math.max(44, per);
-    inner.style.setProperty('--dock-item-w', per + 'px');
+    if(parseFloat(inner.style.getPropertyValue('--dock-item-w')) !== per){
+      inner.style.setProperty('--dock-item-w', per + 'px');
+    }
   }
   var th = $('dockThumb');
   if(th && on){
     /* 高度交给 CSS 的 100%（所有 tab 同高），避免 offsetHeight 取整多出半像素；
-       宽度和水平位置用整数几何，胶囊与选中项严丝合缝 */
-    th.style.width = on.offsetWidth + 'px';
-    th.style.transform = 'translateX(' + on.offsetLeft + 'px)';
+       宽度和水平位置用整数几何，胶囊与选中项严丝合缝。
+       折叠加态 / 横屏 / 桌面下 dock 是 display:none，offsetWidth 是 0：
+       这时千万不能把 0 写进胶囊宽度，否则胶囊会被压成一根竖条
+       （iPadOS Edge 移动视图切换时就是这样“回退”成竖直细条）。量不到就保持原值。 */
+    var onW = on.offsetWidth, onX = on.offsetLeft;
+    if(onW >= 24){
+      th.style.width = onW + 'px';
+      th.style.transform = 'translateX(' + onX + 'px)';
+    }
   }
   var mini = $('dockMiniIc');
   if(mini){
@@ -4781,12 +4797,28 @@ function initDockFold(){
     });
   }
 }
-/* 旋转/改窗口大小后标签宽度会变：重新量一次，胶囊继续跟选中项等宽 */
+/* 旋转/改窗口大小后标签宽度会变：重新量一次，胶囊继续跟选中项等宽。 */
 var dockResizeTimer = null;
-window.addEventListener('resize', function(){
+function scheduleDockSync(delay){
   if(dockResizeTimer) clearTimeout(dockResizeTimer);
-  dockResizeTimer = setTimeout(function(){ dockResizeTimer = null; syncDock(); }, 150);
-});
+  dockResizeTimer = setTimeout(function(){ dockResizeTimer = null; syncDock(); }, delay || 150);
+}
+window.addEventListener('resize', function(){ scheduleDockSync(150); });
+window.addEventListener('orientationchange', function(){ scheduleDockSync(320); });
+if(window.visualViewport){
+  window.visualViewport.addEventListener('resize', function(){ scheduleDockSync(150); });
+}
+/* 有些尺寸变化（iPad 分屏、Edge 移动视图切换、键盘收起）不一定会发 resize，
+   用 ResizeObserver 兜底：dock 一旦真的显示出来/尺寸变了就重算，
+   避免它停在上一次 display:none 时量到的零宽度。 */
+if(window.ResizeObserver){
+  var dockROFrame = 0;
+  var dockRO = new ResizeObserver(function(){
+    if(dockROFrame) return;
+    dockROFrame = requestAnimationFrame(function(){ dockROFrame = 0; syncDock(); });
+  });
+  [$('dock'), $('dockInner')].forEach(function(el){ if(el) dockRO.observe(el); });
+}
 /* 输入方式标记：只有键盘 Tab 导航才显示底栏焦点环。
    触摸/鼠标点按后不带 kbd，选中态只有等宽胶囊，额外描边不会把 tab 撑大。 */
 document.addEventListener('keydown', function(e){
@@ -5922,6 +5954,34 @@ function mountGlassClip(el) {
 function glassFallbackAttr(el) {
   try { el.setAttribute('data-liquid-glass', 'fallback'); } catch (e) {}
 }
+function glassOnScreen(el) {
+  const r = el.getBoundingClientRect();
+  return r.width > 0 && r.height > 0 && r.bottom > -96 && r.top < innerHeight + 96;
+}
+/* 立刻补一帧 / 必要时重建实例。
+   路由切换时 gallery 的同步渲染会占住主线程，光等 rAF，顶栏就会一直停在
+   “pending”——移动端 CSS 没有 blur，那段时间看起来就是一块不透明的实心板。
+   iPadOS / Android 上 WebGL 上下文还会被系统回收，回退成 CSS 板后必须能自己回来。 */
+function glassKick(key, el, base) {
+  if (!LiquidGlass.isSupported()) return;
+  const inst = instances.get(key);
+  if (!inst || inst.destroyed) return;
+  if (el.getAttribute('data-liquid-glass') === 'webgl') { el.__glassTries = 0; return; }
+  if (!glassOnScreen(el)) return;
+  const tries = (el.__glassTries || 0) + 1;
+  if (tries > 3) return;
+  el.__glassTries = tries;
+  if (el.getAttribute('data-liquid-glass') === 'fallback') {
+    /* 上下文被回收 / 数量到顶：直接换一个新实例，而不是一直用 CSS 板 */
+    try { inst.destroy(); } catch (e) {}
+    instances.delete(key);
+    glassBase.delete(key);
+    const next = makeGlass(key, el, base);
+    if (next) { try { next.measure(performance.now()); next.draw(performance.now()); } catch (e) {} }
+    return;
+  }
+  try { inst.measure(performance.now()); inst.draw(performance.now()); } catch (e) {}
+}
 function makeGlass(key, el, base) {
   let inst;
   const sel = key.split('#')[0];
@@ -5938,25 +5998,14 @@ function makeGlass(key, el, base) {
       onContextLost: () => {
         if (!inst || inst.destroyed) return;
         glassFallbackAttr(el);
-        /* 上下文被回收后先显示 CSS 玻璃；释放旧上下文，稍后尝试重建一次，
-           避免一直停在“这一块是毛玻璃、那一块是液态玻璃”的混合状态 */
-        if (el.__glassRetried) return;
-        el.__glassRetried = true;
-        setTimeout(() => {
-          if (inst.destroyed || instances.get(key) !== inst) return;
-          const def = glassDefs.get(key);
-          if (!def) return;
-          try { inst.destroy(); } catch (e) {}
-          instances.delete(key);
-          glassBase.delete(key);
-          makeGlass(key, el, def.base);
-          if (mergeOn) mergeKey = '';   /* 让融合态重新隐藏刚重建的画布 */
-          try { refreshGlass(); } catch (e) {}
-        }, 1500);
+        /* 先显示磨砂回退，半秒后就尝试重建；重试次数由 __glassTries 限制，
+           避免真的不支持 WebGL 的设备来回抖动 */
+        setTimeout(() => { glassKick(key, el, base); }, 450);
       },
       onContextRestored: () => {
         if (!inst || inst.destroyed) return;
         try { el.setAttribute('data-liquid-glass', 'webgl'); } catch (e) {}
+        el.__glassTries = 0;
         try { inst.refresh(); } catch (e) {}
       }
     });
@@ -5964,6 +6013,14 @@ function makeGlass(key, el, base) {
   instances.set(key, inst);
   glassBase.set(key, base);
   mountGlassClip(el);
+  /* 同步画一帧，pending 窗口尽量归零；尺寸还是 0（比如还在隐藏的页面里）
+     就交给下面两个定时器，等它真正出现再补画。 */
+  try { inst.measure(performance.now()); inst.draw(performance.now()); } catch (e) {}
+  if (el.getAttribute('data-liquid-glass') === 'webgl') el.__glassTries = 0;
+  clearTimeout(el.__glassKickA);
+  clearTimeout(el.__glassKickB);
+  el.__glassKickA = setTimeout(() => glassKick(key, el, base), 450);
+  el.__glassKickB = setTimeout(() => glassKick(key, el, base), 1800);
   return inst;
 }
 function unmountGlass(key) {
@@ -5973,7 +6030,12 @@ function unmountGlass(key) {
   try { inst.destroy(); } catch (e) {}
   instances.delete(key);
   glassBase.delete(key);
-  if (el) { try { el.removeAttribute('data-liquid-glass'); } catch (e) {} }
+  if (el) {
+    try { el.removeAttribute('data-liquid-glass'); } catch (e) {}
+    el.__glassTries = 0;
+    clearTimeout(el.__glassKickA);
+    clearTimeout(el.__glassKickB);
+  }
 }
 
 for (const sel of GLASS_SELECTORS) {
@@ -6013,12 +6075,8 @@ let mergeHost = null;
 let mergeGlass = null;
 let mergeOn = false;
 let mergeKey = '';
-function ensureMergeGlass() {
-  if (!toolbarEl || mergeHost) return;
-  mergeHost = document.createElement('div');
-  mergeHost.className = 'stack-glass-merge';
-  mergeHost.setAttribute('aria-hidden', 'true');
-  document.body.appendChild(mergeHost);
+function createMergeInstance() {
+  if (!mergeHost) return;
   try {
     mergeGlass = new LiquidGlass(mergeHost, {
       tint: currentAlpha,
@@ -6026,7 +6084,11 @@ function ensureMergeGlass() {
       frost: 0.16,
       live: false,
       maxDpr: isTouch ? 1 : 2,
-      onContextLost: () => { if (mergeGlass && !mergeGlass.destroyed) glassFallbackAttr(mergeHost); },
+      onContextLost: () => {
+        if (!mergeGlass || mergeGlass.destroyed) return;
+        glassFallbackAttr(mergeHost);
+        setTimeout(rebuildMergeGlass, 450);
+      },
       onContextRestored: () => {
         if (!mergeGlass || mergeGlass.destroyed) return;
         try { mergeHost.setAttribute('data-liquid-glass', 'webgl'); } catch (e) {}
@@ -6037,14 +6099,45 @@ function ensureMergeGlass() {
     glassBase.set('merge', 0.5);
     mountGlassClip(mergeHost);
   } catch (e) {
-    mergeHost.remove();
-    mergeHost = null;
     mergeGlass = null;
   }
+}
+function ensureMergeGlass() {
+  if (!toolbarEl) return;
+  if (!mergeHost) {
+    mergeHost = document.createElement('div');
+    mergeHost.className = 'stack-glass-merge';
+    mergeHost.setAttribute('aria-hidden', 'true');
+    document.body.appendChild(mergeHost);
+  }
+  if (!mergeGlass) createMergeInstance();
+}
+/* 融合条是额外一块 WebGL 上下文，iPad 上最容易被系统回收。掉线后如果一直
+   停在 CSS 回退态，就是「Layout 顶部整条不透明」。这里换一个新实例并重放形状。
+   重试次数有上限，真的用不了 WebGL 时就不会来回抖动。 */
+function rebuildMergeGlass() {
+  if (!mergeHost || !mergeOn) return;
+  if (mergeHost.getAttribute('data-liquid-glass') === 'webgl') { mergeHost.__mergeTries = 0; return; }
+  if ((mergeHost.__mergeTries = (mergeHost.__mergeTries || 0) + 1) > 3) return;
+  const g = instances.get('merge');
+  if (g) {
+    try { g.destroy(); } catch (e) {}
+    instances.delete('merge');
+    glassBase.delete('merge');
+  }
+  Array.prototype.forEach.call(mergeHost.querySelectorAll('canvas[data-liquid-glass-layer]'), (c) => c.remove());
+  mergeGlass = null;
+  createMergeInstance();
+  mergeKey = '';
+  syncStackGlass(true);
 }
 function releaseMergeGlass() {
   if (!mergeHost && !instances.has('merge')) return;
   if (mergeOn) { mergeOn = false; mergeKey = ''; }
+  if (mergeHost) {
+    clearTimeout(mergeHost.__mergeTimer);
+    mergeHost.__mergeTries = 0;
+  }
   const g = instances.get('merge');
   if (g) {
     try { g.destroy(); } catch (e) {}
@@ -6117,6 +6210,15 @@ function syncStackGlass(on) {
     mergeGlass.measure(performance.now());
     mergeGlass.draw(performance.now());
   } catch (e) {}
+  /* 画不出来的话（刚建实例 / 上下文刚丢）半秒后重建一次 */
+  if (mergeHost) {
+    if (mergeHost.getAttribute('data-liquid-glass') === 'webgl') {
+      mergeHost.__mergeTries = 0;
+    } else {
+      clearTimeout(mergeHost.__mergeTimer);
+      mergeHost.__mergeTimer = setTimeout(rebuildMergeGlass, 500);
+    }
+  }
 }
 window.__syncStackGlass = syncStackGlass;
 
@@ -6198,6 +6300,18 @@ function refreshGlass() {
   try { LiquidGlass.refreshAll(); } catch (e) {
     instances.forEach((g) => { try { g.refresh(); } catch (e) {} });
   }
+  /* 回到前台 / 切路由 / 加载完成时给回退态一次新的重试额度：
+     上下文压力通常是暂时的，之前放弃重建的表面可以再试一次 */
+  glassDefs.forEach((def, key) => {
+    def.el.__glassTries = 0;
+    if (instances.has(key) && def.el.getAttribute('data-liquid-glass') !== 'webgl') {
+      glassKick(key, def.el, def.base);
+    }
+  });
+  if (mergeHost && mergeOn) {
+    mergeHost.__mergeTries = 0;
+    if (mergeHost.getAttribute('data-liquid-glass') !== 'webgl') rebuildMergeGlass();
+  }
   syncStackGlass(toolbarEl && toolbarEl.classList.contains('is-stuck'));
 }
 window.addEventListener('hashchange', () => {
@@ -6207,6 +6321,14 @@ window.addEventListener('hashchange', () => {
 window.addEventListener('load', () => {
   refreshGlass();
   setTimeout(refreshGlass, 500);
+});
+/* iPad/Android 切到后台会挂起 rAF，回来时上下文也可能已经被回收：
+   一回到前台就重画，避免顶栏停留在一块 CSS 回退板上。 */
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden) refreshGlass();
+});
+window.addEventListener('pageshow', (e) => {
+  if (e.persisted) refreshGlass();
 });
 
 /* 融合态圆角变化 / 尺寸变化时只重建玻璃形状，不重建整页背景列表 */
