@@ -192,7 +192,8 @@ button{cursor:pointer;background:none;border:0;padding:0}
 }
 .mm-thumb img{width:100%;height:100%;object-fit:cover}
 .mm-name{font-size:15px;font-weight:600;color:var(--fg)}
-.mm-desc{font-size:12.5px;color:var(--fg2);margin-top:2px;line-height:1.35}
+.mm-desc{font-size:12.5px;color:#53535a;margin-top:2px;line-height:1.35}
+:root[data-theme="dark"] .mm-desc{color:#b0b0b7}
 
 /* ---------- 视图 ---------- */
 .view{display:none}
@@ -825,7 +826,7 @@ footer .foot-links a:hover{color:var(--blue);text-decoration:none}
 .l2d-tab{
   position:absolute;left:-36px;bottom:28px;width:36px;height:64px;
   pointer-events:none;display:flex;align-items:center;justify-content:center;
-  border-radius:14px 0 0 14px;color:var(--fg);
+  border-radius:14px 0 0 14px;color:var(--fg);text-decoration:none;cursor:pointer;
   background:var(--glass-strong);
   -webkit-backdrop-filter:saturate(180%) blur(16px);backdrop-filter:saturate(180%) blur(16px);
   box-shadow:inset 0 1px 0 rgba(255,255,255,.3), inset 0 0 0 1px var(--hairline), -2px 2px 12px rgba(0,0,0,.12);
@@ -841,7 +842,7 @@ footer .foot-links a:hover{color:var(--blue);text-decoration:none}
 .l2d-gear{
   position:absolute;left:-36px;bottom:100px;width:36px;height:36px;
   pointer-events:none;display:flex;align-items:center;justify-content:center;
-  border-radius:12px 0 0 12px;color:var(--fg);
+  border-radius:12px 0 0 12px;color:var(--fg);text-decoration:none;cursor:pointer;
   background:var(--glass-strong);
   -webkit-backdrop-filter:saturate(180%) blur(16px);backdrop-filter:saturate(180%) blur(16px);
   box-shadow:inset 0 1px 0 rgba(255,255,255,.3), inset 0 0 0 1px var(--hairline), -2px 2px 12px rgba(0,0,0,.12);
@@ -1612,12 +1613,12 @@ footer .fstats b{color:var(--fg)}
 <!-- ================= Live2D 桌宠（仅首页右下角；侧边箭头可折叠到屏幕边缘） ================= -->
 <div class="l2d" id="l2d" hidden>
   <canvas id="l2dCanvas"></canvas>
-  <button class="l2d-tab" id="l2dTab" title="折叠 / 展开模型" aria-label="折叠 / 展开模型">
+  <a class="l2d-tab" id="l2dTab" role="button" tabindex="0" title="折叠 / 展开模型" aria-label="折叠 / 展开模型">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 6l6 6-6 6"/></svg>
-  </button>
-  <button class="l2d-gear" id="l2dGear" title="桌宠样式设置" aria-label="桌宠样式设置">
+  </a>
+  <a class="l2d-gear" id="l2dGear" role="button" tabindex="0" title="桌宠样式设置" aria-label="桌宠样式设置">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-1.87-.34 1.7 1.7 0 0 0-1.03 1.56V21a2 2 0 1 1-4 0v-.09A1.7 1.7 0 0 0 8.9 19.3a1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.7 1.7 0 0 0 4.6 15a1.7 1.7 0 0 0-1.56-1.03H3a2 2 0 1 1 0-4h.09A1.7 1.7 0 0 0 4.7 8.9a1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.7 1.7 0 0 0 9 4.6a1.7 1.7 0 0 0 1.03-1.56V3a2 2 0 1 1 4 0v.09c0 .68.4 1.3 1.03 1.56a1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.7 1.7 0 0 0 19.4 9v.01c0 .68.4 1.24 1.03 1.56H21a2 2 0 1 1 0 4h-.09c-.63 0-1.24.4-1.51 1.03z"/></svg>
-  </button>
+  </a>
 </div>
 
 <!-- ============ Live2D 编辑模式工具条（拖拽调位置 + 切换表情，仅管理模式可见） ============ -->
@@ -5867,6 +5868,16 @@ function bind(){
   /* 访客桌宠样式入口：齿轮（显隐与收起箭头完全一致；只动桌宠、只存本机） */
   $('l2dGear').addEventListener('pointerdown', l2dTabPing);
   $('l2dGear').addEventListener('click', l2dGuestOpen);
+  /* 这两个按钮是 <a role="button">（库的页面采样会跳过 <button>，导致玻璃底变纯白），
+     补上 Enter / 空格的键盘激活 */
+  [$('l2dTab'), $('l2dGear')].forEach(function(el){
+    el.addEventListener('keydown', function(e){
+      if(e.key === 'Enter' || e.key === ' ' || e.key === 'Spacebar'){
+        e.preventDefault();
+        el.click();
+      }
+    });
+  });
 
   /* Live2D 编辑模式（管理模式）：拖拽调整首页位置 + 切换表情（电脑端 / 移动端各存一份） */
   $('btnL2dEdit').addEventListener('click', l2dEditOpen);
@@ -5947,8 +5958,8 @@ const isTouch = ((navigator.maxTouchPoints || 0) > 0)
   || (typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches);
 const GLASS_SELECTORS = ['.nav', '.toolbar', '.dock', 'footer', '.home-title', '.glass-btn', '.lb-bar',
   '.megamenu', '.l2d-tab', '.l2d-gear', '.l2d-editbar'];
-const GLASS_TINT = { '.nav': 0.5, '.toolbar': 0.5, '.dock': 0.5, 'footer': 0.5, '.home-title': 0.5, '.glass-btn': 0.5, '.lb-bar': 0.55, '.megamenu': 0.55 };
-const GLASS_FROST = { '.nav': 0.16, '.toolbar': 0.16, '.dock': 0.16, 'footer': 0.16, '.lb-bar': 0.1, '.megamenu': 0.18, '.l2d-tab': 0.14, '.l2d-gear': 0.14, '.l2d-editbar': 0.16 };
+const GLASS_TINT = { '.nav': 0.5, '.toolbar': 0.5, '.dock': 0.5, 'footer': 0.5, '.home-title': 0.5, '.glass-btn': 0.5, '.lb-bar': 0.55, '.megamenu': 0.82 };
+const GLASS_FROST = { '.nav': 0.16, '.toolbar': 0.16, '.dock': 0.16, 'footer': 0.16, '.lb-bar': 0.1, '.megamenu': 0.26, '.l2d-tab': 0.14, '.l2d-gear': 0.14, '.l2d-editbar': 0.2 };
 /* 按需挂载：这些元素平时是隐藏/收起的，常驻会白白多吃几个 WebGL 上下文
    （iPad 限额很低）。只在真正显示时创建，收起就销毁。 */
 const GLASS_DEMAND = new Set(['.megamenu', '.l2d-tab', '.l2d-gear', '.l2d-editbar']);
