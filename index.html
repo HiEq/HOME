@@ -1182,6 +1182,76 @@ footer .fstats b{color:var(--fg)}
     transition-duration:.001ms !important;
   }
 }
+
+.pm-hint:empty{display:none}
+.pm-card.sys{grid-column:1/-1}
+.pm-card.sys .pm-pct{color:#ff9f0a}
+:root[data-theme="dark"] .pm-card.sys .pm-pct{color:#ffd60a}
+.pm-card.sys .pm-fill{background:#ff9f0a}
+.pm-card.sys .pm-name svg{color:#ff9f0a}
+.pm-kv.cols4{grid-template-columns:repeat(4,minmax(0,1fr));gap:7px 18px}
+.pm-legend i.o{background:#ff9f0a}
+@media (max-width:900px){.pm-kv.cols4{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* ---------- PerfMon 硬件监测 (#/perfmon) ---------- */
+.pm-top{padding:24px 12px 0;max-width:none}
+.pm-panel{border-radius:20px;background:var(--bg-elev);box-shadow:inset 0 0 0 1px var(--hairline),var(--shadow-card);overflow:hidden;margin-bottom:24px}
+.pm-bar{display:flex;flex-wrap:wrap;align-items:center;gap:12px 18px;padding:15px 20px}
+.pm-bar .dd-btn,.pm-bar .btn.sm{height:34px;padding:0 15px;font-size:13.5px}
+.pm-bar + .pm-bar{border-top:1px solid var(--hairline)}
+.pm-body{padding:0 14px 14px}
+.pm-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 6px 12px}
+.pm-title{font-size:15px;font-weight:600;letter-spacing:-.01em}
+.pm-sub{font-size:12.5px;color:var(--fg2);margin-top:3px;line-height:1.5}
+.pm-hint{padding:0 6px 12px;font-size:13px;line-height:1.5;color:var(--fg2)}
+.pm-hint.is-warn{color:#c26a00}
+:root[data-theme="dark"] .pm-hint.is-warn{color:#ffb340}
+.pm-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media (max-width:820px){.pm-grid{grid-template-columns:1fr}}
+.pm-card{position:relative;overflow:hidden;min-width:0;border-radius:18px;background:var(--bg-alt);box-shadow:inset 0 0 0 1px var(--hairline);padding:16px 18px 15px}
+.pm-card-top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.pm-name{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:600;letter-spacing:-.01em;min-width:0}
+.pm-name svg{width:17px;height:17px;flex:none;color:var(--blue)}
+.pm-card.mb .pm-name svg{color:#30d158}
+.pm-pill{display:inline-flex;align-items:center;height:21px;padding:0 8px;border-radius:99px;font-size:11px;font-weight:600;color:var(--fg2);background:rgba(128,128,128,.14);white-space:nowrap}
+.pm-pill.is-on{color:#1b9e45;background:rgba(48,209,88,.16)}
+.pm-pill.is-bad{color:var(--red);background:rgba(255,59,48,.14)}
+:root[data-theme="dark"] .pm-pill.is-on{color:#4ade80}
+.pm-freq{text-align:right;font-size:11.5px;color:var(--fg2);white-space:nowrap;font-variant-numeric:tabular-nums;line-height:1.35}
+.pm-freq b{display:block;font-size:15px;font-weight:600;color:var(--fg);letter-spacing:-.01em}
+.pm-big{display:flex;align-items:baseline;gap:10px;margin-top:11px;flex-wrap:wrap}
+.pm-pct{font-size:40px;line-height:1;font-weight:650;letter-spacing:-.035em;color:var(--blue);font-variant-numeric:tabular-nums;display:flex;align-items:baseline;gap:2px}
+.pm-card.mb .pm-pct{color:#30d158}
+:root[data-theme="dark"] .pm-pct{color:#40a9ff}
+:root[data-theme="dark"] .pm-card.mb .pm-pct{color:#4ade80}
+.pm-pct small{font-size:17px;font-weight:500;color:var(--fg2);letter-spacing:0}
+.pm-desc{font-size:12px;color:var(--fg2);margin-top:4px}
+.pm-track{height:7px;border-radius:99px;background:rgba(128,128,128,.16);overflow:hidden;margin:14px 0 14px}
+.pm-fill{height:100%;width:0;border-radius:99px;background:var(--blue);transition:width .28s cubic-bezier(.2,.8,.2,1)}
+.pm-card.mb .pm-fill{background:#30d158}
+.pm-kv{display:grid;grid-template-columns:1fr 1fr;gap:7px 18px;font-size:12px;color:var(--fg2);font-variant-numeric:tabular-nums}
+.pm-kv>div{display:flex;justify-content:space-between;gap:8px;min-width:0}
+.pm-kv b{color:var(--fg);font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pm-chart-wrap{margin-top:12px;border-radius:18px;background:var(--bg-alt);box-shadow:inset 0 0 0 1px var(--hairline);padding:13px 16px 10px}
+.pm-chart-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:12px;color:var(--fg2);margin-bottom:4px}
+.pm-legend{margin-left:auto;display:flex;align-items:center;gap:14px;white-space:nowrap}
+.pm-legend i{display:inline-block;width:12px;height:3px;border-radius:3px;background:var(--blue);vertical-align:middle;margin-right:6px}
+.pm-legend i.g{background:#30d158}
+.pm-canvas{display:block;width:100%;height:170px}
+.pm-empty{position:relative;padding:60px 24px;text-align:center;color:var(--fg2);font-size:14px;line-height:1.7}
+.pm-empty h3{color:var(--fg);font-size:18px;margin:12px 0 6px}
+@media (max-width:720px){
+  .pm-top{padding:16px 12px 0}
+  .pm-panel{margin-bottom:12px}
+  .pm-bar{padding:13px 16px}
+  .pm-body{padding:0 10px 10px}
+  .pm-card{padding:14px 14px 13px}
+  .pm-pct{font-size:34px}
+  .pm-kv{font-size:11.5px;gap:6px 12px}
+  .pm-chart-wrap{padding:11px 12px 8px}
+  .pm-canvas{height:145px}
+}
+
 </style>
 <link rel="stylesheet" href="vendor/xterm/xterm.css">
 <script>
@@ -1394,6 +1464,140 @@ footer .fstats b{color:var(--fg)}
       </div>
     </div>
   </section>
+  <!-- ================= PerfMon 硬件监测（#/perfmon） ================= -->
+  <section class="view" id="view-perfmon">
+    <div class="wrap pm-top">
+      <div class="pm-panel">
+        <div class="pm-empty hidden" id="pmLock">
+          <h3>此页面仅在本机可用</h3>
+          <p>请用 Chrome / Edge 打开，并通过 USB 串口连接开发板。</p>
+        </div>
+        <div id="pmBody">
+          <div class="pm-bar">
+            <div class="serial-group">
+              <span class="serial-label">端口</span>
+              <button class="dd-btn" id="pmPick" title="选择串口设备">
+                <span class="serial-device" id="pmDevice">选择设备</span>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M5 9l7 7 7-7"/></svg>
+              </button>
+            </div>
+            <div class="serial-group">
+              <span class="serial-label">波特率</span>
+              <div class="dd" id="pmBaudDD">
+                <button class="dd-btn" id="pmBaudBtn" aria-haspopup="true" aria-expanded="false">
+                  <span id="pmBaudLabel">921600</span>
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M5 9l7 7 7-7"/></svg>
+                </button>
+                <div class="dd-menu" id="pmBaudMenu" role="menu"></div>
+              </div>
+            </div>
+            <div class="serial-group">
+              <button class="btn tint sm" id="pmConnect">连接并监测</button>
+              <button class="btn ghost sm hidden" id="pmDisconnect">断开</button>
+            </div>
+            <div class="serial-stat"><span class="serial-dot" id="pmDot"></span><span id="pmStat">未连接</span><span class="serial-dims" id="pmRate"></span></div>
+          </div>
+          <div class="pm-body">
+            <div class="pm-head">
+              <div>
+                <div class="pm-title">NPU · 硬件监测</div>
+                <div class="pm-sub" id="pmSub">等待数据…</div>
+              </div>
+              <button class="btn ghost sm" id="pmClear">清空历史</button>
+            </div>
+            <div class="pm-hint" id="pmHint"></div>
+            <div class="pm-grid">
+              <div class="pm-card npu" id="pmNpuCard">
+                <div class="pm-card-top">
+                  <div class="pm-name">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><rect x="5" y="5" width="14" height="14" rx="3"/><rect x="9" y="9" width="6" height="6" rx="1.2"/><path d="M9 2v3M15 2v3M9 19v3M15 19v3M2 9h3M2 15h3M19 9h3M19 15h3"/></svg>
+                    NPU · GEMM 阵列
+                    <span class="pm-pill" id="pmNpuState">空闲</span>
+                  </div>
+                  <div class="pm-freq"><b id="pmNpuFreq">-- MHz</b>FCLK0 实测</div>
+                </div>
+                <div class="pm-big">
+                  <div class="pm-pct"><span id="pmNpuUtil">0.0</span><small>%</small></div>
+                </div>
+                <div class="pm-desc">有效 MAC 占用率（MAC 活跃周期 / 总周期）</div>
+                <div class="pm-track"><div class="pm-fill" id="pmNpuFill"></div></div>
+                <div class="pm-kv">
+                  <div><span>有效算力</span><b id="pmNpuTops">0.000 TOPS</b></div>
+                  <div><span>状态字</span><b id="pmNpuStatus">--</b></div>
+                  <div><span>累计 MAC 周期</span><b id="pmNpuMac">--</b></div>
+                  <div><span>累计周期</span><b id="pmNpuCyc">--</b></div>
+                  <div><span>上次运行</span><b id="pmNpuRun">--</b></div>
+                  <div><span>KSTEP / STALL</span><b id="pmNpuKst">--</b></div>
+                  <div><span>权重缓存</span><b id="pmNpuWc">--</b></div>
+                  <div><span>累计 MAC 操作</span><b id="pmNpuOp">--</b></div>
+                </div>
+              </div>
+              <div class="pm-card mb" id="pmMbCard">
+                <div class="pm-card-top">
+                  <div class="pm-name">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><rect x="4" y="5" width="16" height="14" rx="3"/><path d="M8 10h2v4H8zM11 10h2v4h-2zM14 10h2v4h-2z"/><path d="M8 2v3M12 2v3M16 2v3M8 19v3M12 19v3M16 19v3"/></svg>
+                    MicroBlaze · 协处理器
+                    <span class="pm-pill" id="pmMbState">离线</span>
+                  </div>
+                  <div class="pm-freq"><b id="pmMbFreq">-- MHz</b>FCLK0 实测</div>
+                </div>
+                <div class="pm-big">
+                  <div class="pm-pct"><span id="pmMbUtil">--</span><small>%</small></div>
+                </div>
+                <div class="pm-desc" id="pmMbDesc">任务占用率（忙周期 / 总周期）</div>
+                <div class="pm-track"><div class="pm-fill" id="pmMbFill"></div></div>
+                <div class="pm-kv">
+                  <div><span>心跳速率</span><b id="pmMbHb">--</b></div>
+                  <div><span>当前层 / 队列尾</span><b id="pmMbProg">--</b></div>
+                  <div><span>队列头 / 尾</span><b id="pmMbQueue">--</b></div>
+                  <div><span>完成作业</span><b id="pmMbJobs">--</b></div>
+                  <div><span>累计忙周期</span><b id="pmMbBusy">--</b></div>
+                  <div><span>累计总周期</span><b id="pmMbTotal">--</b></div>
+                  <div><span>ACK</span><b id="pmMbAck">--</b></div>
+                  <div><span>Mailbox 状态字</span><b id="pmMbMst">--</b></div>
+                </div>
+              </div>
+              <div class="pm-card sys" id="pmSysCard">
+                <div class="pm-card-top">
+                  <div class="pm-name">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 9h8M8 13h8M8 17h5"/></svg>
+                    PS · 系统与传感器
+                    <span class="pm-pill" id="pmSysState">等待数据</span>
+                  </div>
+                  <div class="pm-freq"><b id="pmSysTemp">-- °C</b>XADC 芯片温度</div>
+                </div>
+                <div class="pm-big">
+                  <div class="pm-pct"><span id="pmSysCpu">0.0</span><small>%</small></div>
+                  <span class="pm-desc" style="margin:0">PS CPU 使用率（Cortex-A9 双核）</span>
+                </div>
+                <div class="pm-track"><div class="pm-fill" id="pmSysCpuFill"></div></div>
+                <div class="pm-kv cols4">
+                  <div><span>CPU 频率</span><b id="pmSysCpuF">-- MHz</b></div>
+                  <div><span>内存使用率</span><b id="pmSysMem">--</b></div>
+                  <div><span>内存占用</span><b id="pmSysMemUse">--</b></div>
+                  <div><span>系统负载</span><b id="pmSysLoad">--</b></div>
+                  <div><span>运行时间</span><b id="pmSysUp">--</b></div>
+                  <div><span>VCCINT</span><b id="pmSysVint">-- V</b></div>
+                  <div><span>VCCAUX</span><b id="pmSysVaux">-- V</b></div>
+                  <div><span>VCCBRAM</span><b id="pmSysVbram">-- V</b></div>
+                  <div><span>IO PLL</span><b id="pmSysPll">--</b></div>
+                  <div><span>FCLK1 控制</span><b id="pmSysF1">--</b></div>
+                </div>
+              </div>
+            </div>
+            <div class="pm-chart-wrap">
+              <div class="pm-chart-head">
+                <span>利用率历史 · 最近 60 秒</span>
+                <span class="pm-legend"><span><i></i>NPU</span><span><i class="g"></i>MicroBlaze</span><span><i class="o"></i>CPU</span></span>
+              </div>
+              <canvas id="pmChart" class="pm-canvas"></canvas>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
 </main>
 
 <footer>
@@ -1881,6 +2085,64 @@ var DYN = [
   [/^读取中断：(.+)$/, 'Read interrupted: $1'],
   [/^发送失败：(.+)$/, 'Send failed: $1']
 ];
+Object.assign(EN, {
+  'PerfMon': 'PerfMon',
+  '端口': 'Port',
+  '自动选择': 'Auto',
+  '波特率': 'Baud',
+  '连接并监测': 'Connect & Monitor',
+  '断开': 'Disconnect',
+  '未连接': 'Disconnected',
+  '此页面仅在本机可用': 'Local only',
+  '请用 Chrome / Edge 打开，并通过 USB 串口连接开发板。': 'Open with Chrome / Edge and connect the board over USB serial.',
+  '清空历史': 'Clear History',
+  'NPU · GEMM 阵列': 'NPU · GEMM Array',
+  '空闲': 'Idle',
+  '运行中': 'Running',
+  '离线': 'Offline',
+  '就绪': 'Ready',
+  '错误': 'Error',
+  '无效 MAC 占用率（MAC 活跃周期 / 总周期）': 'Effective MAC occupancy (active MAC cycles / total cycles)',
+  '有效 MAC 占用率（MAC 活跃周期 / 总周期）': 'Effective MAC occupancy (active MAC cycles / total cycles)',
+  '任务占用率（忙周期 / 总周期）': 'Task occupancy (busy cycles / total cycles)',
+  '有效算力': 'Effective TOPS',
+  '状态字': 'Status',
+  '累计 MAC 周期': 'MAC cycles',
+  '累计周期': 'Total cycles',
+  '上次运行': 'Last run',
+  '权重缓存': 'W cache',
+  '累计 MAC 操作': 'MAC ops',
+  'MicroBlaze · 协处理器': 'MicroBlaze · Coprocessor',
+  '心跳速率': 'Heartbeat',
+  '当前层 / 队列尾': 'Layer / tail',
+  '队列头 / 尾': 'Head / tail',
+  '完成作业': 'Jobs done',
+  '累计忙周期': 'Busy cycles',
+  '累计总周期': 'Total cycles',
+  'Mailbox 状态字': 'Mailbox status',
+  '利用率历史 · 最近 60 秒': 'Utilization · last 60 s',
+  '等待实时样本…': 'Waiting for live samples…'
+});
+Object.assign(EN, {
+  'NPU · 硬件监测': 'NPU · Hardware Monitor',
+  '等待数据…': 'Waiting for data…',
+  'PS · 系统与传感器': 'PS · System & Sensors',
+  '等待数据': 'Waiting',
+  '正常': 'Normal',
+  '偏热': 'Warm',
+  '过热': 'Overheat',
+  'PS CPU 使用率（Cortex-A9 双核）': 'PS CPU usage (dual Cortex-A9)',
+  'XADC 芯片温度': 'XADC die temp',
+  'CPU 频率': 'CPU freq',
+  '内存使用率': 'Memory usage',
+  '内存占用': 'Memory used',
+  '系统负载': 'Load avg',
+  '运行时间': 'Uptime',
+  'FCLK1 控制': 'FCLK1 ctrl',
+  '已锁定': 'Locked',
+  '未锁定': 'Unlocked',
+  '还没收到 @PM 数据：请确认板子已启动 Linux 且有 python3。': 'No @PM data yet: make sure the board is running Linux with python3.'
+});
 function tr(msg){
   if(LANG !== 'en') return msg;
   var e = EN[msg];
@@ -2375,7 +2637,8 @@ var NAV = [
       links:[{id:'layout', name:'Layout', desc:'{tags} 家厂商 · {items} 张 Dieshot · 支持搜索与标签筛选'}]
   }},
   {id:'misc',   label:'杂图',  href:'#/misc',  menu:false},
-  {id:'serial', label:'FPGA终端', href:'#/serial', menu:false}
+  {id:'serial', label:'FPGA终端', href:'#/serial', menu:false},
+  {id:'perfmon', label:'NPU', href:'#/perfmon', menu:false}
   /* 以后新增版块：在这里追加一项，并新建对应的视图区块 */
 ];
 
@@ -2383,7 +2646,7 @@ function buildNav(){
   var wrap = $('navMenu');
   wrap.innerHTML = '';
   NAV.forEach(function(n){
-    if(n.id === 'serial' && !serSupported()) return;   /* 不支持 Web Serial 的浏览器（Safari/iPad/手机）无需看到本机专用入口 */
+    if((n.id === 'serial' || n.id === 'perfmon') && !serSupported()) return;   /* 不支持 Web Serial 的浏览器（Safari/iPad/手机）无需看到本机专用入口 */
     var a = el('a', 'nav-item' + (n.menu ? ' has-menu' : ''), null);
     a.href = n.href; a.dataset.nav = n.id;
     a.appendChild(document.createTextNode(t(n.label)));
@@ -2698,7 +2961,7 @@ function route(){
   closeMenu();
   var h = (location.hash || '#/').replace(/^#/, '');
   var name = h.indexOf('/layout') === 0 ? 'layout' : (h.indexOf('/misc') === 0 ? 'misc' :
-             (h.indexOf('/serial') === 0 ? 'serial' : 'home'));
+             (h.indexOf('/serial') === 0 ? 'serial' : (h.indexOf('/perfmon') === 0 ? 'perfmon' : 'home')));
   enterCollection(name === 'misc' ? 'misc' : 'dieshot');   /* 写操作目标随版块切换 */
   Array.prototype.forEach.call(document.querySelectorAll('.view'), function(v){
     v.classList.toggle('is-active', v.id === 'view-' + name);
@@ -2709,8 +2972,10 @@ function route(){
   if(name === 'layout'){ renderGallery(); }
   else if(name === 'misc'){ renderMiscWall(); }
   else if(name === 'serial'){ serEnter(); }   /* 串口页：懒加载终端、按需适配尺寸 */
+  else if(name === 'perfmon'){ if(typeof perfmonEnter === 'function') perfmonEnter(); }
   else { renderHome(); }
   if(name !== 'serial') serLeave();           /* 离开串口页即断开：COM 口是独占的 */
+  if(name !== 'perfmon' && typeof perfmonLeave === 'function') perfmonLeave();
   syncDock();                            /* 底部 Dock 高亮当前版块 */
   if(L2D_EDIT && L2D_EDIT.editing && name !== 'home') l2dEditClose(true);  /* 离开首页 = 认可改动 */
   l2dShow(name === 'home');          /* 桌宠仅首页显示 */
@@ -4694,14 +4959,15 @@ var DOCK_ICONS = {
   home: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M4 11l8-7 8 7"/><path d="M6 10v9h12v-9"/></svg>',
   layout: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="7" height="7" rx="2"/><rect x="13" y="13" width="7" height="7" rx="2"/></svg>',
   misc: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M3 15l5-4 4 3 3-2 6 4"/></svg>',
-  serial: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M7 9l3 3-3 3"/><path d="M13 15h4"/></svg>'
+  serial: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M7 9l3 3-3 3"/><path d="M13 15h4"/></svg>',
+  perfmon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 13h4l2.5-7 4 12 3-8H21"/></svg>'
 };
 function buildDock(){
   var inner = $('dockInner');
   if(!inner) return;
   Array.prototype.forEach.call(inner.querySelectorAll('.dock-item'), function(n){ n.remove(); });
   NAV.forEach(function(n){
-    if(n.id === 'serial' && !serSupported()) return;
+    if((n.id === 'serial' || n.id === 'perfmon') && !serSupported()) return;
     var a = el('a', 'dock-item');
     a.href = n.href;
     a.dataset.nav = n.id;
@@ -4718,7 +4984,7 @@ function syncDock(){
   if(!inner) return;
   var h = (location.hash || '#/').replace(/^#/, '');
   var name = h.indexOf('/layout') === 0 ? 'layout' : (h.indexOf('/misc') === 0 ? 'misc' :
-             (h.indexOf('/serial') === 0 ? 'serial' : 'home'));
+             (h.indexOf('/serial') === 0 ? 'serial' : (h.indexOf('/perfmon') === 0 ? 'perfmon' : 'home')));
   var on = null;
   Array.prototype.forEach.call(inner.querySelectorAll('.dock-item'), function(o){
     var isOn = o.dataset.nav === name;
@@ -5954,6 +6220,506 @@ function bind(){
   window.addEventListener('hashchange', route);
 }
 
+
+/* ============================================================
+   PerfMon 硬件监测（#/perfmon）
+   通过 Web Serial 在板子 shell 里投放/启动 npu_perf.py --stream，
+   解析 "@PM {json}" 行，显示 NPU/MB 利用率、频率与计数器。
+   ============================================================ */
+var PM_PY_B64 = 'IyEvdXNyL2Jpbi9lbnYgcHl0aG9uMwojIG5wdV9wZXJmLnB5IC0tIFBTIExpbnV4IHRlbGVtZXRyeSBmb3IgdGhlIFY0LjMgTlBVLCBNaWNyb0JsYXplLCBDUFUgYW5kIFhBREMuCiMgICAtLXN0cmVhbSA6IGVtaXQgb25lIEpTT04gbGluZSBwZXIgc2FtcGxlLCBwcmVmaXhlZCAiQFBNICIgKHdlYnNpdGUgUGVyZk1vbikKIyAgIGRlZmF1bHQgIDogY29tcGFjdCB0ZXh0IHRhYmxlLCByZWZyZXNoZWQgZXZlcnkgaW50ZXJ2YWwKaW1wb3J0IG9zLCBtbWFwLCBzdHJ1Y3QsIHRpbWUsIGpzb24sIHN5cwoKTlBVX0JBU0UgPSAweDQzQzAwMDAwCk1CWF9CQVNFID0gMHg0M0MxMDAwMApTTENSX0JBU0UgPSAweEY4MDAwMDAwClhBRENfQkFTRSA9IDB4RjgwMDcwMDAKCmludGVydmFsID0gMC41CmlmICItLWludGVydmFsIiBpbiBzeXMuYXJndjoKICAgIHRyeToKICAgICAgICBpbnRlcnZhbCA9IG1heCgwLjEsIGZsb2F0KHN5cy5hcmd2W3N5cy5hcmd2LmluZGV4KCItLWludGVydmFsIikgKyAxXSkpCiAgICBleGNlcHQgRXhjZXB0aW9uOgogICAgICAgIHBhc3MKc3RyZWFtID0gIi0tc3RyZWFtIiBpbiBzeXMuYXJndgoKZmQgPSBvcy5vcGVuKCIvZGV2L21lbSIsIG9zLk9fUkRXUiB8IG9zLk9fU1lOQykKZGVmIG1wKGJhc2UpOgogICAgdHJ5OgogICAgICAgIHJldHVybiBtbWFwLm1tYXAoZmQsIDQwOTYsIG1tYXAuTUFQX1NIQVJFRCwKICAgICAgICAgICAgICAgICAgICAgICAgIG1tYXAuUFJPVF9SRUFEIHwgbW1hcC5QUk9UX1dSSVRFLCBvZmZzZXQ9YmFzZSkKICAgIGV4Y2VwdCBFeGNlcHRpb246CiAgICAgICAgcmV0dXJuIE5vbmUKbnB1ID0gbXAoTlBVX0JBU0UpCm1ieCA9IG1wKE1CWF9CQVNFKQpzbGNyID0gbXAoU0xDUl9CQVNFKQp4YWRjID0gbXAoWEFEQ19CQVNFKQoKZGVmIHIobSwgb2ZmKToKICAgIHRyeToKICAgICAgICByZXR1cm4gc3RydWN0LnVucGFja19mcm9tKCI8SSIsIG0sIG9mZilbMF0KICAgIGV4Y2VwdCBFeGNlcHRpb246CiAgICAgICAgcmV0dXJuIDAKCmRlZiB3KG0sIG9mZiwgdik6CiAgICB0cnk6CiAgICAgICAgc3RydWN0LnBhY2tfaW50bygiPEkiLCBtLCBvZmYsIHYgJiAweEZGRkZGRkZGKQogICAgZXhjZXB0IEV4Y2VwdGlvbjoKICAgICAgICBwYXNzCgpkZWYgcjY0KG0sIGxvLCBoaSk6CiAgICB3aGlsZSBUcnVlOgogICAgICAgIGgwID0gcihtLCBoaSk7IGwgPSByKG0sIGxvKTsgaDEgPSByKG0sIGhpKQogICAgICAgIGlmIGgwID09IGgxOgogICAgICAgICAgICByZXR1cm4gKGgwIDw8IDMyKSB8IGwKCmlmIHhhZGMgaXMgbm90IE5vbmU6CiAgICBjZmcgPSByKHhhZGMsIDB4MTAwKQogICAgaWYgbm90IChjZmcgJiAweDgwMDAwMDAwKToKICAgICAgICB3KHhhZGMsIDB4MTAwLCBjZmcgfCAweDgwMDAwMDAwKQogICAgICAgIHRpbWUuc2xlZXAoMC4wMikKCmRlZiB4YWRjX2RyYWluKCk6CiAgICBsYXN0ID0gTm9uZQogICAgZm9yIF8gaW4gcmFuZ2UoOCk6CiAgICAgICAgaWYgcih4YWRjLCAweDEwQykgJiAweDAwMDBGMDAwOgogICAgICAgICAgICBkID0gcih4YWRjLCAweDExNCkKICAgICAgICAgICAgbGFzdCA9IChkID4+IDQpICYgMHhGRkYKICAgICAgICAgICAgdGltZS5zbGVlcCgwLjAwMDUpCiAgICAgICAgZWxzZToKICAgICAgICAgICAgYnJlYWsKICAgIHJldHVybiBsYXN0CgpkZWYgeGFkY19yYXcoYWRkcik6CiAgICBpZiB4YWRjIGlzIE5vbmU6CiAgICAgICAgcmV0dXJuIE5vbmUKICAgIHRyeToKICAgICAgICBjbWQgPSAweDA0MDAwMDAwIHwgKChhZGRyICYgMHgzRkYpIDw8IDE2KQogICAgICAgICMgUFMtWEFEQyByZXR1cm5zIHRoZSBwcmV2aW91cyBjb21tYW5kJ3MgY29udmVyc2lvbiBvbiB0aGUgbmV4dAogICAgICAgICMgd3JpdGU6IGlzc3VlIHR3aWNlLCBkaXNjYXJkIHRoZSBmaXJzdCBvdXRwdXQsIHRha2UgdGhlIGZyZXNoIG9uZS4KICAgICAgICB4YWRjX2RyYWluKCkKICAgICAgICB3KHhhZGMsIDB4MTEwLCBjbWQpCiAgICAgICAgdGltZS5zbGVlcCgwLjAwMTUpCiAgICAgICAgeGFkY19kcmFpbigpCiAgICAgICAgdyh4YWRjLCAweDExMCwgY21kKQogICAgICAgIHRpbWUuc2xlZXAoMC4wMDE1KQogICAgICAgIGZvciBfIGluIHJhbmdlKDUwKToKICAgICAgICAgICAgaWYgcih4YWRjLCAweDEwQykgJiAweDAwMDBGMDAwOgogICAgICAgICAgICAgICAgZCA9IHIoeGFkYywgMHgxMTQpCiAgICAgICAgICAgICAgICB4YWRjX2RyYWluKCkKICAgICAgICAgICAgICAgIHJldHVybiAoZCA+PiA0KSAmIDB4RkZGCiAgICAgICAgICAgIHRpbWUuc2xlZXAoMC4wMDA1KQogICAgZXhjZXB0IEV4Y2VwdGlvbjoKICAgICAgICBwYXNzCiAgICByZXR1cm4gTm9uZQoKZGVmIGNwdV90aW1lcygpOgogICAgdHJ5OgogICAgICAgIHAgPSBvcGVuKCIvcHJvYy9zdGF0IikucmVhZGxpbmUoKS5zcGxpdCgpCiAgICAgICAgcmV0dXJuIFtpbnQoeCkgZm9yIHggaW4gcFsxOjldXQogICAgZXhjZXB0IEV4Y2VwdGlvbjoKICAgICAgICByZXR1cm4gTm9uZQoKZGVmIGNwdV9wY3QocHJldiwgY3VyKToKICAgIGlmIHByZXYgaXMgTm9uZSBvciBjdXIgaXMgTm9uZToKICAgICAgICByZXR1cm4gMC4wCiAgICBkID0gW2MgLSBwIGZvciBjLCBwIGluIHppcChjdXIsIHByZXYpXQogICAgdG90ID0gc3VtKGQpCiAgICBpZiB0b3QgPD0gMDoKICAgICAgICByZXR1cm4gMC4wCiAgICByZXR1cm4gbWF4KDAuMCwgbWluKDEwMC4wLCAxMDAuMCAqICh0b3QgLSBkWzNdIC0gZFs0XSkgLyB0b3QpKQoKZGVmIG1lbWluZm8oKToKICAgIG91dCA9IHt9CiAgICB0cnk6CiAgICAgICAgZm9yIGxpbmUgaW4gb3BlbigiL3Byb2MvbWVtaW5mbyIpOgogICAgICAgICAgICBrLCB2ID0gbGluZS5zcGxpdCgiOiIsIDEpCiAgICAgICAgICAgIG91dFtrXSA9IGludCh2LnNwbGl0KClbMF0pICogMTAyNAogICAgZXhjZXB0IEV4Y2VwdGlvbjoKICAgICAgICBwYXNzCiAgICByZXR1cm4gb3V0CgpkZWYgY3B1X21oeigpOgogICAgdHJ5OgogICAgICAgIHJldHVybiBmbG9hdChvcGVuKCIvc3lzL2RldmljZXMvc3lzdGVtL2NwdS9jcHUwL2NwdWZyZXEvc2NhbGluZ19jdXJfZnJlcSIpLnJlYWQoKS5zdHJpcCgpKSAvIDEwMDAuMAogICAgZXhjZXB0IEV4Y2VwdGlvbjoKICAgICAgICB0cnk6CiAgICAgICAgICAgIGZvciBsaW5lIGluIG9wZW4oIi9wcm9jL2NwdWluZm8iKToKICAgICAgICAgICAgICAgIGlmIGxpbmUubG93ZXIoKS5zdGFydHN3aXRoKCJib2dvbWlwcyIpOgogICAgICAgICAgICAgICAgICAgIHJldHVybiBmbG9hdChsaW5lLnNwbGl0KCI6IiwgMSlbMV0pICogMi4wCiAgICAgICAgZXhjZXB0IEV4Y2VwdGlvbjoKICAgICAgICAgICAgcGFzcwogICAgcmV0dXJuIDAuMAoKZGVmIGxvYWRhdmcoKToKICAgIHRyeToKICAgICAgICByZXR1cm4gbGlzdChvcy5nZXRsb2FkYXZnKCkpCiAgICBleGNlcHQgRXhjZXB0aW9uOgogICAgICAgIHJldHVybiBbMC4wLCAwLjAsIDAuMF0KCmRlZiB1cHRpbWUoKToKICAgIHRyeToKICAgICAgICByZXR1cm4gZmxvYXQob3BlbigiL3Byb2MvdXB0aW1lIikucmVhZCgpLnNwbGl0KClbMF0pCiAgICBleGNlcHQgRXhjZXB0aW9uOgogICAgICAgIHJldHVybiAwLjAKCmRlZiBzbmFwKCk6CiAgICBjeWMgPSByKG5wdSwgMHgxNDApOyBtYWMgPSByKG5wdSwgMHgxNDQpCiAgICBsZWcgPSAoY3ljID09IDB4REVBREJFRUYgb3IgbWFjID09IDB4REVBREJFRUYpCiAgICBpZiBsZWc6CiAgICAgICAgY3ljID0gcihucHUsIDB4MDI4KTsgbWFjID0gcihucHUsIDB4MDI0KTsgb3AgPSByNjQobnB1LCAweDAxQywgMHgwMjApCiAgICBlbHNlOgogICAgICAgIG9wID0gcjY0KG5wdSwgMHgxNDgsIDB4MTRDKQogICAgcmV0dXJuIHsKICAgICAgICAibGVnIjogbGVnLCAiY3ljIjogY3ljLCAibWFjIjogbWFjLCAib3AiOiBvcCwgInN0IjogcihucHUsIDB4MDA4KSwKICAgICAgICAia3N0IjogcihucHUsIDB4MDE0KSwgInN0YWxsIjogcihucHUsIDB4MDE4KSwKICAgICAgICAicnVuIjogcihucHUsIDB4MDM0KSwgIndjIjogcihucHUsIDB4MDY0KSwKICAgICAgICAiaGIiOiByKG1ieCwgMHgwOCksICJhY2siOiByKG1ieCwgMHgwNCksICJ0ZWwiOiByKG1ieCwgMHgwQyksCiAgICAgICAgInByb2ciOiByKG1ieCwgMHgxMCksICJsYXN0IjogcihtYngsIDB4MTQpLCAibWFnaWMiOiByKG1ieCwgMHgxOCksCiAgICAgICAgIm5wdWlkIjogcihtYngsIDB4MUMpLCAiaGVhZCI6IHIobWJ4LCAweDIwKSwgInRhaWwiOiByKG1ieCwgMHgyNCksCiAgICAgICAgIm1zdCI6IHIobWJ4LCAweDI4KSwgImJ1c3kiOiByKG1ieCwgMHgyQyksICJ0b3RhbCI6IHIobWJ4LCAweDMwKSwKICAgICAgICAiam9icyI6IHIobWJ4LCAweDM0KSwKICAgICAgICAiZjAiOiByKHNsY3IsIDB4MTcwKSBpZiBzbGNyIGVsc2UgMCwKICAgICAgICAiZjEiOiByKHNsY3IsIDB4MTgwKSBpZiBzbGNyIGVsc2UgMCwKICAgICAgICAidGhyMSI6IHIoc2xjciwgMHgxODgpIGlmIHNsY3IgZWxzZSAwLAogICAgICAgICJwbGwiOiByKHNsY3IsIDB4MTBDKSBpZiBzbGNyIGVsc2UgMCwKICAgICAgICAiaW9wbGwiOiByKHNsY3IsIDB4MTA4KSBpZiBzbGNyIGVsc2UgMCwKICAgIH0KCnByZXYgPSBzbmFwKCk7IHB0ID0gdGltZS5tb25vdG9uaWMoKTsgcHJldl9jcHUgPSBjcHVfdGltZXMoKQpsYXN0X3RlbXAgPSBsYXN0X3ZpbnQgPSBsYXN0X3ZhdXggPSBsYXN0X3ZicmFtID0gTm9uZQp3aGlsZSBUcnVlOgogICAgdGltZS5zbGVlcCgwLjA1KQogICAgbm93ID0gdGltZS5tb25vdG9uaWMoKQogICAgaWYgbm93IC0gcHQgPCBpbnRlcnZhbDoKICAgICAgICBjb250aW51ZQogICAgcyA9IHNuYXAoKQogICAgY3QgPSBjcHVfdGltZXMoKQogICAgY3B1cCA9IGNwdV9wY3QocHJldl9jcHUsIGN0KQogICAgcHJldl9jcHUgPSBjdAogICAgbWkgPSBtZW1pbmZvKCkKICAgIG10b3QgPSBtaS5nZXQoIk1lbVRvdGFsIiwgMCk7IG1hdiA9IG1pLmdldCgiTWVtQXZhaWxhYmxlIiwgMCkKICAgIG11c2VkID0gbWF4KDAsIG10b3QgLSBtYXYpCiAgICBtZW1wID0gMTAwLjAgKiBtdXNlZCAvIG10b3QgaWYgbXRvdCBlbHNlIDAuMAogICAgdHIgPSB4YWRjX3JhdygwKTsgdmlyID0geGFkY19yYXcoMSk7IHZhciA9IHhhZGNfcmF3KDIpOyB2YnIgPSB4YWRjX3Jhdyg2KQogICAgaWYgdHIgaXMgbm90IE5vbmUgYW5kIHRyID49IDEwMDA6CiAgICAgICAgbGFzdF90ZW1wID0gdHIgKiA1MDMuOTc1IC8gNDA5Ni4wIC0gMjczLjE1CiAgICBpZiB2aXIgaXMgbm90IE5vbmU6IGxhc3RfdmludCA9IHZpciAqIDMuMCAvIDQwOTYuMAogICAgaWYgdmFyIGlzIG5vdCBOb25lOiBsYXN0X3ZhdXggPSB2YXIgKiAzLjAgLyA0MDk2LjAKICAgIGlmIHZiciBpcyBub3QgTm9uZTogbGFzdF92YnJhbSA9IHZiciAqIDMuMCAvIDQwOTYuMAogICAgbGEgPSBsb2FkYXZnKCk7IHVwID0gdXB0aW1lKCkKICAgIGR0ID0gbWF4KDFlLTYsIG5vdyAtIHB0KQogICAgZGN5YyA9IChzWyJjeWMiXSAtIHByZXZbImN5YyJdKSAmIDB4RkZGRkZGRkYKICAgIGRtYWMgPSAoc1sibWFjIl0gLSBwcmV2WyJtYWMiXSkgJiAweEZGRkZGRkZGCiAgICBkb3AgPSAoc1sib3AiXSAtIHByZXZbIm9wIl0pICYgMHhGRkZGRkZGRkZGRkZGRkZGCiAgICBkaCA9IChzWyJoYiJdIC0gcHJldlsiaGIiXSkgJiAweEZGRkZGRkZGCiAgICBkYnUgPSAoc1siYnVzeSJdIC0gcHJldlsiYnVzeSJdKSAmIDB4RkZGRkZGRkYKICAgIGR0byA9IChzWyJ0b3RhbCJdIC0gcHJldlsidG90YWwiXSkgJiAweEZGRkZGRkZGCiAgICBpZiBzLmdldCgibGVnIik6CiAgICAgICAgZnJlcSA9IDAuMDsgbnV0aWwgPSAwLjA7IHRvcHMgPSAwLjAKICAgIGVsc2U6CiAgICAgICAgZnJlcSA9IChkY3ljIC8gZHQpIC8gMWU2IGlmIGRjeWMgZWxzZSAwLjAKICAgICAgICBudXRpbCA9ICgxMDAuMCAqIGRtYWMgLyBkY3ljKSBpZiBkY3ljIGVsc2UgMC4wCiAgICAgICAgaWYgbnV0aWwgPiAxMDAuMDogbnV0aWwgPSAxMDAuMAogICAgICAgIHRvcHMgPSAoMi4wICogZG9wIC8gZHQpIC8gMWUxMgogICAgbWJ1dGlsID0gKDEwMC4wICogZGJ1IC8gZHRvKSBpZiBkdG8gZWxzZSAtMS4wCiAgICBpZiBtYnV0aWwgPiAxMDAuMDogbWJ1dGlsID0gMTAwLjAKICAgIHJlYyA9IHsKICAgICAgICAicGwiOiByb3VuZChmcmVxLCAzKSwgIm51Ijogcm91bmQobnV0aWwsIDMpLCAidG8iOiByb3VuZCh0b3BzLCA0KSwKICAgICAgICAic3QiOiBzWyJzdCJdLCAid3MiOiBzWyJzdCJdICYgMSwKICAgICAgICAia3N0Ijogc1sia3N0Il0sICJzdGFsbCI6IHNbInN0YWxsIl0sICJydW4iOiBzWyJydW4iXSwKICAgICAgICAib3AiOiBzWyJvcCJdLCAiY3ljIjogc1siY3ljIl0sICJtYWMiOiBzWyJtYWMiXSwgIndjIjogc1sid2MiXSwKICAgICAgICAibW8iOiAxIGlmIHNbIm1hZ2ljIl0gPT0gMHg0RDQyMDAwMyBlbHNlIDAsCiAgICAgICAgIm1mIjogcm91bmQoZnJlcSwgMyksCiAgICAgICAgIm11Ijogcm91bmQobWJ1dGlsLCAzKSBpZiBtYnV0aWwgPj0gMCBlbHNlIC0xLAogICAgICAgICJtaCI6IHJvdW5kKGRoIC8gZHQsIDEpLAogICAgICAgICJtc3QiOiBzWyJtc3QiXSwgIm1wcm9nIjogc1sicHJvZyJdLCAibWhlYWQiOiBzWyJoZWFkIl0sCiAgICAgICAgIm10YWlsIjogc1sidGFpbCJdLCAibWFjayI6IHNbImFjayJdLCAibWxhc3QiOiBzWyJsYXN0Il0sCiAgICAgICAgIm1qb2JzIjogc1siam9icyJdLCAibWJjeSI6IHNbImJ1c3kiXSwgIm10Y3kiOiBzWyJ0b3RhbCJdLAogICAgICAgICJmMCI6IHNbImYwIl0sICJmMSI6IHNbImYxIl0sICJ0aHIxIjogc1sidGhyMSJdLAogICAgICAgICJwbGwiOiBzWyJwbGwiXSwgImlvcGxsIjogc1siaW9wbGwiXSwKICAgICAgICAiY3B1Ijogcm91bmQoY3B1cCwgMSksICJjcHVmIjogcm91bmQoY3B1X21oeigpLCAxKSwKICAgICAgICAibWVtIjogcm91bmQobWVtcCwgMSksICJtZW11Ijogcm91bmQobXVzZWQgLyAxMDQ4NTc2LjAsIDEpLAogICAgICAgICJtZW10Ijogcm91bmQobXRvdCAvIDEwNDg1NzYuMCwgMSksCiAgICAgICAgInRlbXAiOiByb3VuZChsYXN0X3RlbXAsIDIpIGlmIGxhc3RfdGVtcCBpcyBub3QgTm9uZSBlbHNlIE5vbmUsCiAgICAgICAgInZpbnQiOiByb3VuZChsYXN0X3ZpbnQsIDMpIGlmIGxhc3RfdmludCBpcyBub3QgTm9uZSBlbHNlIE5vbmUsCiAgICAgICAgInZhdXgiOiByb3VuZChsYXN0X3ZhdXgsIDMpIGlmIGxhc3RfdmF1eCBpcyBub3QgTm9uZSBlbHNlIE5vbmUsCiAgICAgICAgInZicmFtIjogcm91bmQobGFzdF92YnJhbSwgMykgaWYgbGFzdF92YnJhbSBpcyBub3QgTm9uZSBlbHNlIE5vbmUsCiAgICAgICAgImwxIjogcm91bmQobGFbMF0sIDIpLCAibDUiOiByb3VuZChsYVsxXSwgMiksICJsMTUiOiByb3VuZChsYVsyXSwgMiksCiAgICAgICAgInVwIjogaW50KHVwKSwKICAgIH0KICAgIGlmIHN0cmVhbToKICAgICAgICBwcmludCgiQFBNICIgKyBqc29uLmR1bXBzKHJlYywgc2VwYXJhdG9ycz0oIiwiLCAiOiIpKSwgZmx1c2g9VHJ1ZSkKICAgIGVsc2U6CiAgICAgICAgcHJpbnQoIk5QVSAlNi4yZiBNSHogdXRpbCAlNS4xZiUlICU3LjNmIFRPUFMgfCBNQiAlcyB1dGlsICVzIGhiICU1LjFmL3MgfCBDUFUgJTQuMWYlJSAlNC4wZk1IeiBNRU0gJTQuMWYlJSBURU1QICVzQyB8ICVzIiAlICgKICAgICAgICAgICAgZnJlcSwgbnV0aWwsIHRvcHMsCiAgICAgICAgICAgICJvbiIgaWYgcmVjWyJtbyJdIGVsc2UgIm9mZiIsCiAgICAgICAgICAgICgiJTUuMWYlJSIgJSBtYnV0aWwpIGlmIG1idXRpbCA+PSAwIGVsc2UgIiAgbi9hIiwKICAgICAgICAgICAgZGggLyBkdCwgY3B1cCwgY3B1X21oeigpLCBtZW1wLAogICAgICAgICAgICAoIiUuMWYiICUgbGFzdF90ZW1wKSBpZiBsYXN0X3RlbXAgaXMgbm90IE5vbmUgZWxzZSAiIC0tICIsCiAgICAgICAgICAgIHRpbWUuc3RyZnRpbWUoIiVIOiVNOiVTIikpLCBmbHVzaD1UcnVlKQogICAgcHJldiA9IHM7IHB0ID0gbm93Cg==';
+var PM = {
+  port:null, reader:null, writer:null, connected:false, closing:false, connecting:false,
+  uiReady:false, dec:null, lineBuf:'', tail:'', loginStage:0, started:false, starting:false,
+  hist:[], t0:0, rx:0, lastRx:0, lastRecv:0, last:null, waitTimer:0, tick:null,
+  lastRateRx:0, lastRateAt:0, hint:'', warn:false
+};
+function pmSleep(ms){ return new Promise(function(r){ setTimeout(r, ms); }); }
+function pmHint(msg, warn){
+  PM.hint = msg || ''; PM.warn = !!warn;
+  var el = $('pmHint');
+  if(!el) return;
+  el.textContent = PM.hint;
+  el.classList.toggle('is-warn', PM.warn);
+}
+function pmSupported(){ return serSupported(); }
+function pmBytes(n){
+  n = Number(n) || 0;
+  if(n < 1024) return Math.round(n) + ' B';
+  if(n < 1048576) return (n / 1024).toFixed(1) + ' KB';
+  return (n / 1048576).toFixed(2) + ' MB';
+}
+function pmFmt(n){ return String(n == null ? '--' : n).replace(/\B(?=(\d{3})+(?!\d))/g, ','); }
+function pmHex(n){ return '0x' + ('00000000' + ((Number(n) || 0) >>> 0).toString(16)).slice(-8); }
+function pmSet(id, txt){ var e = $(id); if(e) e.textContent = txt; }
+function pmClamp(v, a, b){ v = Number(v); if(!isFinite(v)) return a; return Math.max(a, Math.min(b, v)); }
+
+function pmSyncBaud(){
+  var cfg = serCfg(), m = $('pmBaudMenu'), lab = $('pmBaudLabel');
+  if(m) Array.prototype.forEach.call(m.querySelectorAll('.dd-opt'), function(o){
+    o.classList.toggle('is-on', Number(o.dataset.v) === cfg.baud);
+  });
+  if(lab) lab.textContent = String(cfg.baud);
+}
+function pmCloseDD(){
+  var b = $('pmBaudBtn'), m = $('pmBaudMenu');
+  if(m) m.classList.remove('is-open');
+  if(b) b.setAttribute('aria-expanded', 'false');
+}
+function pmUpdateUI(on){
+  if(!PM.uiReady) return;
+  $('pmConnect').classList.toggle('hidden', on);
+  $('pmDisconnect').classList.toggle('hidden', !on);
+  $('pmDot').classList.toggle('is-on', on);
+  if($('pmPick')) $('pmPick').disabled = !!on;
+  if($('pmBaudBtn')) $('pmBaudBtn').disabled = !!on;
+  if(!on) pmCloseDD();
+  pmSyncBaud();
+  if(!on){
+    pmSet('pmStat', '未连接');
+    serText($('pmDevice'), '选择设备');
+    pmSet('pmRate', '');
+  }
+}
+function pmSetHintDefault(){
+  pmHint('');
+}
+
+function pmBindUI(){
+  if(PM.uiReady) return;
+  PM.uiReady = true;
+  $('pmConnect').addEventListener('click', function(){ pmConnect(false); });
+  $('pmDisconnect').addEventListener('click', function(){ pmDisconnect(false); });
+  $('pmClear').addEventListener('click', function(){
+    PM.hist = []; PM.last = null; pmDrawChart();
+    pmHint('历史已清空。');
+  });
+  /* 端口/波特率控件与 FPGA 终端页同款：dd-btn + 液态玻璃下拉 */
+  var pmMenu = $('pmBaudMenu');
+  if(pmMenu){
+    SER_BAUDS.forEach(function(b){
+      var o = el('button', 'dd-opt', String(b));
+      o.type = 'button'; o.setAttribute('role', 'menuitem'); o.dataset.v = String(b);
+      o.addEventListener('click', function(e){
+        e.stopPropagation(); pmCloseDD();
+        serSaveCfg({baud:b}); pmSyncBaud();
+        if(PM.connected) pmHint('下次连接时生效。');
+      });
+      pmMenu.appendChild(o);
+    });
+  }
+  $('pmBaudBtn').addEventListener('click', function(e){
+    e.stopPropagation();
+    var open = !pmMenu.classList.contains('is-open');
+    pmCloseDD();
+    if(open){ pmMenu.classList.add('is-open'); $('pmBaudBtn').setAttribute('aria-expanded', 'true'); }
+  });
+  $('pmPick').addEventListener('click', function(){ pmConnect(true); });
+  document.addEventListener('click', pmCloseDD);
+  pmSyncBaud();
+  try{
+    new MutationObserver(function(){ if(PM.uiReady) pmDrawChart(); })
+      .observe(document.documentElement, {attributes:true, attributeFilter:['data-theme']});
+  }catch(e){}
+  pmSetHintDefault();
+}
+
+function pmEnter(){
+  var lock = $('pmLock'), body = $('pmBody');
+  if(!pmSupported()){
+    if(lock) lock.classList.remove('hidden');
+    if(body) body.classList.add('hidden');
+    return;
+  }
+  if(lock) lock.classList.add('hidden');
+  if(body) body.classList.remove('hidden');
+  pmBindUI();
+  pmUpdateUI(!!PM.connected);
+  setTimeout(function(){ pmDrawChart(); }, 60);
+}
+function perfmonEnter(){ pmEnter(); }
+function perfmonLeave(){
+  pmCloseDD();
+  if(PM.connected || PM.port || PM.connecting) pmDisconnect(true);
+  if(PM.tick){ clearInterval(PM.tick); PM.tick = null; }
+}
+
+async function pmWrite(str){
+  if(!PM.writer) return;
+  try{ await PM.writer.write(new TextEncoder().encode(str)); }
+  catch(e){ pmHint('串口写入失败：' + ((e && e.message) || e), true); }
+}
+async function pmWriteBytes(arr){
+  if(!PM.writer) return;
+  try{ await PM.writer.write(arr); }catch(e){}
+}
+
+async function pmStartStream(){
+  if(PM.starting || !PM.connected) return;
+  PM.starting = true;
+  try{
+    await pmWriteBytes(new Uint8Array([3]));
+    await pmSleep(120);
+    await pmWrite('\rstty -echo 2>/dev/null\r');
+    await pmSleep(100);
+    await pmWrite('rm -f /tmp/.pm.b64 /tmp/.pm.py\r');
+    await pmSleep(80);
+    var chunk = 360;
+    for(var i = 0; i < PM_PY_B64.length; i += chunk){
+      if(!PM.connected || PM.closing) break;
+      await pmWrite("printf '%s' '" + PM_PY_B64.slice(i, i + chunk) + "' >> /tmp/.pm.b64\r");
+      await pmSleep(14);
+    }
+    await pmWrite('base64 -d /tmp/.pm.b64 > /tmp/.pm.py && python3 /tmp/.pm.py --stream --interval 0.5\r');
+    PM.starting = false;
+    PM.lastRecv = Date.now();
+    if(PM.waitTimer) clearTimeout(PM.waitTimer);
+    PM.waitTimer = setTimeout(function(){
+      if(PM.connected && !PM.lastRecv) return;
+      if(PM.connected && Date.now() - PM.lastRecv > 3500){
+        pmHint('还没收到 @PM 数据：请确认板子已启动 Linux 且有 python3。', true);
+      }
+    }, 3800);
+    await pmSleep(500);
+  }catch(e){
+    PM.starting = false;
+    pmHint('启动监测失败：' + ((e && e.message) || e), true);
+  }
+}
+
+async function pmConnect(forcePick){
+  if(PM.connected || PM.connecting) return;
+  if(!pmSupported()){ pmEnter(); return; }
+  PM.connecting = true;
+  var cfg = serCfg();
+  var port = null;
+  pmHint('');
+  try{
+    if(!forcePick){
+      try{
+        var list = await navigator.serial.getPorts();
+        port = serPickPreferred(list);
+      }catch(e){}
+    }
+    if(!port) port = await navigator.serial.requestPort();
+    await port.open({baudRate:cfg.baud || 921600, dataBits:8, stopBits:1, parity:'none', flowControl:'none', bufferSize:65536});
+    try{ await port.setSignals({dataTerminalReady:false, requestToSend:false}); }catch(e){}
+  }catch(e){
+    PM.connecting = false;
+    var m = ((e && e.name) || '') + ': ' + ((e && e.message) || '未知错误');
+    if(/NotFoundError|No port selected/i.test(m)) pmHint('已取消选择串口。');
+    else if(/Failed to open|NetworkError/i.test(m)) pmHint('无法打开串口：可能被 FPGA 终端 / PuTTY 占用，请先断开。', true);
+    else pmHint('打开串口失败：' + m, true);
+    return;
+  }
+  var info = null;
+  try{ info = port.getInfo(); }catch(e){}
+  if(info && info.usbVendorId) serSaveCfg({dev:{v:info.usbVendorId, p:info.usbProductId || 0}});
+  PM.port = port; PM.connected = true; PM.closing = false; PM.connecting = false;
+  PM.dec = new TextDecoder('utf-8'); PM.lineBuf = ''; PM.tail = '';
+  PM.loginStage = 0; PM.started = false; PM.starting = false;
+  PM.rx = 0; PM.lastRx = 0; PM.lastRecv = 0; PM.lastRateRx = 0; PM.lastRateAt = Date.now();
+  PM.t0 = Date.now();
+  try{ port.addEventListener('disconnect', pmOnDisconnect); }catch(e){}
+  try{ PM.writer = port.writable.getWriter(); }catch(e){ PM.writer = null; }
+  serText($('pmDevice'), serDevLabel(port));
+  pmSet('pmStat', '已连接 · 等待 shell');
+  pmUpdateUI(true);
+  pmReadLoop(port);
+  if(PM.tick) clearInterval(PM.tick);
+  PM.tick = setInterval(pmTick, 500);
+  pmTick();
+  await pmWrite('\r');
+  setTimeout(function(){
+    if(PM.connected && !PM.started && !PM.starting && PM.loginStage === 0){
+      pmWriteBytes(new Uint8Array([3])).then(function(){ return pmWrite('\r'); });
+    }
+  }, 700);
+}
+
+function pmOnDisconnect(){
+  if(!PM.connected) return;
+  pmDisconnect(true);
+  pmHint('USB 串口已断开。', true);
+}
+async function pmDisconnect(quiet){
+  if(!PM.port && !PM.connected){ pmUpdateUI(false); return; }
+  PM.closing = true;
+  if(PM.waitTimer){ clearTimeout(PM.waitTimer); PM.waitTimer = 0; }
+  try{ if(PM.writer) await PM.writer.write(new TextEncoder().encode('\x03')); }catch(e){}
+  await pmSleep(50);
+  try{ if(PM.reader) await PM.reader.cancel(); }catch(e){}
+  await pmSleep(60);
+  try{
+    if(PM.writer){ await PM.writer.close(); }
+  }catch(e){
+    try{ if(PM.writer) PM.writer.releaseLock(); }catch(e2){}
+  }
+  PM.reader = null; PM.writer = null;
+  var port = PM.port;
+  try{
+    if(port){ port.removeEventListener('disconnect', pmOnDisconnect); await port.close(); }
+  }catch(e){}
+  PM.port = null; PM.connected = false; PM.closing = false;
+  if(PM.tick){ clearInterval(PM.tick); PM.tick = null; }
+  pmUpdateUI(false);
+  if(!quiet) pmHint('已断开串口。');
+}
+
+async function pmReadLoop(port){
+  while(port.readable && !PM.closing){
+    var reader;
+    try{ reader = port.readable.getReader(); }catch(e){ break; }
+    PM.reader = reader;
+    try{
+      while(!PM.closing){
+        var res = await reader.read();
+        if(res.done) break;
+        if(res.value && res.value.length) pmOnBytes(res.value);
+      }
+    }catch(e){}
+    finally{
+      try{ reader.releaseLock(); }catch(e){}
+      if(PM.reader === reader) PM.reader = null;
+    }
+    if(PM.closing) break;
+    if(!port.readable) break;
+    await pmSleep(150);
+  }
+}
+
+function pmOnBytes(u8){
+  PM.rx += u8.length;
+  PM.lastRx = Date.now();
+  var s = '';
+  try{ s = PM.dec ? PM.dec.decode(u8, {stream:true}) : ''; }catch(e){ s = ''; }
+  if(!s) return;
+  // 1) line parser for "@PM {json}"
+  var raw = PM.lineBuf + s;
+  var parts = raw.split(/\r?\n/);
+  PM.lineBuf = parts.pop() || '';
+  if(PM.lineBuf.length > 8192) PM.lineBuf = PM.lineBuf.slice(-4096);
+  for(var i = 0; i < parts.length; i++){
+    var line = parts[i].replace(/\x1b\[[0-9;?]*[a-zA-Z]/g, '').trim();
+    var k = line.indexOf('@PM ');
+    if(k >= 0){
+      try{
+        var d = JSON.parse(line.slice(k + 4));
+        PM.lastRecv = Date.now();
+        pmApply(d);
+      }catch(e){}
+    }
+  }
+  // 2) login/prompt detection before stream starts
+  if(!PM.started && !PM.starting){
+    var clean = s.replace(/\x1b\][^\x07\x1b]*(?:\x07|\x1b\\)/g, '')
+                 .replace(/\x1b\[[0-9;<=>?]*[ -/]*[@-~]/g, '');
+    PM.tail = (PM.tail + clean).slice(-600);
+    var t = PM.tail.replace(/\r/g, '');
+    if(/(^|\n)[^\n]*login:\s*$/i.test(t)){
+      PM.loginStage = 1; PM.tail = ''; pmWrite('root\r');
+    }else if(/password:\s*$/i.test(t)){
+      PM.loginStage = 2; PM.tail = ''; pmWrite('root\r');
+    }else if(/(?:#|\$)\s*$/.test(t)){
+      PM.started = true; PM.loginStage = 0; PM.tail = '';
+      pmStartStream();
+    }
+  }
+}
+
+function pmApply(d){
+  if(!d || typeof d !== 'object') return;
+  PM.last = d;
+  var nu = pmClamp(d.nu, 0, 100);
+  pmSet('pmNpuUtil', nu.toFixed(1));
+  $('pmNpuFill').style.width = nu.toFixed(1) + '%';
+  pmSet('pmNpuFreq', (Number(d.pl) || 0).toFixed(2) + ' MHz');
+  var on = (d.st & 1) || nu > 0.05;
+  var stEl = $('pmNpuState');
+  stEl.textContent = (Number(d.pl) > 0) ? (on ? '运行中' : '空闲') : '无数据';
+  stEl.classList.toggle('is-on', !!on && Number(d.pl) > 0);
+  pmSet('pmNpuTops', (Number(d.to) || 0).toFixed(3) + ' TOPS');
+  pmSet('pmNpuStatus', pmHex(d.st));
+  pmSet('pmNpuMac', pmFmt(d.mac));
+  pmSet('pmNpuCyc', pmFmt(d.cyc));
+  pmSet('pmNpuRun', pmFmt(d.run) + ' cyc');
+  pmSet('pmNpuKst', pmFmt(d.kst) + ' / ' + pmFmt(d.stall));
+  pmSet('pmNpuWc', pmFmt(d.wc) + ' step');
+  pmSet('pmNpuOp', pmFmt(d.op));
+
+  var mo = !!d.mo;
+  var mu = Number(d.mu);
+  var mbOn = mo && (d.mst & 1);
+  var mbBad = mo && (d.mst & 2);
+  var msEl = $('pmMbState');
+  msEl.textContent = !mo ? '离线' : (mbBad ? '错误' : (mbOn ? '运行中' : '就绪'));
+  msEl.classList.toggle('is-on', mo && !mbBad);
+  msEl.classList.toggle('is-bad', !!mbBad);
+  pmSet('pmMbFreq', (Number(d.mf) || 0).toFixed(2) + ' MHz');
+  var mbHasUtil = mo && mu >= 0 && isFinite(mu);
+  pmSet('pmMbUtil', mbHasUtil ? mu.toFixed(1) : '--');
+  $('pmMbFill').style.width = mbHasUtil ? pmClamp(mu, 0, 100).toFixed(1) + '%' : '0%';
+  pmSet('pmMbDesc', !mo ? 'MicroBlaze 固件未加载（mailbox magic 不匹配）' :
+        (mbHasUtil ? '任务占用率（忙周期 / 总周期）' : '旧固件无忙周期计数（重烧 V4.3 固件后显示）'));
+  pmSet('pmMbHb', mo ? (Number(d.mh) || 0).toFixed(0) + ' /s' : '--');
+  pmSet('pmMbProg', mo ? pmFmt(d.mprog) + ' / ' + pmFmt(d.mtail) : '--');
+  pmSet('pmMbQueue', mo ? pmFmt(d.mhead) + ' / ' + pmFmt(d.mtail) : '--');
+  pmSet('pmMbJobs', mo ? pmFmt(d.mjobs) : '--');
+  pmSet('pmMbBusy', mo ? pmFmt(d.mbcy) : '--');
+  pmSet('pmMbTotal', mo ? pmFmt(d.mtcy) : '--');
+  pmSet('pmMbAck', mo ? pmHex(d.mack) : '--');
+  pmSet('pmMbMst', mo ? pmHex(d.mst) : '--');
+
+  var cpu = pmClamp(d.cpu, 0, 100);
+  pmSet('pmSysCpu', cpu.toFixed(1));
+  $('pmSysCpuFill').style.width = cpu.toFixed(1) + '%';
+  pmSet('pmSysCpuF', (Number(d.cpuf) || 0).toFixed(0) + ' MHz');
+  pmSet('pmSysMem', (Number(d.mem) || 0).toFixed(1) + '%');
+  pmSet('pmSysMemUse', (Number(d.memu) || 0).toFixed(0) + ' / ' + (Number(d.memt) || 0).toFixed(0) + ' MB');
+  pmSet('pmSysLoad', (Number(d.l1) || 0).toFixed(2) + '  ' + (Number(d.l5) || 0).toFixed(2) + '  ' + (Number(d.l15) || 0).toFixed(2));
+  var up = Math.max(0, Number(d.up) || 0);
+  var ud = Math.floor(up / 86400), uh = Math.floor((up % 86400) / 3600), um = Math.floor((up % 3600) / 60);
+  pmSet('pmSysUp', (ud ? ud + 'd ' : '') + ('0' + uh).slice(-2) + ':' + ('0' + um).slice(-2));
+  var temp = Number(d.temp);
+  var tValid = d.temp !== null && d.temp !== undefined && isFinite(temp);
+  pmSet('pmSysTemp', tValid ? temp.toFixed(1) + ' °C' : '-- °C');
+  pmSet('pmSysVint', (d.vint != null && isFinite(Number(d.vint))) ? Number(d.vint).toFixed(3) + ' V' : '-- V');
+  pmSet('pmSysVaux', (d.vaux != null && isFinite(Number(d.vaux))) ? Number(d.vaux).toFixed(3) + ' V' : '-- V');
+  pmSet('pmSysVbram', (d.vbram != null && isFinite(Number(d.vbram))) ? Number(d.vbram).toFixed(3) + ' V' : '-- V');
+  pmSet('pmSysPll', ((Number(d.pll) >> 2) & 1) ? '已锁定' : '未锁定');
+  pmSet('pmSysF1', pmHex(d.f1));
+  var sEl = $('pmSysState');
+  if(!tValid){ sEl.textContent = '等待数据'; sEl.className = 'pm-pill'; }
+  else if(temp >= 95){ sEl.textContent = '过热'; sEl.className = 'pm-pill is-bad'; }
+  else if(temp >= 80){ sEl.textContent = '偏热'; sEl.className = 'pm-pill is-on'; }
+  else { sEl.textContent = '正常'; sEl.className = 'pm-pill is-on'; }
+
+  PM.hist.push({nu:nu, mu:(mbHasUtil ? pmClamp(mu, 0, 100) : null), cpu:cpu});
+  while(PM.hist.length > 120) PM.hist.shift();
+  pmDrawChart();
+  var now = new Date(), p = function(n){ return (n < 10 ? '0' : '') + n; };
+  pmSet('pmSub', '0.5 s · ' + p(now.getHours()) + ':' + p(now.getMinutes()) + ':' + p(now.getSeconds()));
+  if(PM.hint) pmHint('');
+}
+
+function pmTick(){
+  if(!PM.connected) return;
+  var now = Date.now();
+  var dt = Math.max(0.25, (now - PM.lastRateAt) / 1000);
+  var rate = (PM.rx - PM.lastRateRx) / dt;
+  PM.lastRateRx = PM.rx; PM.lastRateAt = now;
+  pmSet('pmRate', '已收 ' + pmBytes(PM.rx) + ' · ' + pmBytes(rate) + '/s');
+  if(PM.started && !PM.starting){
+    if(PM.lastRecv && now - PM.lastRecv > 2500) pmSet('pmStat', '已连接 · 等待数据');
+    else if(PM.lastRecv) pmSet('pmStat', '已连接 · 实时');
+  }else{
+    pmSet('pmStat', PM.starting ? '已连接 · 上传中' : '已连接 · 等待 shell');
+  }
+}
+
+function pmDrawChart(){
+  var cv = $('pmChart');
+  if(!cv) return;
+  var box = cv.parentNode ? cv.parentNode.getBoundingClientRect() : null;
+  var w = cv.clientWidth, h = cv.clientHeight;
+  if(!w || !h) return;
+  var dpr = Math.max(1, Math.min(3, window.devicePixelRatio || 1));
+  if(cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)){
+    cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr);
+  }
+  var ctx = cv.getContext('2d');
+  if(!ctx) return;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, w, h);
+  var cs = getComputedStyle(document.documentElement);
+  var blue = (cs.getPropertyValue('--blue') || '#0071e3').trim() || '#0071e3';
+  var green = '#30d158';
+  var fg2 = (cs.getPropertyValue('--fg2') || '#86868b').trim() || '#86868b';
+  var fg3 = (cs.getPropertyValue('--fg3') || '#aeaeb2').trim() || '#aeaeb2';
+  var hair = (cs.getPropertyValue('--hairline') || 'rgba(0,0,0,.09)').trim() || 'rgba(0,0,0,.09)';
+  var L = 34, R = 8, T = 8, B = 18;
+  var pw = Math.max(10, w - L - R), ph = Math.max(10, h - T - B);
+  ctx.font = '10.5px -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",sans-serif';
+  ctx.textBaseline = 'middle';
+  ctx.lineWidth = 1;
+  // horizontal grid + labels
+  for(var g = 0; g <= 4; g++){
+    var y = T + ph * g / 4;
+    ctx.strokeStyle = hair;
+    ctx.beginPath(); ctx.moveTo(L, y); ctx.lineTo(L + pw, y); ctx.stroke();
+    ctx.fillStyle = fg3;
+    ctx.textAlign = 'right';
+    ctx.fillText(String(100 - g * 25), L - 6, y);
+  }
+  // x-axis labels
+  ctx.fillStyle = fg3;
+  ctx.textAlign = 'left'; ctx.fillText('-60s', L, h - 8);
+  ctx.textAlign = 'right'; ctx.fillText('now', L + pw, h - 8);
+  ctx.textAlign = 'center'; ctx.fillText('-30s', L + pw / 2, h - 8);
+  var n = PM.hist.length;
+  if(n < 2){
+    ctx.fillStyle = fg2;
+    ctx.textAlign = 'center';
+    ctx.fillText('等待实时样本…', L + pw / 2, T + ph / 2);
+    return;
+  }
+  var maxPts = 120;
+  var xAt = function(i){
+    var slot = (maxPts - n) + i;
+    return L + pw * slot / (maxPts - 1);
+  };
+  var yAt = function(v){ return T + ph * (1 - pmClamp(v, 0, 100) / 100); };
+  // NPU area + line
+  ctx.beginPath();
+  ctx.moveTo(xAt(0), T + ph);
+  for(var i = 0; i < n; i++) ctx.lineTo(xAt(i), yAt(PM.hist[i].nu));
+  ctx.lineTo(xAt(n - 1), T + ph);
+  ctx.closePath();
+  ctx.save(); ctx.globalAlpha = 0.10; ctx.fillStyle = blue; ctx.fill(); ctx.restore();
+  ctx.beginPath();
+  for(var i2 = 0; i2 < n; i2++){
+    var xx = xAt(i2), yy = yAt(PM.hist[i2].nu);
+    if(i2 === 0) ctx.moveTo(xx, yy); else ctx.lineTo(xx, yy);
+  }
+  ctx.strokeStyle = blue; ctx.lineWidth = 2; ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+  ctx.stroke();
+  // MB line (gaps for null)
+  var started = false;
+  ctx.beginPath();
+  for(var j = 0; j < n; j++){
+    var muv = PM.hist[j].mu;
+    if(muv == null){ started = false; continue; }
+    var mx = xAt(j), my = yAt(muv);
+    if(!started){ ctx.moveTo(mx, my); started = true; } else ctx.lineTo(mx, my);
+  }
+  ctx.strokeStyle = green; ctx.lineWidth = 2; ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+  ctx.stroke();
+  // CPU line
+  var orange = '#ff9f0a';
+  ctx.beginPath();
+  for(var q = 0; q < n; q++){
+    var cx = xAt(q), cy = yAt(PM.hist[q].cpu || 0);
+    if(q === 0) ctx.moveTo(cx, cy); else ctx.lineTo(cx, cy);
+  }
+  ctx.strokeStyle = orange; ctx.lineWidth = 1.8; ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+  ctx.stroke();
+  // last dots
+  var lastIdx = n - 1;
+  ctx.fillStyle = blue;
+  ctx.beginPath(); ctx.arc(xAt(lastIdx), yAt(PM.hist[lastIdx].nu), 3, 0, Math.PI * 2); ctx.fill();
+  if(PM.hist[lastIdx].mu != null){
+    ctx.fillStyle = green;
+    ctx.beginPath(); ctx.arc(xAt(lastIdx), yAt(PM.hist[lastIdx].mu), 3, 0, Math.PI * 2); ctx.fill();
+  }
+  ctx.fillStyle = orange;
+  ctx.beginPath(); ctx.arc(xAt(lastIdx), yAt(PM.hist[lastIdx].cpu || 0), 3, 0, Math.PI * 2); ctx.fill();
+}
+
+/* 主题切换时同步重绘图表 */
+try{
+  new MutationObserver(function(){ if(typeof PM !== 'undefined' && PM.uiReady) pmDrawChart(); })
+    .observe(document.documentElement, {attributes:true, attributeFilter:['data-theme']});
+}catch(e){}
+
 /* ---------- 启动 ---------- */
 (async function init(){
   initGate();                            /* 进站人机验证（24 小时内验过一次就不再询问） */
@@ -6312,7 +7078,7 @@ window.__syncStackGlass = syncStackGlass;
 function routeName() {
   const h = (location.hash || '#/').replace(/^#/, '');
   return h.indexOf('/layout') === 0 ? 'layout' : h.indexOf('/misc') === 0 ? 'misc'
-    : h.indexOf('/serial') === 0 ? 'serial' : 'home';
+    : h.indexOf('/serial') === 0 ? 'serial' : h.indexOf('/perfmon') === 0 ? 'perfmon' : 'home';
 }
 function syncRouteGlass(name) {
   name = name || routeName();
