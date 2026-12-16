@@ -4486,6 +4486,18 @@ function serFilterOut(s, dropReplies){
   if(!s) return '';
   return dropReplies ? s.replace(SER_REPLY_RE, '') : s;
 }
+/* tmux/byobu 的右键菜单在按下时打开，收到抬起（SGR 末尾 m）就立刻关闭；
+   鼠标上报开启时把右键抬起从发往板子的数据里去掉，菜单就能留在屏幕上用左键点。
+   左键/中键的按下和抬起、滚轮、拖动都不受影响。 */
+function serFilterRightRelease(s){
+  if(!s) return s;
+  var on = false;
+  try{ on = !!(SER.term && SER.term.modes && SER.term.modes.mouseTrackingMode && SER.term.modes.mouseTrackingMode !== 'none'); }catch(e){}
+  if(!on) return s;
+  return s.replace(/\x1b\[<(\d+);\d+;\d+m/g, function(all, b){
+    return ((parseInt(b, 10) & 3) === 2) ? '' : all;
+  });
+}
 function serTrack(s){
   /* 全屏程序（btop / vim / tmux）一出现就说明已经过了开机阶段，必须能收键 */
   if(/\x1b\[\?(?:1049|1047|47)h/.test(s)){
@@ -4542,6 +4554,8 @@ function serWrite(str){
 }
 function serSendKeys(d, binary){
   if(!SER.connected || !d) return;
+  d = serFilterRightRelease(d);
+  if(!d) return;
   var cfg = serCfg();
   SER.lastKey = Date.now();
   if(cfg.bootLock && !SER.keysOn){
