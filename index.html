@@ -4051,6 +4051,16 @@ function serMakeTerm(){
   term.open(box);
   term.onData(function(d){ serSendKeys(d); });
   term.onBinary(function(d){ serSendKeys(d, true); });
+  /* 右键：byobu / tmux 打开鼠标上报（mouse on）时，右键属于板子上的程序——
+     xterm 已经把按下/抬起发给它，tmux 会弹自己的菜单；这里挡掉浏览器菜单，
+     否则浏览器菜单会盖在 tmux 菜单上面。没开鼠标上报时（U-Boot / 普通 shell）
+     保留浏览器菜单，方便复制粘贴。 */
+  box.addEventListener('contextmenu', function(e){
+    if(e.pointerType === 'touch') return;
+    var on = false;
+    try{ on = !!(SER.term && SER.term.modes && SER.term.modes.mouseTrackingMode && SER.term.modes.mouseTrackingMode !== 'none'); }catch(err){}
+    if(on) e.preventDefault();
+  }, true);
   SER.term = term; SER.fit = fit;
   term.write('\x1b[38;5;244m' + tr('── FPGA 终端 ──') + '\x1b[0m\r\n');
   window.addEventListener('resize', serFit);
