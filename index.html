@@ -2173,6 +2173,8 @@ Object.assign(EN, {
     'Legacy V4.2: single-GEMM instantaneous MAC/run-cycle ratio (not continuous)',
   '忙周期计数不可用（V4.2 无 0x140 计数器）':
     'Busy-cycle counter unavailable (no 0x140 counter on V4.2)',
+  'MicroBlaze 离线（占用率按 0% 计入曲线）':
+    'MicroBlaze offline (utilization plotted as 0%)',
   'MicroBlaze 固件未加载（mailbox magic 不匹配）':
     'MicroBlaze firmware not loaded (mailbox magic mismatch)',
   '已连接 · 等待 shell': 'Connected · waiting for shell',
@@ -6622,19 +6624,21 @@ function pmApply(d){
   msEl.classList.toggle('is-on', mo && !mbBad);
   msEl.classList.toggle('is-bad', !!mbBad);
   pmSet('pmMbFreq', (leg || (Number(d.mf) || 0) <= 0) ? '-- MHz' : (Number(d.mf) || 0).toFixed(2) + ' MHz');
+  /* 离线 / 计数不可用时按 0 继续上报，统计栏不空白、曲线不断线 */
   var mbHasUtil = mo && mu >= 0 && isFinite(mu);
-  pmSet('pmMbUtil', mbHasUtil ? mu.toFixed(1) : '--');
-  $('pmMbFill').style.width = mbHasUtil ? pmClamp(mu, 0, 100).toFixed(1) + '%' : '0%';
-  pmSet('pmMbDesc', tr(!mo ? 'MicroBlaze 固件未加载（mailbox magic 不匹配）' :
+  var mbVal = mbHasUtil ? pmClamp(mu, 0, 100) : 0;
+  pmSet('pmMbUtil', mbVal.toFixed(1));
+  $('pmMbFill').style.width = mbVal.toFixed(1) + '%';
+  pmSet('pmMbDesc', tr(!mo ? 'MicroBlaze 离线（占用率按 0% 计入曲线）' :
         (mbHasUtil ? '任务占用率（忙周期 / 总周期）' : '忙周期计数不可用（V4.2 无 0x140 计数器）')));
-  pmSet('pmMbHb', mo ? (Number(d.mh) || 0).toFixed(0) + ' /s' : '--');
-  pmSet('pmMbProg', mo ? pmFmt(d.mprog) + ' / ' + pmFmt(d.mtail) : '--');
-  pmSet('pmMbQueue', mo ? pmFmt(d.mhead) + ' / ' + pmFmt(d.mtail) : '--');
-  pmSet('pmMbJobs', mo ? pmFmt(d.mjobs) : '--');
-  pmSet('pmMbBusy', mo ? pmFmt(d.mbcy) : '--');
-  pmSet('pmMbTotal', mo ? pmFmt(d.mtcy) : '--');
-  pmSet('pmMbAck', mo ? pmHex(d.mack) : '--');
-  pmSet('pmMbMst', mo ? pmHex(d.mst) : '--');
+  pmSet('pmMbHb', mo ? (Number(d.mh) || 0).toFixed(0) + ' /s' : '0 /s');
+  pmSet('pmMbProg', mo ? pmFmt(d.mprog) + ' / ' + pmFmt(d.mtail) : '0 / 0');
+  pmSet('pmMbQueue', mo ? pmFmt(d.mhead) + ' / ' + pmFmt(d.mtail) : '0 / 0');
+  pmSet('pmMbJobs', mo ? pmFmt(d.mjobs) : '0');
+  pmSet('pmMbBusy', mo ? pmFmt(d.mbcy) : '0');
+  pmSet('pmMbTotal', mo ? pmFmt(d.mtcy) : '0');
+  pmSet('pmMbAck', mo ? pmHex(d.mack) : '0x00000000');
+  pmSet('pmMbMst', mo ? pmHex(d.mst) : '0x00000000');
 
   var cpu = pmClamp(d.cpu, 0, 100);
   pmSet('pmSysCpu', cpu.toFixed(1));
@@ -6660,7 +6664,7 @@ function pmApply(d){
   sEl.className = 'pm-pill' + (!tValid ? '' : (temp >= 95 ? ' is-bad' : ' is-on'));
 
   var nowT = Date.now();
-  PM.hist.push({t:nowT, nu:nu, mu:(mbHasUtil ? pmClamp(mu, 0, 100) : null), cpu:cpu});
+  PM.hist.push({t:nowT, nu:nu, mu:mbVal, cpu:cpu});
   while(PM.hist.length && (nowT - PM.hist[0].t > 60000 || PM.hist.length > 600)) PM.hist.shift();
   pmDrawChart();
   var now = new Date(), p = function(n){ return (n < 10 ? '0' : '') + n; };
