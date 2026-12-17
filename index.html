@@ -6470,6 +6470,7 @@ async function pmConnect(forcePick){
   PM.port = port; PM.connected = true; PM.closing = false; PM.connecting = false;
   PM.dec = new TextDecoder('utf-8'); PM.lineBuf = ''; PM.tail = '';
   PM.loginStage = 0; PM.started = false; PM.starting = false; PM.suAsked = false;
+  PM.kickAt = 0;
   PM.rx = 0; PM.lastRx = 0; PM.lastRecv = 0; PM.lastRateRx = 0; PM.lastRateAt = Date.now();
   PM.t0 = Date.now();
   try{ port.addEventListener('disconnect', pmOnDisconnect); }catch(e){}
@@ -6565,10 +6566,12 @@ function pmOnBytes(u8){
   // 2) login/prompt detection before stream starts
   if(!PM.started && !PM.starting){
     var clean = s.replace(/\x1b\][^\x07\x1b]*(?:\x07|\x1b\\)/g, '')
-                 .replace(/\x1b\[[0-9;<=>?]*[ -/]*[@-~]/g, '');
-    PM.tail = (PM.tail + clean).slice(-600);
+                 .replace(/\x1b\[[0-9;<=>?]*[ -/]*[@-~]/g, '')
+                 .replace(/\x1b[()][A-Z0-9]/g, '')
+                 .replace(/\x1b[=>]/g, '');
+    PM.tail = (PM.tail + clean).slice(-800);
     var t = PM.tail.replace(/\r/g, '');
-    var pr = t.match(/(?:^|\n)(?:\[[^\]\n]+\]|[\w.-]+@[\w.-]+)[^\n#$]*?([#$])(?:\s|$)/);
+    var pr = t.match(/(?:\[[^\]\n]{1,80}\]|[\w.-]+@[\w.-]+[^\n#$]{0,80}?)([#$])(?=\s|$)/);
     if(/login:\s*/i.test(t)){
       PM.loginStage = 1; PM.tail = ''; pmWrite('root\r');
     }else if(/password:\s*/i.test(t)){
@@ -6679,6 +6682,10 @@ function pmTick(){
     else if(PM.lastRecv) pmSet('pmStat', tr('已连接 · 实时'));
   }else{
     pmSet('pmStat', tr(PM.starting ? '已连接 · 上传中' : '已连接 · 等待 shell'));
+    if(!PM.starting && PM.loginStage === 0 && !PM.suAsked){
+      if(!PM.kickAt) PM.kickAt = now;
+      if(now - PM.kickAt > 1500){ PM.kickAt = now; pmWrite('\r'); }
+    }
   }
 }
 
