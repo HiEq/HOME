@@ -6568,12 +6568,13 @@ function pmOnBytes(u8){
                  .replace(/\x1b\[[0-9;<=>?]*[ -/]*[@-~]/g, '');
     PM.tail = (PM.tail + clean).slice(-600);
     var t = PM.tail.replace(/\r/g, '');
-    if(/(^|\n)[^\n]*login:\s*$/i.test(t)){
+    var pr = t.match(/(?:^|\n)(?:\[[^\]\n]+\]|[\w.-]+@[\w.-]+)[^\n#$]*?([#$])(?:\s|$)/);
+    if(/login:\s*/i.test(t)){
       PM.loginStage = 1; PM.tail = ''; pmWrite('root\r');
-    }else if(/password:\s*$/i.test(t)){
+    }else if(/password:\s*/i.test(t)){
       PM.loginStage = 2; PM.tail = ''; pmWrite('root\r');
-    }else if(/(?:#|\$)\s*$/.test(t)){
-      if(/\$\s*$/.test(t) && !PM.suAsked){
+    }else if(pr){
+      if(pr[1] === '$' && !PM.suAsked){
         PM.suAsked = true; PM.tail = '';
         pmWrite('su - root\r');
       }else{
