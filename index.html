@@ -1307,7 +1307,7 @@ footer .fstats b{color:var(--fg)}
     <div class="home-bg" id="homeBg"></div>
     <div class="home-hero">
       <div class="home-hero-inner">
-        <h1 class="home-title"><span class="home-title-text">HiEQ is here~</span></h1>
+        <h1 class="home-title"><span class="home-title-text">HiEQ 在这里~</span></h1>
         <div class="home-links">
           <a class="glass-btn" href="https://github.com/HiEq" target="_blank" rel="noopener">Github主页</a>
           <a class="glass-btn" href="https://space.bilibili.com/571650607" target="_blank" rel="noopener">Bilibili主页</a>
@@ -1319,7 +1319,7 @@ footer .fstats b{color:var(--fg)}
   <!-- ================= Layout 版块 ================= -->
   <section class="view" id="view-layout">
     <div class="wrap section-head">
-      <h2>Layout</h2>
+      <h2>图库</h2>
       <div class="sub" id="layoutSub">{tags} 家厂商 · {items} 张 Dieshot · 支持搜索与标签筛选</div>
     </div>
     <div class="tb-sentinel" aria-hidden="true"></div>
@@ -1511,7 +1511,7 @@ footer .fstats b{color:var(--fg)}
                 <div class="pm-card-top">
                   <div class="pm-name">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><rect x="5" y="5" width="14" height="14" rx="3"/><rect x="9" y="9" width="6" height="6" rx="1.2"/><path d="M9 2v3M15 2v3M9 19v3M15 19v3M2 9h3M2 15h3M19 9h3M19 15h3"/></svg>
-                    NPU · GEMM 阵列
+                    NPU · 矩阵计算阵列
                     <span class="pm-pill" id="pmNpuState">空闲</span>
                   </div>
                   <div class="pm-freq"><b id="pmNpuFreq">-- MHz</b>FCLK0 实测</div>
@@ -1527,7 +1527,7 @@ footer .fstats b{color:var(--fg)}
                   <div><span>累计 MAC 周期</span><b id="pmNpuMac">--</b></div>
                   <div><span>累计周期</span><b id="pmNpuCyc">--</b></div>
                   <div><span>上次运行</span><b id="pmNpuRun">--</b></div>
-                  <div><span>KSTEP / STALL</span><b id="pmNpuKst">--</b></div>
+                  <div><span>步进 / 停顿</span><b id="pmNpuKst">--</b></div>
                   <div><span>权重缓存</span><b id="pmNpuWc">--</b></div>
                   <div><span>累计 MAC 操作</span><b id="pmNpuOp">--</b></div>
                 </div>
@@ -1553,8 +1553,8 @@ footer .fstats b{color:var(--fg)}
                   <div><span>完成作业</span><b id="pmMbJobs">--</b></div>
                   <div><span>累计忙周期</span><b id="pmMbBusy">--</b></div>
                   <div><span>累计总周期</span><b id="pmMbTotal">--</b></div>
-                  <div><span>ACK</span><b id="pmMbAck">--</b></div>
-                  <div><span>Mailbox 状态字</span><b id="pmMbMst">--</b></div>
+                  <div><span>应答</span><b id="pmMbAck">--</b></div>
+                  <div><span>邮箱状态字</span><b id="pmMbMst">--</b></div>
                 </div>
               </div>
               <div class="pm-card sys" id="pmSysCard">
@@ -1915,7 +1915,8 @@ var EN = {
   '首页':'Home', 'Layout 版块':'Layout section', '搜索图片':'Search images', '管理模式':'Admin',
   '打开管理面板':'Open admin panel', '夜间 / 日间模式':'Toggle dark / light', 'HiEq 的 GitHub 主页':'HiEq on GitHub',
   /* 首页标题与跳转按钮 */
-  'HIEQ的小站':"HIEQ's Site", 'Github主页':'GitHub', 'Bilibili主页':'Bilibili',
+  'HIEQ的小站':"HIEQ's Site", 'HiEQ 在这里~':'HiEQ is here~', '图库':'Gallery', '图库版块':'Gallery section',
+  'Github主页':'GitHub', 'Bilibili主页':'Bilibili',
   '{tags} 家厂商 · {items} 张 Dieshot · 支持搜索与标签筛选':'{tags} Manufactures · {items} Dieshot · search and filter by tags',
   /* Layout 版块 */
   '搜索标题、描述或标签':'Search title, description or tags', '最新在前':'Newest first', '最早在前':'Oldest first',
@@ -2083,7 +2084,11 @@ var DYN = [
   [/^已按板子 (\d+) 列适配。$/, 'Matched the board width ($1 columns).'],
   [/^打开串口失败：(.+)$/, 'Cannot open the port: $1'],
   [/^读取中断：(.+)$/, 'Read interrupted: $1'],
-  [/^发送失败：(.+)$/, 'Send failed: $1']
+  [/^发送失败：(.+)$/, 'Send failed: $1'],
+  [/^串口写入失败：(.+)$/, 'Serial write failed: $1'],
+  [/^启动监测失败：(.+)$/, 'Failed to start monitor: $1'],
+  [/^打开串口失败：(.+)$/, 'Cannot open port: $1'],
+  [/^已收 (.+) · (.+)\/s$/, 'RX $1 · $2/s']
 ];
 Object.assign(EN, {
   'PerfMon': 'PerfMon',
@@ -2096,12 +2101,36 @@ Object.assign(EN, {
   '此页面仅在本机可用': 'Local only',
   '请用 Chrome / Edge 打开，并通过 USB 串口连接开发板。': 'Open with Chrome / Edge and connect the board over USB serial.',
   '清空历史': 'Clear History',
-  'NPU · GEMM 阵列': 'NPU · GEMM Array',
+  'NPU · 矩阵计算阵列': 'NPU · Matrix Array',
   '空闲': 'Idle',
   '运行中': 'Running',
   '离线': 'Offline',
   '就绪': 'Ready',
   '错误': 'Error',
+  '步进 / 停顿': 'KSTEP / STALL',
+  '应答': 'ACK',
+  '旧位流 · 运行': 'Legacy · running',
+  '旧位流': 'Legacy bitstream',
+  '无数据': 'No data',
+  'V4.2 旧位流：单次矩阵乘的瞬时 MAC 周期占比（非连续占用率）':
+    'Legacy V4.2: instantaneous MAC-cycle ratio of one GEMM (not continuous)',
+  '忙周期计数不可用（V4.2 无 0x140 计数器）':
+    'Busy-cycle counter unavailable (no 0x140 counter on V4.2)',
+  'MicroBlaze 固件未加载（邮箱标识不匹配）':
+    'MicroBlaze firmware not loaded (mailbox magic mismatch)',
+  '周期': 'cycles', '步': 'steps', '次/秒': '/s',
+  '已连接 · 等待终端提示符': 'Connected · waiting for shell prompt',
+  '已连接 · 上传中': 'Connected · uploading',
+  '已连接 · 实时': 'Connected · live',
+  '已连接 · 等待数据': 'Connected · waiting for data',
+  '已连接 · 等待 shell': 'Connected · waiting for shell',
+  '历史已清空。': 'History cleared.',
+  '下次连接时生效。': 'Takes effect on the next connection.',
+  '已取消选择串口。': 'Port selection cancelled.',
+  '无法打开串口：可能被 FPGA 终端 / PuTTY 占用，请先断开。':
+    'Cannot open the port: it may be busy in the FPGA terminal / PuTTY — disconnect it first.',
+  'USB 串口已断开。': 'USB serial disconnected.',
+  '已断开串口。': 'Serial disconnected.',
   '无效 MAC 占用率（MAC 活跃周期 / 总周期）': 'Effective MAC occupancy (active MAC cycles / total cycles)',
   '有效 MAC 占用率（MAC 活跃周期 / 总周期）': 'Effective MAC occupancy (active MAC cycles / total cycles)',
   '任务占用率（忙周期 / 总周期）': 'Task occupancy (busy cycles / total cycles)',
@@ -2119,9 +2148,11 @@ Object.assign(EN, {
   '完成作业': 'Jobs done',
   '累计忙周期': 'Busy cycles',
   '累计总周期': 'Total cycles',
-  'Mailbox 状态字': 'Mailbox status',
+  '邮箱状态字': 'Mailbox status',
   '利用率历史 · 最近 60 秒': 'Utilization · last 60 s',
-  '等待实时样本…': 'Waiting for live samples…'
+  '等待实时样本…': 'Waiting for live samples…',
+  '0.5 秒 · ': '0.5 s · ',
+  ' · V4.2 旧位流': ' · V4.2 legacy bitstream'
 });
 Object.assign(EN, {
   'NPU · 硬件监测': 'NPU · Hardware Monitor',
@@ -2631,10 +2662,10 @@ async function saveManifest(message, coll){
 /* ---------- 顶栏与路由 ---------- */
 var NAV = [
   {id:'home',   label:'首页',  href:'#/',      menu:false},
-  {id:'layout', label:'Layout', href:'#/layout', menu:{
-      title:'Layout 版块',
+  {id:'layout', label:'图库', href:'#/layout', menu:{
+      title:'图库版块',
       lead:'陈列、浏览与下载全部图片',
-      links:[{id:'layout', name:'Layout', desc:'{tags} 家厂商 · {items} 张 Dieshot · 支持搜索与标签筛选'}]
+      links:[{id:'layout', name:'图库', desc:'{tags} 家厂商 · {items} 张 Dieshot · 支持搜索与标签筛选'}]
   }},
   {id:'misc',   label:'杂图',  href:'#/misc',  menu:false},
   {id:'serial', label:'FPGA终端', href:'#/serial', menu:false},
@@ -6238,7 +6269,7 @@ function pmHint(msg, warn){
   PM.hint = msg || ''; PM.warn = !!warn;
   var el = $('pmHint');
   if(!el) return;
-  el.textContent = PM.hint;
+  el.textContent = tr(PM.hint);
   el.classList.toggle('is-warn', PM.warn);
 }
 function pmSupported(){ return serSupported(); }
@@ -6275,7 +6306,7 @@ function pmUpdateUI(on){
   if(!on) pmCloseDD();
   pmSyncBaud();
   if(!on){
-    pmSet('pmStat', '未连接');
+    pmSet('pmStat', tr('未连接'));
     serText($('pmDevice'), '选择设备');
     pmSet('pmRate', '');
   }
@@ -6422,7 +6453,7 @@ async function pmConnect(forcePick){
   try{ port.addEventListener('disconnect', pmOnDisconnect); }catch(e){}
   try{ PM.writer = port.writable.getWriter(); }catch(e){ PM.writer = null; }
   serText($('pmDevice'), serDevLabel(port));
-  pmSet('pmStat', '已连接 · 等待 shell');
+  pmSet('pmStat', tr('已连接 · 等待终端提示符'));
   pmUpdateUI(true);
   pmReadLoop(port);
   if(PM.tick) clearInterval(PM.tick);
@@ -6537,18 +6568,18 @@ function pmApply(d){
   pmSet('pmNpuFreq', (leg || pl <= 0) ? '-- MHz' : pl.toFixed(2) + ' MHz');
   var on = (d.st & 1) || nu > 0.05;
   var stEl = $('pmNpuState');
-  stEl.textContent = leg ? (on ? '旧位流 · 运行' : '旧位流') :
-                    (pl > 0 ? (on ? '运行中' : '空闲') : '无数据');
+  stEl.textContent = tr(leg ? (on ? '旧位流 · 运行' : '旧位流') :
+                        (pl > 0 ? (on ? '运行中' : '空闲') : '无数据'));
   stEl.classList.toggle('is-on', !!on && (leg || pl > 0));
-  pmSet('pmNpuDesc', leg ? 'V4.2 旧位流：单次 GEMM 瞬时 MAC/run 周期比（非连续占用率）'
-                         : '有效 MAC 占用率（MAC 活跃周期 / 总周期）');
+  pmSet('pmNpuDesc', tr(leg ? 'V4.2 旧位流：单次矩阵乘的瞬时 MAC 周期占比（非连续占用率）'
+                             : '有效 MAC 占用率（MAC 活跃周期 / 总周期）'));
   pmSet('pmNpuTops', leg ? '-- TOPS' : (Number(d.to) || 0).toFixed(3) + ' TOPS');
   pmSet('pmNpuStatus', pmHex(d.st));
   pmSet('pmNpuMac', pmFmt(d.mac));
   pmSet('pmNpuCyc', pmFmt(d.cyc));
-  pmSet('pmNpuRun', pmFmt(d.run) + ' cyc');
+  pmSet('pmNpuRun', pmFmt(d.run) + ' ' + tr('周期'));
   pmSet('pmNpuKst', pmFmt(d.kst) + ' / ' + pmFmt(d.stall));
-  pmSet('pmNpuWc', pmFmt(d.wc) + ' step');
+  pmSet('pmNpuWc', pmFmt(d.wc) + ' ' + tr('步'));
   pmSet('pmNpuOp', pmFmt(d.op));
 
   var mo = !!d.mo;
@@ -6556,16 +6587,16 @@ function pmApply(d){
   var mbOn = mo && (d.mst & 1);
   var mbBad = mo && (d.mst & 2);
   var msEl = $('pmMbState');
-  msEl.textContent = !mo ? '离线' : (mbBad ? '错误' : (mbOn ? '运行中' : '就绪'));
+  msEl.textContent = tr(!mo ? '离线' : (mbBad ? '错误' : (mbOn ? '运行中' : '就绪')));
   msEl.classList.toggle('is-on', mo && !mbBad);
   msEl.classList.toggle('is-bad', !!mbBad);
   pmSet('pmMbFreq', (leg || (Number(d.mf) || 0) <= 0) ? '-- MHz' : (Number(d.mf) || 0).toFixed(2) + ' MHz');
   var mbHasUtil = mo && mu >= 0 && isFinite(mu);
   pmSet('pmMbUtil', mbHasUtil ? mu.toFixed(1) : '--');
   $('pmMbFill').style.width = mbHasUtil ? pmClamp(mu, 0, 100).toFixed(1) + '%' : '0%';
-  pmSet('pmMbDesc', !mo ? 'MicroBlaze 固件未加载（mailbox magic 不匹配）' :
-        (mbHasUtil ? '任务占用率（忙周期 / 总周期）' : '忙周期计数不可用（V4.2 无 0x140 计数器）'));
-  pmSet('pmMbHb', mo ? (Number(d.mh) || 0).toFixed(0) + ' /s' : '--');
+  pmSet('pmMbDesc', tr(!mo ? 'MicroBlaze 固件未加载（邮箱标识不匹配）' :
+        (mbHasUtil ? '任务占用率（忙周期 / 总周期）' : '忙周期计数不可用（V4.2 无 0x140 计数器）')));
+  pmSet('pmMbHb', mo ? (Number(d.mh) || 0).toFixed(0) + ' ' + tr('次/秒') : '--');
   pmSet('pmMbProg', mo ? pmFmt(d.mprog) + ' / ' + pmFmt(d.mtail) : '--');
   pmSet('pmMbQueue', mo ? pmFmt(d.mhead) + ' / ' + pmFmt(d.mtail) : '--');
   pmSet('pmMbJobs', mo ? pmFmt(d.mjobs) : '--');
@@ -6590,19 +6621,18 @@ function pmApply(d){
   pmSet('pmSysVint', (d.vint != null && isFinite(Number(d.vint))) ? Number(d.vint).toFixed(3) + ' V' : '-- V');
   pmSet('pmSysVaux', (d.vaux != null && isFinite(Number(d.vaux))) ? Number(d.vaux).toFixed(3) + ' V' : '-- V');
   pmSet('pmSysVbram', (d.vbram != null && isFinite(Number(d.vbram))) ? Number(d.vbram).toFixed(3) + ' V' : '-- V');
-  pmSet('pmSysPll', ((Number(d.pll) >> 2) & 1) ? '已锁定' : '未锁定');
+  pmSet('pmSysPll', tr(((Number(d.pll) >> 2) & 1) ? '已锁定' : '未锁定'));
   pmSet('pmSysF1', pmHex(d.f1));
   var sEl = $('pmSysState');
-  if(!tValid){ sEl.textContent = '等待数据'; sEl.className = 'pm-pill'; }
-  else if(temp >= 95){ sEl.textContent = '过热'; sEl.className = 'pm-pill is-bad'; }
-  else if(temp >= 80){ sEl.textContent = '偏热'; sEl.className = 'pm-pill is-on'; }
-  else { sEl.textContent = '正常'; sEl.className = 'pm-pill is-on'; }
+  var sysSt = !tValid ? '等待数据' : (temp >= 95 ? '过热' : (temp >= 80 ? '偏热' : '正常'));
+  sEl.textContent = tr(sysSt);
+  sEl.className = 'pm-pill' + (!tValid ? '' : (temp >= 95 ? ' is-bad' : ' is-on'));
 
   PM.hist.push({nu:nu, mu:(mbHasUtil ? pmClamp(mu, 0, 100) : null), cpu:cpu});
   while(PM.hist.length > 120) PM.hist.shift();
   pmDrawChart();
   var now = new Date(), p = function(n){ return (n < 10 ? '0' : '') + n; };
-  pmSet('pmSub', '0.5 s · ' + p(now.getHours()) + ':' + p(now.getMinutes()) + ':' + p(now.getSeconds()) + (leg ? ' · V4.2 旧位流' : ''));
+  pmSet('pmSub', tr('0.5 秒 · ') + p(now.getHours()) + ':' + p(now.getMinutes()) + ':' + p(now.getSeconds()) + tr(leg ? ' · V4.2 旧位流' : ''));
   if(PM.hint) pmHint('');
 }
 
@@ -6612,12 +6642,12 @@ function pmTick(){
   var dt = Math.max(0.25, (now - PM.lastRateAt) / 1000);
   var rate = (PM.rx - PM.lastRateRx) / dt;
   PM.lastRateRx = PM.rx; PM.lastRateAt = now;
-  pmSet('pmRate', '已收 ' + pmBytes(PM.rx) + ' · ' + pmBytes(rate) + '/s');
+  pmSet('pmRate', tr('已收 ' + pmBytes(PM.rx) + ' · ' + pmBytes(rate) + '/s'));
   if(PM.started && !PM.starting){
-    if(PM.lastRecv && now - PM.lastRecv > 2500) pmSet('pmStat', '已连接 · 等待数据');
-    else if(PM.lastRecv) pmSet('pmStat', '已连接 · 实时');
+    if(PM.lastRecv && now - PM.lastRecv > 2500) pmSet('pmStat', tr('已连接 · 等待数据'));
+    else if(PM.lastRecv) pmSet('pmStat', tr('已连接 · 实时'));
   }else{
-    pmSet('pmStat', PM.starting ? '已连接 · 上传中' : '已连接 · 等待 shell');
+    pmSet('pmStat', tr(PM.starting ? '已连接 · 上传中' : '已连接 · 等待终端提示符'));
   }
 }
 
