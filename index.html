@@ -4240,6 +4240,7 @@ var SER_EOLS = [
 ];
 var SER_STORE = 'layout.serial';
 var SER_CHUNK_CAP = 24 * 1024 * 1024;
+var SER_HIDDEN_TAIL_CAP = 256 * 1024;   /* 后台不喂 xterm，只留最近一段，回来一次补写 */
 var SER_REPLY_RE = /(?:\x1b\[8;[0-9]+;[0-9]+t|\x1b\[[0-9]+;[0-9]+R|\^\[\[8;[0-9]+;[0-9]+t|\^\[\[[0-9]+;[0-9]+R)/g;
 var SER_ANSI_RE = /(?:\x1b\[[0-9;<=>?]*[ -/]*[@-~]|\x1b\][^\x07\x1b]*(?:\x07|\x1b\\)|\x1b[\x30-\x7e])/g;
 
@@ -4249,6 +4250,7 @@ var SER = {
   rx:0, tx:0, t0:0, lastRx:0, lastKey:0, lastSizeAt:0, lastSize:'', alt:false, qcarry:'', webgl:false,
   lastTickRx:0, lastTickAt:0, tick:null,
   carry:'', dec:null, chunks:[], chunkBytes:0, tail:'',
+  hidTail:'', hidCut:false,
   keysOn:false, promptOk:false, clockArmed:false, clockDone:false,
   lastHint:'', lastWarn:false,
   ro:null, fitRq:0, fitTimer:0, lastW:0, lastH:0
@@ -4633,6 +4635,7 @@ function serToggleFocus(on){
   if(SER.term) SER.term.focus();
 }
 function serLeave(){
+  SER.hidTail = ''; SER.hidCut = false;
   if(SER.connected || SER.port) serDisconnect(true);
   var p = document.querySelector('.serial-panel');
   if(p && p.classList.contains('is-focus')){
@@ -4711,6 +4714,7 @@ async function serConnect(forcePick){
   SER.rx = 0; SER.tx = 0; SER.t0 = Date.now();
   SER.lastRx = Date.now(); SER.lastKey = 0;
   SER.carry = ''; SER.dec = new TextDecoder('utf-8'); SER.tail = '';
+  SER.hidTail = ''; SER.hidCut = false;
   SER.keysOn = !cfg.bootLock; SER.promptOk = false;
   SER.clockArmed = !!cfg.clock; SER.clockDone = false;
   SER.alt = false;
@@ -4742,6 +4746,7 @@ async function serDisconnect(quiet){
   SER.reader = null; SER.writer = null;
   try{ if(port){ port.removeEventListener('disconnect', serOnDisconnect); await port.close(); } }catch(e){}
   SER.port = null; SER.connected = false;
+  SER.hidTail = ''; SER.hidCut = false;
   serTick(false);
   serUI(false);
   if(!quiet) serHint('已断开串口。');
@@ -4787,9 +4792,35 @@ function serOnBytes(u8){
   SER.qcarry = q.slice(-3);
   s = serFilterIn(s, serCfg().filter);
   if(!s) return;
-  if(SER.term) SER.term.write(s);
   serTrack(s);
+  /* 标签页在后台时浏览器会节流 setTimeout/rAF，xterm 写队列消化不掉；
+     继续往里灌会在切回前台时一次性解析重绘几十 MB，导致整页卡死。
+     后台只保留最近一段输出，切回前台再补写（完整字节仍进 chunks 供下载）。 */
+  if(document.hidden){
+    var ht = SER.hidTail + s;
+    if(ht.length > SER_HIDDEN_TAIL_CAP){
+      ht = ht.slice(-SER_HIDDEN_TAIL_CAP);
+      var nl = ht.indexOf('\n');
+      if(nl >= 0 && nl < 1024) ht = ht.slice(nl + 1);
+      SER.hidCut = true;
+    }
+    SER.hidTail = ht;
+    return;
+  }
+  if(SER.term) SER.term.write(s);
 }
+function serResumeHidden(){
+  var s = SER.hidTail, cut = SER.hidCut;
+  SER.hidTail = ''; SER.hidCut = false;
+  if(!s || !SER.term || !serVisible()) return;
+  if(cut) s = '\x1b[38;5;244m── 后台期间输出较多，仅恢复最近 ' + serBytes(SER_HIDDEN_TAIL_CAP) + ' ──\x1b[0m\r\n' + s;
+  SER.term.write(s);
+}
+document.addEventListener('visibilitychange', function(){
+  if(document.hidden) return;
+  SER.lastTickRx = SER.rx; SER.lastTickAt = Date.now();
+  serResumeHidden();
+});
 /* 收方向过滤：丢掉终端应答，并扣住可能被截断的转义序列尾巴（下一批再拼起来判断） */
 function serFilterIn(s, dropReplies){
   var buf = SER.carry + s;
@@ -4917,6 +4948,7 @@ function serTick(on){
     var dt = Math.max(0.25, (now - SER.lastTickAt) / 1000);
     var rate = (SER.rx - SER.lastTickRx) / dt;
     SER.lastTickRx = SER.rx; SER.lastTickAt = now;
+    if(document.hidden) return;   /* 后台不刷 DOM / 不解析配置 */
     var st = $('serStat');
     if(st) serText(st, '已收 ' + serBytes(SER.rx) + ' · ' + serBytes(rate) + '/s · 发 ' + serBytes(SER.tx));
 
@@ -4939,6 +4971,7 @@ function serTick(on){
 function serClear(){
   if(SER.term){ try{ SER.term.reset(); }catch(e){} }
   SER.chunks = []; SER.chunkBytes = 0; SER.tail = ''; SER.carry = '';
+  SER.hidTail = ''; SER.hidCut = false;
   serHint('已清空。');
 }
 function serSaveLog(){
