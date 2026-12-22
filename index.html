@@ -832,7 +832,9 @@ footer .foot-links a:hover{color:var(--blue);text-decoration:none}
   box-shadow:inset 0 1px 0 rgba(255,255,255,.3), inset 0 0 0 1px var(--hairline), -2px 2px 12px rgba(0,0,0,.12);
   opacity:0;transition:opacity .2s,color .2s;
 }
-.l2d:hover .l2d-tab{opacity:1;pointer-events:auto}        /* 桌面：悬停桌宠才显示按钮 */
+@media (hover:hover){
+  .l2d:hover .l2d-tab{opacity:1;pointer-events:auto}        /* 桌面：悬停桌宠才显示按钮 */
+}
 .l2d.is-hidden .l2d-tab{opacity:1;pointer-events:auto}    /* 折叠后常显，否则找不回来 */
 .l2d.show-tab .l2d-tab{opacity:1;pointer-events:auto}     /* 触屏：点按桌宠时临时显示 */
 .l2d-tab:hover{color:var(--blue)}
@@ -848,7 +850,9 @@ footer .foot-links a:hover{color:var(--blue);text-decoration:none}
   box-shadow:inset 0 1px 0 rgba(255,255,255,.3), inset 0 0 0 1px var(--hairline), -2px 2px 12px rgba(0,0,0,.12);
   opacity:0;transition:opacity .2s,color .2s;
 }
-.l2d:hover .l2d-gear,
+@media (hover:hover){
+  .l2d:hover .l2d-gear{opacity:1;pointer-events:auto}
+}
 .l2d.show-tab .l2d-gear{opacity:1;pointer-events:auto}
 .l2d.is-hidden .l2d-gear{display:none}          /* 折叠后只留一个展开箭头 */
 .l2d-gear:hover{color:var(--blue)}
@@ -858,6 +862,8 @@ footer .foot-links a:hover{color:var(--blue);text-decoration:none}
 .l2d.is-editing.is-dragging{transition:none}
 .l2d.is-editing canvas{cursor:grab;touch-action:none}
 .l2d.is-editing.is-dragging canvas{cursor:grabbing}
+.l2d.is-editing .l2d-tab,
+.l2d.is-editing .l2d-gear{display:none}          /* 编辑中不折叠 / 不重复显示入口，避免藏起来还留着编辑条 */
 .l2d.is-editing::after{
   content:"";position:absolute;inset:8px;border-radius:20px;pointer-events:none;
   border:1.5px dashed var(--blue);opacity:.8;
@@ -1976,6 +1982,7 @@ var EN = {
   '恢复默认位置':'Reset position',
   '进入编辑模式后，直接用鼠标拖拽桌宠即可调整它在首页的位置，工具条里还能切换表情、拖滑块改大小、开关表情随机展示（开启后和移动端一样自动随机切换）。电脑端与移动端各存一份、互不影响（想调手机上的效果请用手机打开本页）；设置只存本机浏览器，不写入仓库、无需重新部署。':'In edit mode, drag the pet with your mouse to place it on the homepage; the toolbar also lets you switch its expression, resize it with the slider, and toggle random expression (auto-switches like on mobile). Desktop and mobile keep separate settings and never affect each other (open this page on your phone to tune the mobile view). Settings stay in this browser only — nothing is written to the repo, no redeploy needed.',
   'Live2D 设置已保存到本机':'Live2D settings saved on this device',
+  '切换模型失败，已保留当前模型':'Failed to switch model — kept the current one',
   '电脑端':'Desktop', '移动端':'Mobile',
   '位置（{d}）{p} · 表情：{e} · 大小 {s} · 随机 {r} · 模型 {m}':'Position ({d}) {p} · Expression: {e} · Size {s} · Random {r} · Model {m}',
   '大小':'Size', '桌宠大小':'Pet size', '表情随机展示':'Random expression', '开':'On', '关':'Off', '模型':'Model',
@@ -3708,19 +3715,21 @@ async function downloadItem(it){
    - 折叠：点侧边箭头滑出屏幕边缘，再点滑回（并记忆状态）
    - 非首页 / 折叠 / 页面隐藏时暂停渲染；首次进首页才加载库与模型
    ============================================================ */
-var L2D = {app:null, model:null, modelId:'', size:null, state:'', timer:0, expr:-1, exprDev:'', blinkMgr:null, exprTimer:0};
+var L2D = {app:null, model:null, modelId:'', size:null, state:'', timer:0, expr:-1, exprDev:'',
+  blinkMgr:null, exprTimer:0, modelSeq:0, retryTimer:0, retryCount:0, ctxTimer:0, ctxLost:false,
+  recovering:false, bound:false};
 var L2D_ZOOM = 1.30;   /* 放大倍率：调大 = 模型更大（四周透明边距被裁掉更多） */
 var L2D_DROP  = 0.12;  /* 向下偏移（按模型高度比例）：吃掉底部透明边距、贴近屏幕底边 */
 var L2D_SHIFT = 0.05;  /* 向右偏移（按模型宽度比例）：贴近屏幕右边距 */
 /* 可选桌宠模型：id 写进配置，url 是各自的 model3.json。
    expr = 该模型的表情数量（与 model3.json 里的 Expressions 一一对应）；
-   各模型数量不同（HEiQ 6 / NULL 7 / Ysh 6），表情按钮与序号一律按这里 +
+   各模型数量不同（HiEQ 6 / NULL 7 / Ysh 6），表情按钮与序号一律按这里 +
    模型实际定义自动适配，换模型不会串号。
    三个都是「手柄模式」的模型（爪子收在身前、没有鼠标垫）：
-   HEiQ = HEiQController.moc3、NULL = null0.moc3、Ysh = 3bontroller.moc3，
+   HiEQ（模型文件 HEiQController.moc3）、NULL = null0.moc3、Ysh = 3bontroller.moc3，
    所以姿势天然一致，不需要再隐藏任何图层。 */
 var L2D_MODELS = [
-  {id:'heiq', name:'HEiQ', url:'live2d/model/cat.model3.json', expr:6},
+  {id:'heiq', name:'HiEQ', url:'live2d/model/cat.model3.json', expr:6},
   {id:'null', name:'NULL', url:'live2d/model/null/cat.model3.json', expr:7},
   {id:'ysh', name:'Ysh', url:'live2d/model/ysh/cat.model3.json', expr:6}
 ];
@@ -3751,84 +3760,223 @@ function l2dLoad(src, ready){
 function l2dFit(){
   var host = $('l2d'), model = L2D.model;
   if(!host || !model || !L2D.size) return;
-  var fit = Math.min(host.clientWidth / L2D.size.w, host.clientHeight / L2D.size.h) * L2D_ZOOM;
+  var w = host.clientWidth, h = host.clientHeight;
+  if(w < 1 || h < 1) return;                  /* 隐藏 / 尚未布局：别把模型缩成 0 倍 */
+  var fit = Math.min(w / L2D.size.w, h / L2D.size.h) * L2D_ZOOM;
   model.scale.set(fit);
   model.anchor.set(0.5, 1);
-  model.position.set(host.clientWidth / 2 + model.width * fit * L2D_SHIFT, host.clientHeight + model.height * fit * L2D_DROP);
+  model.position.set(w / 2 + model.width * fit * L2D_SHIFT, h + model.height * fit * L2D_DROP);
 }
-/* 盒子大小变了：先把画布按新尺寸重画，再重新适配模型 */
+/* 盒子大小变了：先把画布按新尺寸重画，再重新适配模型。
+   盒子是 display:none（非首页）时 clientWidth=0，Pixi 会把画布缩成 0×0；
+   回到首页必须主动 resize 一次，否则模型会停在 0×0 画布上“消失”。 */
 function l2dResize(){
   var host = $('l2d');
-  if(host && L2D.app){
+  if(!host) return;
+  var w = host.clientWidth, h = host.clientHeight;
+  if(w < 1 || h < 1) return;
+  if(L2D.app){
     if(typeof L2D.app.resize === 'function') L2D.app.resize();
-    else if(L2D.app.renderer) L2D.app.renderer.resize(host.clientWidth, host.clientHeight);
+    else if(L2D.app.renderer) L2D.app.renderer.resize(w, h);
   }
   l2dFit();
 }
-/* 载入 / 切换模型：位置、大小等设置原样保留（表情数量随模型不同，按钮与序号自动适配） */
+/* 画布自己的点击 / 拖拽监听。换 canvas 后必须重绑，否则拖拽与点按表情会失效 */
+function l2dCanvasDown(e){
+  try{ if(window.__l2dTabPing) window.__l2dTabPing(); }catch(err){}
+  if(typeof l2dDragStart === 'function') l2dDragStart(e);
+}
+function l2dBindCanvas(cv){
+  if(!cv || cv.__l2dBound) return;
+  cv.__l2dBound = true;
+  cv.addEventListener('click', l2dCycleExpression);
+  cv.addEventListener('pointerdown', l2dCanvasDown);
+}
+/* 换一块全新 canvas：WebGL 上下文丢失后旧画布的上下文可能永远回不来，
+   直接重建上下文比复用旧画布可靠 */
+function l2dResetCanvas(){
+  var oldCv = $('l2dCanvas');
+  if(!oldCv || !oldCv.parentNode) return null;
+  var cv = document.createElement('canvas');
+  cv.id = 'l2dCanvas';
+  oldCv.parentNode.replaceChild(cv, oldCv);
+  l2dBindCanvas(cv);
+  return cv;
+}
+/* 销毁当前 Pixi 实例并回收（出错重试 / 上下文彻底丢失时用） */
+function l2dTeardown(){
+  clearTimeout(L2D.ctxTimer); L2D.ctxTimer = 0;
+  var app = L2D.app, model = L2D.model;
+  L2D.app = null; L2D.model = null; L2D.modelId = ''; L2D.size = null; L2D.blinkMgr = null;
+  L2D.modelSeq++;
+  L2D.ctxLost = false;
+  l2dResetCanvas();
+  if(app){
+    try{ app.destroy(false, {children:true, texture:true, baseTexture:true}); }
+    catch(e){ try{ app.destroy(false); }catch(e2){} }
+  }else if(model){
+    try{ model.destroy({children:true, texture:true, baseTexture:true}); }
+    catch(e){ try{ model.destroy(); }catch(e2){} }
+  }
+}
+function l2dCtxDead(){
+  if(L2D.ctxLost) return true;
+  var gl = L2D.app && L2D.app.renderer && L2D.app.renderer.gl;
+  return !!(gl && typeof gl.isContextLost === 'function' && gl.isContextLost());
+}
+/* 上下文丢失：Pixi 自己会尝试恢复；2.5 秒还没回来就整只重建，
+   避免 iPad/Safari 上桌宠停在一块透明画布上再也不动。 */
+function l2dWatchContext(app){
+  var cv = app.view || $('l2dCanvas');
+  if(!cv) return;
+  cv.addEventListener('webglcontextlost', function(e){
+    if(L2D.app !== app) return;
+    try{ if(e && e.preventDefault) e.preventDefault(); }catch(err){}
+    L2D.ctxLost = true;
+    clearTimeout(L2D.ctxTimer);
+    L2D.ctxTimer = setTimeout(function(){
+      L2D.ctxTimer = 0;
+      if(L2D.app !== app) return;
+      if(l2dCtxDead()) l2dRebuild();
+    }, 2500);
+  });
+  cv.addEventListener('webglcontextrestored', function(){
+    if(L2D.app !== app) return;
+    L2D.ctxLost = false;
+    clearTimeout(L2D.ctxTimer); L2D.ctxTimer = 0;
+    var box = $('l2d');
+    if(!box || box.hidden) return;
+    l2dResize();
+    if(!box.classList.contains('is-hidden')) app.start();
+  });
+}
+function l2dRebuild(){
+  if(L2D.recovering) return;
+  var host = $('l2d');
+  if(!host || host.hidden) return;
+  L2D.recovering = true;
+  try{
+    clearTimeout(L2D.retryTimer); L2D.retryTimer = 0;
+    L2D.state = '';
+    l2dTeardown();
+  }catch(e){}
+  L2D.recovering = false;
+  initLive2D(true);
+}
+function l2dFail(err){
+  L2D.state = 'error';
+  try{ console.warn('[Live2D] 桌宠加载失败：', err); }catch(e){}
+  l2dTeardown();
+  var host = $('l2d');
+  if(host && !L2D_EDIT.editing) host.hidden = true;
+  try{ window.__syncL2dGlass && window.__syncL2dGlass(); }catch(e){}
+  /* 临时网络抖动 / WebGL 上下文抢占：自动重试两次，之后等下次回到首页再试 */
+  if(L2D.retryCount < 2){
+    L2D.retryCount++;
+    clearTimeout(L2D.retryTimer);
+    L2D.retryTimer = setTimeout(function(){
+      L2D.retryTimer = 0;
+      if(document.hidden) return;
+      var home = $('view-home');
+      if(!home || !home.classList.contains('is-active')) return;
+      var box = $('l2d');
+      if(box && !L2D_EDIT.editing) box.hidden = false;
+      initLive2D(true);
+    }, 2000);
+  }
+}
+/* 载入 / 切换模型：位置、大小等设置原样保留（表情数量随模型不同，按钮与序号自动适配）。
+   先等新模型真正加载成功再替换旧模型；加载失败时旧模型原样保留，
+   避免「切换模型失败 → 先删了旧的 → 桌宠直接不见」 */
 async function l2dLoadModel(id){
   var def = l2dModelDef(id), app = L2D.app, host = $('l2d');
   if(!app) return null;
-  if(L2D.model){
-    try{ app.stage.removeChild(L2D.model); }catch(e){}
-    try{ L2D.model.destroy({children:true, texture:true, baseTexture:true}); }
-    catch(e){ try{ L2D.model.destroy(); }catch(e2){} }
-    L2D.model = null;
+  var seq = ++L2D.modelSeq;
+  var model = await window.PIXI.live2d.Live2DModel.from(def.url, {autoInteract: false});
+  if(seq !== L2D.modelSeq || L2D.app !== app){
+    try{ model.destroy({children:true, texture:true, baseTexture:true}); }
+    catch(e){ try{ model.destroy(); }catch(e2){} }
+    return null;
+  }
+  var old = L2D.model;
+  if(old){
+    try{ app.stage.removeChild(old); }catch(e){}
+    try{ old.destroy({children:true, texture:true, baseTexture:true}); }
+    catch(e){ try{ old.destroy(); }catch(e2){} }
     L2D.blinkMgr = null;      /* 眨眼管理器属于上一个模型，换模型必须重找 */
     L2D.expr = -1;
   }
-  var model = await window.PIXI.live2d.Live2DModel.from(def.url, {autoInteract: false});
   L2D.size = {w: model.width, h: model.height};   /* 原始尺寸先记下（缩放后 model.width 会跟着变） */
   app.stage.addChild(model);
   L2D.model = model; L2D.modelId = def.id; L2D.state = 'ready';
   l2dFit();                                /* 透明边距裁切 + 定位（按当前盒子适配） */
   applyL2dLayout();                        /* 套用已保存的位置 / 大小（换模型不重置） */
+  l2dResize();
   buildL2dExprChips();                     /* 表情数量随模型变：按钮重建 */
   l2dSetExpression(l2dActiveCfg().expr);   /* 表情序号越界会自动回默认表情 */
   return model;
 }
-async function initLive2D(){
-  if(L2D.state) return;
+function l2dBindInteractions(){
+  if(L2D.bound) return;
+  L2D.bound = true;
+  /* —— 互动只绑定一次，永远跟着「当前模型」走（换模型不用重绑）：
+     鼠标视线跟踪 + 表情随机展示（开关控制），眨眼由表情联动自动开关 */
+  try{
+    window.addEventListener('mousemove', function(e){
+      var box = $('l2d');
+      if(box && !box.hidden && L2D.model) L2D.model.focus(e.clientX, e.clientY);
+    });
+  }catch(err){
+    try{ console.warn('[Live2D] 互动绑定失败（模型仍正常显示）：', err); }catch(e){}
+  }
+  /* 表情随机展示（「表情随机展示」开关控制）：点按或每 8 秒切换；非默认表情时自动停眨眼 */
+  L2D.exprTimer = setInterval(function(){
+    if(document.hidden) return;
+    var box = $('l2d');
+    if(!box || box.hidden) return;
+    l2dCycleExpression();
+  }, 8000);
+}
+function initLive2D(immediate){
+  if(L2D.state === 'loading' || L2D.state === 'ready' || L2D.recovering) return;
   L2D.state = 'loading';
+  clearTimeout(L2D.retryTimer); L2D.retryTimer = 0;
   var run = async function(){
     var host = $('l2d');
+    if(!host){ L2D.state = ''; return; }
+    /* 空闲回调 / 重试触发时可能已经离开首页：不要隐藏着创建 0×0 画布 */
+    if(host.hidden){ L2D.state = ''; return; }
     try{
       await l2dLoad('live2d/lib/live2dcubismcore.min.js', function(){ return !!window.Live2DCubismCore; });
       await l2dLoad('live2d/lib/pixi.min.js', function(){ return !!window.PIXI; });
       await l2dLoad('live2d/lib/cubism4.min.js', function(){ return !!(window.PIXI && window.PIXI.live2d); });
+      if(L2D.recovering) return;
+      if(host.hidden){ L2D.state = ''; return; }
       var PIXI = window.PIXI;
+      var cv = $('l2dCanvas');
+      l2dBindCanvas(cv);
       var l2dTouch = ((navigator.maxTouchPoints || 0) > 0);
       var app = new PIXI.Application({
-        view: $('l2dCanvas'), backgroundAlpha: 0, resizeTo: host,
+        view: cv, backgroundAlpha: 0, resizeTo: host,
         autoDensity: true, antialias: false, powerPreference: 'low-power',
         resolution: Math.min(window.devicePixelRatio || 1, l2dTouch ? 1.35 : 2)
       });
       if(l2dTouch && app.ticker && 'maxFPS' in app.ticker) app.ticker.maxFPS = 30;
       L2D.app = app;
-      /* —— 互动只绑定一次，永远跟着「当前模型」走（换模型不用重绑）：
-         鼠标视线跟踪 + 表情随机展示（开关控制），眨眼由表情联动自动开关 */
-      try{
-        window.addEventListener('mousemove', function(e){
-          if(!host.hidden && L2D.model) L2D.model.focus(e.clientX, e.clientY);
-        });
-      }catch(err){
-        try{ console.warn('[Live2D] 互动绑定失败（模型仍正常显示）：', err); }catch(e){}
-      }
-      /* 表情随机展示（「表情随机展示」开关控制）：点按或每 8 秒切换；非默认表情时自动停眨眼 */
-      $('l2dCanvas').addEventListener('click', l2dCycleExpression);
-      L2D.exprTimer = setInterval(function(){
-        if(document.hidden || $('l2d').hidden) return;
-        l2dCycleExpression();
-      }, 8000);
+      L2D.ctxLost = false;
+      if(host.classList.contains('is-hidden')) app.stop();   /* 折叠状态不用渲染 */
+      l2dBindInteractions();
+      l2dWatchContext(app);
+      L2D.retryCount = 0;
+      l2dResize();
       await l2dLoadModel(l2dActiveModel());
     }catch(err){
-      /* 只有「库或模型加载失败」才隐藏桌宠，且不影响站点其余功能 */
-      L2D.state = 'error';
-      try{ console.warn('[Live2D] 桌宠加载失败：', err); }catch(e){}
-      host.hidden = true;
+      /* 只有「库或模型加载失败」才隐藏桌宠（自动重试），且不影响站点其余功能 */
+      l2dFail(err);
     }
   };
   /* 首屏先让页面/玻璃出图；桌宠和它的三个脚本放到空闲时再加载 */
+  if(immediate) return run();
   if('requestIdleCallback' in window) requestIdleCallback(function(){ run(); }, {timeout: 2500});
   else setTimeout(run, 1200);
 }
@@ -3840,9 +3988,19 @@ function l2dShow(show){
     try{ window.__syncL2dGlass && window.__syncL2dGlass(); }catch(e){}
     return;
   }
+  var wasHidden = box.hidden;
   box.hidden = false;
-  if(L2D.app){ if(!box.classList.contains('is-hidden')) L2D.app.start(); }
-  else initLive2D();
+  if(L2D.app){
+    if(l2dCtxDead()) l2dRebuild();   /* 后台/离页期间上下文被回收且没恢复：回来直接重建 */
+    else{
+      l2dResize();
+      if(!box.classList.contains('is-hidden')) L2D.app.start();
+      if(wasHidden) requestAnimationFrame(function(){ if(!box.hidden) l2dResize(); });
+    }
+  }else{
+    if(L2D.state === 'error') L2D.retryCount = 0;   /* 回到首页 / 重新打开 = 再给一次机会 */
+    initLive2D();
+  }
   try{ window.__syncL2dGlass && window.__syncL2dGlass(); }catch(e){}
 }
 
@@ -3881,7 +4039,7 @@ function l2dExprCount(){
   var defs = em && em.definitions;
   if(defs && defs.length) return defs.length;
   /* 模型还没加载完（拿不到 expressionManager）时：用该模型登记的数量兜底，
-     各模型数量不同（HEiQ 6 / NULL 7 / Ysh 6），不能一律按 6 算。 */
+     各模型数量不同（HiEQ 6 / NULL 7 / Ysh 6），不能一律按 6 算。 */
   var id = L2D.modelId;
   try{ id = l2dActiveModel() || id; }catch(e){}
   var def = l2dModelDef(id);
@@ -4132,8 +4290,20 @@ function buildL2dModelChips(){
 }
 async function l2dSwitchModel(id){
   if(!L2D_EDIT.editing || L2D_EDIT.model === id) return;
+  var prev = L2D_EDIT.model;
   L2D_EDIT.model = id;
-  await l2dLoadModel(id);        /* 位置 / 大小原样保留 */
+  try{
+    var loaded = await l2dLoadModel(id);        /* 位置 / 大小原样保留 */
+    if(L2D_EDIT.model !== id) return;           /* 期间又切了别的模型：以最后一次为准 */
+    if(!loaded && L2D.modelId !== id) throw new Error('模型切换被中断');
+  }catch(err){
+    if(L2D_EDIT.model === id){
+      L2D_EDIT.model = prev;
+      toast('切换模型失败，已保留当前模型');
+      buildL2dModelChips(); l2dSyncUI();
+    }
+    return;
+  }
   /* 表情序号是「模型内」的：新模型表情数不够就回默认表情 */
   if(L2D_EDIT.cfg && L2D_EDIT.cfg.expr >= l2dExprCount()) L2D_EDIT.cfg.expr = -1;
   l2dSetExpression(L2D_EDIT.cfg ? L2D_EDIT.cfg.expr : -1);
@@ -4158,6 +4328,7 @@ function l2dEditOpen(kind){
   $('l2d').classList.add('is-editing');
   $('l2dEditBar').classList.remove('hidden');
   try{ window.__wantGlass && window.__wantGlass('.l2d-editbar#0', true); }catch(e){}
+  try{ window.__syncL2dGlass && window.__syncL2dGlass(); }catch(e){}
   applyL2dLayout(L2D_EDIT.cfg);
   l2dSyncUI();
 }
@@ -4177,7 +4348,9 @@ function l2dEditClose(save){
     applyL2dLayout(out[dev]);
     toast('Live2D 设置已保存到本机');   /* 只写 localStorage，不提交仓库 */
   }else{
-    if(model && model !== l2dModelCfg()) l2dLoadModel(l2dModelCfg());   /* 取消：模型一并回滚 */
+    if(model && model !== l2dModelCfg()){
+      l2dLoadModel(l2dModelCfg()).catch(function(){ buildL2dModelChips(); l2dSyncUI(); });   /* 取消：模型一并回滚 */
+    }
     applyL2dLayout(L2D_EDIT.backup);
     l2dSetExpression(L2D_EDIT.backup.expr);
     toast('已放弃 Live2D 的改动');
@@ -4186,6 +4359,7 @@ function l2dEditClose(save){
   L2D_EDIT.model = '';
   L2D_EDIT.kind = '';
   l2dSyncUI();
+  try{ window.__syncL2dGlass && window.__syncL2dGlass(); }catch(e){}
 }
 function l2dDragStart(e){
   if(!L2D_EDIT.editing || !e.isPrimary) return;
@@ -6214,8 +6388,9 @@ function bind(){
     if(!box || !window.__wantGlass) return;
     var onHome = !box.hidden;
     var folded = box.classList.contains('is-hidden');
+    var editing = box.classList.contains('is-editing');
     var hover = !!(window.matchMedia && matchMedia('(hover: hover)').matches && box.matches(':hover'));
-    var shown = onHome && (folded || box.classList.contains('show-tab') || hover);
+    var shown = onHome && !editing && (folded || box.classList.contains('show-tab') || hover);
     window.__wantGlass('.l2d-tab#0', shown);
     window.__wantGlass('.l2d-gear#0', shown && !folded);
   }
@@ -6227,17 +6402,24 @@ function bind(){
      桌面仍为悬停显示；折叠后按钮常显，不受这里影响 */
   var l2dTabTimer = 0;
   function l2dTabPing(){
+    if(L2D_EDIT.editing) return;
     $('l2d').classList.add('show-tab');
     syncL2dGlass();
     clearTimeout(l2dTabTimer);
     l2dTabTimer = setTimeout(function(){ $('l2d').classList.remove('show-tab'); syncL2dGlass(); }, 3000);
   }
-  $('l2dCanvas').addEventListener('pointerdown', l2dTabPing);
+  window.__l2dTabPing = l2dTabPing;
+  l2dBindCanvas($('l2dCanvas'));   /* 画布点击 / 拖拽在换 canvas 后也会自动重绑 */
   $('l2dTab').addEventListener('pointerdown', l2dTabPing);   /* 按按钮也是「有操作」，重新计时 */
   $('l2dTab').addEventListener('click', function(){
+    if(L2D_EDIT.editing) return;   /* 编辑中不折叠，避免桌宠藏起来还留着编辑条 */
     var h = $('l2d').classList.toggle('is-hidden');
     try{ localStorage.setItem('layout.l2dHidden', h ? '1' : '0'); }catch(e){}
-    if(L2D.app){ h ? L2D.app.stop() : L2D.app.start(); }
+    if(L2D.app){
+      if(h) L2D.app.stop();
+      else { l2dResize(); if(!$('l2d').hidden) L2D.app.start(); }
+    }
+    if(!h) requestAnimationFrame(function(){ l2dResize(); });
     syncL2dGlass();
   });
 
@@ -6289,12 +6471,25 @@ function bind(){
     applyL2dLayout(L2D_EDIT.cfg);
     l2dSyncUI();
   });
-  var l2dCanvas = $('l2dCanvas');
-  l2dCanvas.addEventListener('pointerdown', l2dDragStart);
   window.addEventListener('pointermove', l2dDragMove);
   window.addEventListener('pointerup', l2dDragEnd);
   window.addEventListener('pointercancel', l2dDragEnd);
-  window.addEventListener('resize', function(){ applyL2dLayout(); l2dSyncUI(); l2dSyncDevice(); });
+  var l2dResizeFrame = 0;
+  window.addEventListener('resize', function(){
+    applyL2dLayout(); l2dSyncUI(); l2dSyncDevice();
+    if(l2dResizeFrame) return;
+    l2dResizeFrame = requestAnimationFrame(function(){ l2dResizeFrame = 0; l2dResize(); });
+  });
+  /* 切回前台 / 从后台恢复：iPad 可能已经回收过 WebGL 上下文或挂起过渲染，补一次尺寸与启动 */
+  document.addEventListener('visibilitychange', function(){
+    if(document.hidden || !L2D.app || !L2D.model) return;
+    var box = $('l2d');
+    if(!box || box.hidden) return;
+    if(l2dCtxDead()){ l2dRebuild(); return; }
+    l2dResize();
+    if(!box.classList.contains('is-hidden')) L2D.app.start();
+  });
+  window.addEventListener('pageshow', function(e){ if(e.persisted) l2dResize(); });
   window.addEventListener('resize', function(){ fitHomeTitle(); });   /* 标题字号随窗口重算 */
   if(document.fonts && document.fonts.ready) document.fonts.ready.then(fitHomeTitle);   /* 字体就绪后再量一次 */
 
