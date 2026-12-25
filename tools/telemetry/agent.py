@@ -40,6 +40,24 @@ def build_payload(rec):
     return out
 
 
+def write_temp_cache(payload):
+    """Write the XADC die temperature for Byobu's zynq-status (keeps it from
+    blocking on the IIO sysfs read, which can wedge on this board)."""
+    t = payload.get('temp')
+    if t is None:
+        return
+    try:
+        os.makedirs('/var/cache/hieq', exist_ok=True)
+        p = '/var/cache/hieq/byobu-temp'
+        tmp = p + '.tmp'
+        with open(tmp, 'w') as f:
+            f.write('%.1f\n' % float(t))
+        os.replace(tmp, p)
+        os.chmod(p, 0o644)
+    except Exception:
+        pass
+
+
 def post(payload):
     data = json.dumps(payload, separators=(',', ':')).encode('utf-8')
     if DRY_RUN:
@@ -85,6 +103,7 @@ def run_once():
             if line.startswith('@PM '):
                 rec = json.loads(line[4:].strip())
                 payload = build_payload(rec)
+                write_temp_cache(payload)
                 if DRY_RUN:
                     print(json.dumps(payload, ensure_ascii=False, separators=(',', ':')))
                 else:
@@ -125,6 +144,7 @@ def main():
                     continue
                 payload = build_payload(rec)
                 if payload:
+                    write_temp_cache(payload)
                     post(payload)
         except Exception as e:
             log('ERROR npu_perf/agent: ' + str(e))
