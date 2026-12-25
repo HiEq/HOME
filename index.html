@@ -2954,6 +2954,14 @@ function bridgeGoLocal(route, auto){
   try{ location.replace(u); }catch(e){ location.href = u; }
   return u;
 }
+/* 本机桥页面只用于需要访问 127.0.0.1 的 FPGA 子页面；离开 FPGA（首页 / Layout / 杂图）
+   时跳回线上主站，避免停留在本地页面。 */
+function bridgeGoSite(route){
+  var r = String(route || '').replace(/^#?\/?/, '');
+  var u = SITE_API_ORIGIN + '/' + ((r && r !== 'home') ? '#/' + r : '');
+  try{ location.replace(u); }catch(e){ location.href = u; }
+  return u;
+}
 function routeNameNow(){
   var h = (location.hash || '#/').replace(/^#/, '').split('?')[0];
   if(h.indexOf('/layout') === 0) return 'layout';
@@ -3330,6 +3338,11 @@ function route(){
   /* 线上主站 → 自动跳到本机桥页面（同一页面，自动连接），不再需要单独打开本地网址 */
   if((name === 'serial' || name === 'tf') && !isBridgeOrigin()){
     bridgeGoLocal(name === 'serial' ? 'ssh' : name, name !== 'tf');
+    return;
+  }
+  /* 本机桥页面 → 离开 FPGA 子页面（SSH / TF / 平台监测）就回到线上主站 */
+  if(isBridgeOrigin() && name !== 'serial' && name !== 'tf' && name !== 'perfmon'){
+    bridgeGoSite(name);
     return;
   }
   var prevRoute = CUR_ROUTE;
