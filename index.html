@@ -1562,7 +1562,7 @@ footer .fstats b{color:var(--fg)}
               <button class="btn ghost sm" id="serClear">清空</button>
             </div>
           </div>
-          <div class="serial-hint" id="serHint">点击「连接」经本机 SSH 桥连接开发板。</div>
+          <div class="serial-hint" id="serHint">进入页面后自动经本机 SSH 桥连接开发板。</div>
         </div>
       </div>
     </div>
@@ -2166,6 +2166,7 @@ var EN = {
   '发送窗口尺寸':'Send window size', '复制选中':'Copy selection', '下载日志':'Download log', '清空':'Clear',
   '全屏':'Full screen', '退出全屏':'Exit full screen', '字号':'Font size', '适配屏幕':'Fit screen', '已按当前窗口适配':'Fitted to the window',  '此页面仅在本机可用':'This page only works on this computer',
   '点击「连接」经本机 SSH 桥连接开发板。':'Click Connect to start an SSH session through the local bridge.',
+  '进入页面后自动经本机 SSH 桥连接开发板。':'Connecting automatically through the local SSH bridge when this page opens.',
   '正在经本机 SSH 桥连接开发板…':'Connecting to the board through the local SSH bridge…',
   '── FPGA 终端 ──':'── FPGA terminal ──',
   '浏览器不支持 WebSocket。':'This browser does not support WebSocket.',
@@ -2905,6 +2906,7 @@ function clearHashAuto(){
     if(p) history.replaceState(null, '', '#' + p);
   }catch(e){}
 }
+var CUR_ROUTE = '';
 
 /* ---------- 顶栏与路由 ---------- */
 var NAV = [
@@ -3258,6 +3260,8 @@ function route(){
     bridgeGoLocal(name === 'serial' ? 'ssh' : name, name !== 'tf');
     return;
   }
+  var prevRoute = CUR_ROUTE;
+  CUR_ROUTE = name;
   enterCollection(name === 'misc' ? 'misc' : 'dieshot');   /* 写操作目标随版块切换 */
   Array.prototype.forEach.call(document.querySelectorAll('.view'), function(v){
     v.classList.toggle('is-active', v.id === 'view-' + name);
@@ -3268,7 +3272,7 @@ function route(){
   });
   if(name === 'layout'){ renderGallery(); }
   else if(name === 'misc'){ renderMiscWall(); }
-  else if(name === 'serial'){ serEnter(); }   /* SSH 终端页：懒加载终端、按需适配尺寸 */
+  else if(name === 'serial'){ serEnter(prevRoute !== 'serial'); }   /* 进入 SSH 终端自动连接 */
   else if(name === 'perfmon'){ if(typeof perfmonEnter === 'function') perfmonEnter(); }
   else if(name === 'tf'){ if(typeof tfEnter === 'function') tfEnter(); }
   else { renderHome(); }
@@ -5075,7 +5079,7 @@ function serEnsureUI(){
 }
 
 /* ---------- 页面进出 ---------- */
-function serEnter(){
+function serEnter(allowAuto){
   if(!isBridgeOrigin()){ bridgeGoLocal('ssh', true); return; }
   if(!serSupported()){
     var txt = $('serLockText');
@@ -5090,15 +5094,12 @@ function serEnter(){
   serLoadLibs().then(function(){
     serMakeTerm();
     serFit();
-    var auto = hashAutoFlag();
-    if(auto) clearHashAuto();
-    if(!SER.connected){
-      if(auto){
-        serHint('正在经本机 SSH 桥连接开发板…');
-        setTimeout(function(){ if(!SER.connected) serConnect(); }, 30);
-      }else{
-        serHint('点击「连接」经本机 SSH 桥连接开发板。');
-      }
+    var autoFlag = hashAutoFlag();
+    if(autoFlag) clearHashAuto();
+    var wantAuto = (allowAuto !== false) || autoFlag;
+    if(!SER.connected && wantAuto){
+      serHint('正在经本机 SSH 桥连接开发板…');
+      setTimeout(function(){ if(!SER.connected) serConnect(); }, 30);
     }
   }).catch(function(){
     serHint('终端组件加载失败。', true);
