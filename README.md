@@ -29,8 +29,7 @@
 | 🏠 **首页** | 背景 + 标题与跳转按钮 + Live2D 桌宠 |
 | 🔬 **Layout** | **DieShot**：支持搜索与标签筛选 |
 | 🖼️ **杂图** | 零散图片墙（滚动墙 / 全部列表两种浏览方式） |
-| 🖥️ **FPGA 终端** | SSH 终端（`#/serial`）：ANSI 真彩，经本机 SSH 桥连开发板 |
-| 📈 **NPU 监测** | 硬件 PerfMon（`#/perfmon`）：经 SSH 采集 NPU/MB/CPU/温度 |
+| 🧪 **FPGA** | 开发板工具子页面：SSH 终端（`#/ssh`）、TF 卡文件上传（`#/tf`）、NPU 硬件监测（`#/perfmon`） |
 
 ---
 
@@ -56,20 +55,20 @@
 - 也可离线保存到本机草稿，随时「同步到 GitHub」补交
 - 换主页背景、改口令、补齐缩略图、导出 gallery.json
 
-### 🖥️ FPGA 终端（`#/serial`）与 NPU 监测（`#/perfmon`）
-- **SSH 连接**：浏览器经本机 `tools/ssh-bridge` WebSocket → SSH → 开发板 PTY，不再依赖 Web Serial / COM 口
-- **本机桥启动**：
+### 🧪 FPGA 工具：SSH 终端 / TF 卡 / NPU 监测
+桌面端在顶栏 **FPGA** 下拉菜单进入三个子页面；移动端不额外占用 Dock，进入 **FPGA** 后通过页面顶部标签切换（SSH 终端 / TF 卡 / NPU 监测）。
+
+- **免手动打开本地网页**：线上主站是 HTTPS，浏览器会拦截页面直接访问本机 `127.0.0.1` / `ws://`（混合内容 + Local Network Access）。在线上主站点击 FPGA 任一子页面时，会自动跳转到本机桥页面（同一份 `index.html`）`http://127.0.0.1:8765/#/...`，并带上 `?auto=1` 自动建立 SSH/监测连接。
+- **本机桥仍需运行**：
   ```bat
   cd C:\Users\wwwmt\Desktop\html
   node tools\ssh-bridge\server.js
   rem 或双击 tools\ssh-bridge\start-ssh-bridge.bat
   ```
-  然后浏览器打开 **http://127.0.0.1:8765/**（桥同时托管本站静态文件，避免 HTTPS 页面连 ws://127.0.0.1 的混合内容限制）。
-  首次运行依赖：`cd tools\ssh-bridge && npm install`（已安装则忽略）。
-- 默认目标 `root@192.168.31.132:22`，页面可改 SSH 地址 / 端口 / 用户 / 密码；`eth0` 由 DHCP 分配地址
-- **真彩终端**：本地打包 **xterm.js 5.5.0** ＋ WebGL 渲染器（`vendor/xterm/`，MIT）
-- 行尾可选 **CR / LF / CRLF / 无**（登录后不会自动往 shell 里写对时命令）
-- 离开页面自动断开 SSH；PerfMon 通过 SSH 投放 `npu_perf.py --stream` 并解析 `@PM` JSON
+  首次运行依赖：`cd tools\ssh-bridge && npm install`（已安装则忽略）。桥只监听 `127.0.0.1:8765`，并校验 Origin 只允许本机页面访问 SSH 与上传接口。
+- **SSH 终端（`#/ssh`，兼容旧 `#/serial`）**：浏览器 → WebSocket → 本机桥 → SSH → 开发板 PTY；默认 `root@192.168.31.132:22`，页面可改地址 / 端口 / 用户 / 密码；本地打包 **xterm.js 5.5.0** ＋ WebGL 渲染器（`vendor/xterm/`，MIT）真彩显示；离开页面自动断开，不自动对时。
+- **TF 卡文件传输（`#/tf`）**：选择或拖拽电脑文件 → 本机桥流式 POST → SSH/SFTP 写入板子 `/mnt/tf`；支持多文件串行队列、进度/速度、取消、子目录（如 `uploads`）、自动重命名或覆盖同名文件；界面实时显示 TF 卡挂载状态、容量和文件列表。FAT32 单文件上限 4 GB。
+- **NPU 监测（`#/perfmon`）**：通过 SSH 投放 `npu_perf.py --stream` 并解析 `@PM` JSON，显示 NPU / MicroBlaze / CPU / 温度与历史曲线。
 
 ### 🌗 其它
 - 夜间 / 日间双主题（跟随系统，可手动切换）

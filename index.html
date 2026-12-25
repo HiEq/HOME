@@ -191,6 +191,9 @@ button{cursor:pointer;background:none;border:0;padding:0}
   background:var(--bg-alt);box-shadow:inset 0 0 0 1px var(--hairline);
 }
 .mm-thumb img{width:100%;height:100%;object-fit:cover}
+.mm-thumb.mm-icon{display:flex;align-items:center;justify-content:center;color:var(--blue);background:rgba(0,113,227,.08)}
+.mm-thumb.mm-icon svg{width:26px;height:26px}
+:root[data-theme="dark"] .mm-thumb.mm-icon{background:rgba(41,151,255,.12)}
 .mm-name{font-size:15px;font-weight:600;color:var(--fg)}
 .mm-desc{font-size:12.5px;color:#53535a;margin-top:2px;line-height:1.35}
 :root[data-theme="dark"] .mm-desc{color:#b0b0b7}
@@ -1026,7 +1029,7 @@ html.kbd .dock-item:focus-visible{outline:none;box-shadow:inset 0 0 0 2px var(--
   .dock-item span{font-size:min(11px, 2.52vw);letter-spacing:-.2px}
 }
 
-/* ---------- FPGA 终端（#/serial）：本机 USB 串口 · 真彩终端 ---------- */
+/* ---------- SSH 终端（#/serial、#/ssh）：本机 SSH 桥 · 真彩终端 ---------- */
 .serial-top{padding:24px 12px 0;max-width:none}
 .serial-panel{
   border-radius:20px;background:var(--bg-elev);
@@ -1118,6 +1121,92 @@ html.kbd .dock-item:focus-visible{outline:none;box-shadow:inset 0 0 0 2px var(--
   .serial-ssh-fields .ssh-port{flex:0 0 64px;width:64px}
   .serial-ssh-fields .ssh-user{flex:1 1 80px;width:auto}
   .serial-ssh-fields .ssh-pass{flex:1 1 90px;width:auto}
+}
+
+/* 移动端 FPGA 子页面切换（SSH 终端 / TF 卡 / NPU 监测）；桌面端走顶栏下拉菜单 */
+.fpga-subnav{display:none}
+@media (max-width:720px){
+  .fpga-subnav{display:flex;gap:6px;margin:0 0 12px;overflow-x:auto;scrollbar-width:none}
+  .fpga-subnav::-webkit-scrollbar{display:none}
+  .fpga-subnav a{
+    flex:1 0 auto;text-align:center;white-space:nowrap;text-decoration:none;
+    padding:9px 12px;border-radius:12px;font-size:13px;font-weight:600;color:var(--fg2);
+    background:var(--bg-elev);box-shadow:inset 0 0 0 1px var(--hairline);
+    -webkit-tap-highlight-color:transparent;
+  }
+  .fpga-subnav a.is-on{color:var(--blue);background:rgba(0,113,227,.10);box-shadow:inset 0 0 0 1px rgba(0,113,227,.22)}
+  :root[data-theme="dark"] .fpga-subnav a.is-on{background:rgba(41,151,255,.16);box-shadow:inset 0 0 0 1px rgba(41,151,255,.3)}
+}
+
+/* ---------- TF 卡文件传输（#/tf）：本机 SSH 桥 → SFTP → /mnt/tf ---------- */
+.tf-top{padding:24px 12px 0;max-width:1120px}
+.tf-panel{
+  border-radius:20px;background:var(--bg-elev);
+  box-shadow:inset 0 0 0 1px var(--hairline), var(--shadow-card);
+  overflow:hidden;margin-bottom:24px;
+}
+.tf-panel .serial-bar{padding:15px 20px}
+.tf-bar{display:flex;flex-wrap:wrap;align-items:center;gap:12px 18px;padding:15px 20px;border-top:1px solid var(--hairline)}
+.tf-dir-group{flex:1 1 520px}
+.tf-dir-group .serial-input{flex:1 1 200px;min-width:140px;max-width:320px}
+.tf-fixed-path{
+  font-size:13px;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  color:var(--fg);background:var(--bg-alt);padding:6px 10px;border-radius:8px;
+  box-shadow:inset 0 0 0 1px var(--hairline);white-space:nowrap;
+}
+.tf-usage{padding:0 20px 16px}
+.tf-usage-line{display:flex;justify-content:space-between;gap:10px 16px;flex-wrap:wrap;font-size:12.5px;color:var(--fg2);margin-bottom:8px;font-variant-numeric:tabular-nums}
+.tf-usage-bar{height:7px;border-radius:99px;background:rgba(128,128,128,.16);overflow:hidden}
+.tf-usage-fill{height:100%;width:0;border-radius:99px;background:var(--blue);transition:width .3s var(--ease)}
+.tf-drop{margin:0 20px 14px;padding:30px 20px;cursor:pointer}
+.tf-drop svg{display:block;width:34px;height:34px;margin:0 auto 8px;opacity:.55;color:var(--blue)}
+.tf-drop-title{font-size:14px;color:var(--fg);margin-bottom:12px}
+.tf-drop .btn{height:38px;padding:0 20px;font-size:14px}
+.tf-drop-sub{font-size:12.5px;color:var(--fg3);margin-top:11px;line-height:1.6}
+.tf-hint{padding:0 20px 14px;font-size:13px;line-height:1.6;color:var(--fg2);min-height:21px}
+.tf-hint:empty{display:none}
+.tf-hint.is-warn{color:#c26a00}
+:root[data-theme="dark"] .tf-hint.is-warn{color:#ffb340}
+.tf-queue-wrap,.tf-files-wrap{padding:0 20px 18px}
+.tf-sec-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:8px}
+.tf-sec-title{font-size:13.5px;font-weight:600;letter-spacing:-.01em}
+.tf-sec-head .btn.sm{height:28px;padding:0 11px;font-size:12px}
+.tf-sec-path{font-size:12px;color:var(--fg3);font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;overflow-wrap:anywhere}
+.tf-queue{display:flex;flex-direction:column;gap:8px;max-height:300px;overflow:auto}
+.tf-row{padding:10px 12px;border-radius:12px;background:var(--bg-alt);box-shadow:inset 0 0 0 1px var(--hairline);display:flex;flex-direction:column;gap:7px}
+.tf-row-head{display:flex;align-items:center;gap:10px;min-width:0}
+.tf-row-name{flex:1;min-width:0;font-size:13px;color:var(--fg);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tf-row-state{flex:0 1 auto;max-width:55%;font-size:12px;color:var(--fg2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-variant-numeric:tabular-nums}
+.tf-row-x{flex:none;height:27px;padding:0 10px;font-size:12px}
+.tf-row.is-ok .tf-row-state{color:#1b9e45}
+.tf-row.is-err .tf-row-state{color:var(--red)}
+:root[data-theme="dark"] .tf-row.is-ok .tf-row-state{color:#4ade80}
+.tf-row-bar{height:5px;border-radius:99px;background:rgba(128,128,128,.16);overflow:hidden}
+.tf-row-fill{height:100%;width:0;border-radius:99px;background:var(--blue);transition:width .12s linear}
+.tf-row.is-ok .tf-row-fill{background:#30d158}
+.tf-row.is-err .tf-row-fill{background:var(--red)}
+.tf-row-sub{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;font-size:11.5px;color:var(--fg3);font-variant-numeric:tabular-nums;min-width:0}
+.tf-row-sub span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tf-files{display:flex;flex-direction:column;border-radius:14px;overflow:hidden;background:var(--bg-alt);box-shadow:inset 0 0 0 1px var(--hairline)}
+.tf-empty{padding:20px 14px;font-size:13px;color:var(--fg3);text-align:center;line-height:1.6}
+.tf-file{display:flex;align-items:center;gap:10px;padding:10px 13px;font-size:13px;min-width:0;border:0;background:transparent;color:var(--fg);text-align:left;width:100%;font-family:inherit}
+.tf-file + .tf-file{border-top:1px solid var(--hairline)}
+.tf-file.is-dir{cursor:pointer}
+.tf-file.is-dir:hover{background:rgba(128,128,128,.08)}
+.tf-file-ic{flex:none;width:25px;height:25px;border-radius:8px;display:flex;align-items:center;justify-content:center;background:rgba(0,113,227,.10);color:var(--blue);font-size:9px;font-weight:700;letter-spacing:.02em}
+.tf-file.is-dir .tf-file-ic{background:rgba(255,149,0,.14);color:#c26a00}
+:root[data-theme="dark"] .tf-file.is-dir .tf-file-ic{color:#ffb340}
+.tf-file-name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tf-file-meta{flex:none;font-size:12px;color:var(--fg3);white-space:nowrap;font-variant-numeric:tabular-nums}
+@media (max-width:720px){
+  .tf-top{padding:16px 12px 0}
+  .tf-panel{margin-bottom:12px}
+  .tf-panel .serial-bar,.tf-bar{padding:13px 16px}
+  .tf-usage,.tf-hint{padding-left:16px;padding-right:16px}
+  .tf-drop{margin-left:16px;margin-right:16px;padding:24px 14px}
+  .tf-queue-wrap,.tf-files-wrap{padding-left:16px;padding-right:16px}
+  .tf-row-state{max-width:50%}
+  .tf-file-meta{font-size:11px}
 }
 
 /* ---------- 标准玻璃控件（参考 glass.zs.uy 的 .lg 控件观感） ---------- */
@@ -1411,9 +1500,14 @@ footer .fstats b{color:var(--fg)}
     </div>
   </section>
 
-  <!-- ================= FPGA 终端（本机 USB 串口 · #/serial） ================= -->
+  <!-- ================= SSH 终端（本机 SSH 桥 · #/serial、#/ssh） ================= -->
   <section class="view" id="view-serial">
     <div class="wrap serial-top">
+      <div class="fpga-subnav">
+        <a href="#/ssh" class="is-on">SSH 终端</a>
+        <a href="#/tf">TF 卡</a>
+        <a href="#/perfmon">NPU 监测</a>
+      </div>
       <div class="serial-panel">
         <div class="empty hidden" id="serLock">
           <div class="orb"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><rect x="3" y="7" width="18" height="12" rx="3"/><path d="M8 3v4M16 3v4M7 13h4"/></svg></div>
@@ -1468,7 +1562,7 @@ footer .fstats b{color:var(--fg)}
               <button class="btn ghost sm" id="serClear">清空</button>
             </div>
           </div>
-          <div class="serial-hint" id="serHint">填写 SSH 地址后点「连接」（需先在本机运行 tools/ssh-bridge，并打开 http://127.0.0.1:8765/）。</div>
+          <div class="serial-hint" id="serHint">点击「连接」经本机 SSH 桥连接开发板。</div>
         </div>
       </div>
     </div>
@@ -1476,6 +1570,11 @@ footer .fstats b{color:var(--fg)}
   <!-- ================= PerfMon 硬件监测（#/perfmon） ================= -->
   <section class="view" id="view-perfmon">
     <div class="wrap pm-top">
+      <div class="fpga-subnav">
+        <a href="#/ssh">SSH 终端</a>
+        <a href="#/tf">TF 卡</a>
+        <a href="#/perfmon" class="is-on">NPU 监测</a>
+      </div>
       <div class="pm-panel">
         <div class="pm-empty hidden" id="pmLock">
           <h3>此页面仅在本机可用</h3>
@@ -1595,6 +1694,70 @@ footer .fstats b{color:var(--fg)}
               <canvas id="pmChart" class="pm-canvas"></canvas>
             </div>
           </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= TF 卡文件传输（本机 SSH 桥 · #/tf） ================= -->
+  <section class="view" id="view-tf">
+    <div class="wrap tf-top">
+      <div class="fpga-subnav">
+        <a href="#/ssh">SSH 终端</a>
+        <a href="#/tf" class="is-on">TF 卡</a>
+        <a href="#/perfmon">NPU 监测</a>
+      </div>
+      <div class="tf-panel">
+        <div class="serial-bar">
+          <div class="serial-group serial-ssh-fields">
+            <span class="serial-label">SSH 地址</span>
+            <input class="serial-input ssh-host" id="tfSshHost" type="text" placeholder="192.168.31.132" autocomplete="off" spellcheck="false">
+            <span class="serial-label">端口</span>
+            <input class="serial-input ssh-port" id="tfSshPort" type="text" inputmode="numeric" placeholder="22" autocomplete="off">
+            <span class="serial-label">用户</span>
+            <input class="serial-input ssh-user" id="tfSshUser" type="text" placeholder="root" autocomplete="off" spellcheck="false">
+            <span class="serial-label">密码</span>
+            <input class="serial-input ssh-pass" id="tfSshPass" type="password" placeholder="root" autocomplete="off">
+          </div>
+          <div class="serial-group">
+            <button class="btn ghost sm" id="tfRefresh" type="button">刷新</button>
+          </div>
+          <div class="serial-stat"><span class="serial-dot" id="tfDot"></span><span id="tfStat">未连接</span></div>
+        </div>
+        <div class="tf-usage">
+          <div class="tf-usage-line"><span id="tfMount">正在读取 TF 卡状态…</span><span id="tfSpace"></span></div>
+          <div class="tf-usage-bar"><div class="tf-usage-fill" id="tfUsageFill"></div></div>
+        </div>
+        <div class="tf-bar">
+          <div class="serial-group tf-dir-group">
+            <span class="serial-label">保存到</span>
+            <span class="tf-fixed-path">/mnt/tf</span>
+            <span class="serial-label">子目录</span>
+            <input class="serial-input" id="tfSubdir" type="text" placeholder="可选，例如 uploads" autocomplete="off" spellcheck="false">
+          </div>
+          <label class="serial-chk" title="不勾选时遇到同名文件会自动加 (1)、(2)"><input type="checkbox" id="tfOverwrite"><span>覆盖同名文件</span></label>
+        </div>
+        <div class="dropzone tf-drop" id="tfDrop">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h5l2 2h7a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M12 11v5M9.5 13.5L12 11l2.5 2.5"/></svg>
+          <div class="tf-drop-title">把电脑上的文件拖到这里，或</div>
+          <button class="btn tint" id="tfPick" type="button">选择电脑文件</button>
+          <input type="file" id="tfFile" multiple hidden>
+          <div class="tf-drop-sub" id="tfDropSub">支持多文件 · 默认自动重命名 · 单个文件最大 4 GB（FAT32）</div>
+        </div>
+        <div class="tf-hint" id="tfHint"></div>
+        <div class="tf-queue-wrap hidden" id="tfQueueWrap">
+          <div class="tf-sec-head">
+            <div class="tf-sec-title">上传队列</div>
+            <button class="btn ghost sm" id="tfClearDone" type="button">清空已完成</button>
+          </div>
+          <div class="tf-queue" id="tfQueue"></div>
+        </div>
+        <div class="tf-files-wrap">
+          <div class="tf-sec-head">
+            <div class="tf-sec-title">TF 卡文件</div>
+            <div class="tf-sec-path" id="tfListPath">/mnt/tf</div>
+          </div>
+          <div class="tf-files" id="tfFiles"><div class="tf-empty">加载中…</div></div>
         </div>
       </div>
     </div>
@@ -1990,8 +2153,13 @@ var EN = {
   '桌宠样式设置':'Pet style settings', '访客样式：拖拽调整桌宠（{d}）':'Visitor style: drag the pet ({d})',
   '已恢复默认位置':'Position reset to default', '已放弃 Live2D 的改动':'Live2D changes discarded',
   '先进入管理模式':'Enter admin mode first',
-  /* FPGA 终端 */
-  'FPGA终端':'FPGA Terminal',
+  /* SSH 终端 / TF 卡 */
+  'FPGA终端':'FPGA Terminal', 'SSH终端':'SSH Terminal', 'TF卡':'TF Card',
+  'FPGA 工具':'FPGA tools',
+  'SSH 终端':'SSH Terminal', 'TF 卡':'TF Card', 'NPU 监测':'NPU Monitor',
+  '经本机 SSH 桥连接开发板，真彩终端':'Connect to the board through the local SSH bridge with true-color terminal.',
+  '把电脑上的文件上传到板子 TF 卡':'Upload files from your PC to the board TF card.',
+  'NPU / MicroBlaze / 系统实时监测':'Real-time NPU / MicroBlaze / system monitoring.',
   'SSH 地址':'SSH host', '端口':'Port', '用户':'User', '密码':'Password',
   '选择设备':'Choose device', '串口设备':'Serial device', '波特率':'Baud rate',
   '连接':'Connect', '断开':'Disconnect', '未连接':'Not connected', '已断开 SSH。':'SSH disconnected.',
@@ -2000,7 +2168,8 @@ var EN = {
   '过滤终端应答':'Filter terminal replies',
   '发送窗口尺寸':'Send window size', '复制选中':'Copy selection', '下载日志':'Download log', '清空':'Clear',
   '全屏':'Full screen', '退出全屏':'Exit full screen', '字号':'Font size', '适配屏幕':'Fit screen', '已按当前窗口适配':'Fitted to the window',  '此页面仅在本机可用':'This page only works on this computer',
-  '填写 SSH 地址后点「连接」（需先在本机运行 tools/ssh-bridge，并打开 http://127.0.0.1:8765/）。':'Enter the SSH host and click Connect (start tools/ssh-bridge and open http://127.0.0.1:8765/ on this PC first).',
+  '点击「连接」经本机 SSH 桥连接开发板。':'Click Connect to start an SSH session through the local bridge.',
+  '正在经本机 SSH 桥连接开发板…':'Connecting to the board through the local SSH bridge…',
   '── FPGA 终端 ──':'── FPGA terminal ──',
   '浏览器不支持 WebSocket。':'This browser does not support WebSocket.',
   '请用 Chrome / Edge 打开。':'Open this page in Chrome or Edge.',
@@ -2015,6 +2184,20 @@ var EN = {
   '无法连接本地 SSH 桥':'Cannot reach local SSH bridge',
   '请先运行 tools/ssh-bridge，或打开 http://127.0.0.1:8765/':'Start tools/ssh-bridge, or open http://127.0.0.1:8765/',
   '按键输入已解锁。':'Keyboard input unlocked.',
+  '刷新':'Refresh',
+  '正在读取 TF 卡状态…':'Reading TF card status…',
+  '保存到':'Save to', '子目录':'Subfolder', '可选，例如 uploads':'Optional, e.g. uploads',
+  '覆盖同名文件':'Overwrite files with the same name',
+  '不勾选时遇到同名文件会自动加 (1)、(2)':'When unchecked, duplicate names get (1), (2)',
+  '把电脑上的文件拖到这里，或':'Drag files from your PC here, or',
+  '选择电脑文件':'Choose PC files',
+  '支持多文件 · 默认自动重命名 · 单个文件最大 4 GB（FAT32）':'Multiple files · auto-rename on conflict · max 4 GB per file (FAT32)',
+  '支持多文件 · 默认自动重命名':'Multiple files · auto-rename on conflict',
+  '上传队列':'Upload queue', '清空已完成':'Clear finished',
+  'TF 卡文件':'Files on TF card', '加载中…':'Loading…',
+  '这个子目录还不存在，上传时会自动创建':'This subfolder does not exist yet — it will be created on upload.',
+  '这个目录里还没有文件':'No files in this folder yet.',
+  '无法读取 TF 卡文件列表':'Cannot read the TF card file list',
   '已清空。':'Cleared.',
   '还没有收到数据。':'No data received yet.',
   '先拖选要复制的内容。':'Select some text first.',
@@ -2685,6 +2868,47 @@ async function saveManifest(message, coll){
   return true;
 }
 
+/* ---------- 本机 SSH 桥 / 路由辅助 ----------
+   线上主站（HTTPS）受浏览器 Local Network Access / 混合内容限制，不能直接连
+   ws://127.0.0.1；点击终端/监测/TF 卡时自动跳到本机桥页面（同一份 index.html）
+   并带 ?auto=1 自动连接，用户不需要再单独打开本地网页。 */
+function isBridgeOrigin(){
+  try{
+    var h = String(location.hostname || '').toLowerCase().replace(/^\[|\]$/g, '');
+    return (location.protocol === 'http:' || location.protocol === 'https:') &&
+      (h === '127.0.0.1' || h === 'localhost' || h === '::1') &&
+      String(location.port || '') === '8765';
+  }catch(e){ return false; }
+}
+function bridgeGoLocal(route, auto){
+  var r = String(route || '').replace(/^#?\/?/, '');
+  var u = 'http://127.0.0.1:8765/#/' + r + (auto ? '?auto=1' : '');
+  try{ location.replace(u); }catch(e){ location.href = u; }
+  return u;
+}
+function routeNameNow(){
+  var h = (location.hash || '#/').replace(/^#/, '').split('?')[0];
+  if(h.indexOf('/layout') === 0) return 'layout';
+  if(h.indexOf('/misc') === 0) return 'misc';
+  if(h.indexOf('/serial') === 0 || h.indexOf('/ssh') === 0) return 'serial';
+  if(h.indexOf('/perfmon') === 0) return 'perfmon';
+  if(h.indexOf('/tf') === 0) return 'tf';
+  return 'home';
+}
+function hashAutoFlag(){
+  var raw = location.hash || '';
+  var qi = raw.indexOf('?');
+  if(qi < 0) return false;
+  return /(?:^|&)auto=1(?:&|$)/.test(raw.slice(qi + 1));
+}
+function clearHashAuto(){
+  try{
+    var raw = (location.hash || '').replace(/^#/, '');
+    var p = raw.split('?')[0];
+    if(p) history.replaceState(null, '', '#' + p);
+  }catch(e){}
+}
+
 /* ---------- 顶栏与路由 ---------- */
 var NAV = [
   {id:'home',   label:'首页',  href:'#/',      menu:false},
@@ -2694,16 +2918,26 @@ var NAV = [
       links:[{id:'layout', name:'Layout', desc:'{tags} 家厂商 · {items} 张 Dieshot · 支持搜索与标签筛选'}]
   }},
   {id:'misc',   label:'杂图',  href:'#/misc',  menu:false},
-  {id:'serial', label:'FPGA终端', href:'#/serial', menu:false},
-  {id:'perfmon', label:'NPU', href:'#/perfmon', menu:false}
+  {id:'serial', label:'FPGA', href:'#/ssh', menu:{
+      title:'FPGA 工具',
+      links:[
+        {id:'serial', name:'SSH 终端', href:'#/ssh', desc:'经本机 SSH 桥连接开发板，真彩终端'},
+        {id:'tf',     name:'TF 卡',   href:'#/tf',  desc:'把电脑上的文件上传到板子 TF 卡'},
+        {id:'perfmon',name:'NPU 监测', href:'#/perfmon', desc:'NPU / MicroBlaze / 系统实时监测'}
+      ]
+  }}
   /* 以后新增版块：在这里追加一项，并新建对应的视图区块 */
 ];
+/* 子页面归属到顶栏/底栏的父入口：TF 卡、NPU 都归在 FPGA 下 */
+function navIdForName(name){
+  return (name === 'tf' || name === 'perfmon') ? 'serial' : name;
+}
 
 function buildNav(){
   var wrap = $('navMenu');
   wrap.innerHTML = '';
   NAV.forEach(function(n){
-    if((n.id === 'serial' || n.id === 'perfmon') && !serSupported()) return;
+    if(n.id === 'serial' && !serSupported()) return;
     var a = el('a', 'nav-item' + (n.menu ? ' has-menu' : ''), null);
     a.href = n.href; a.dataset.nav = n.id;
     a.appendChild(document.createTextNode(t(n.label)));
@@ -2741,12 +2975,17 @@ function openMenu(n){
   inner.appendChild(el('div','mm-lead', t(n.menu.title)));
   var grid = el('div','mm-grid');
   n.menu.links.forEach(function(l){
-    var card = el('a','mm-card'); card.href = '#/layout';
+    var card = el('a','mm-card'); card.href = l.href || (n.id === 'layout' ? '#/layout' : n.href);
     var th = el('div','mm-thumb');
-    var img = el('img'); img.alt = l.name; img.src = firstImage();
-    th.appendChild(img);
+    if(n.id === 'layout'){
+      var img = el('img'); img.alt = l.name; img.src = firstImage();
+      th.appendChild(img);
+    }else{
+      th.classList.add('mm-icon');
+      th.innerHTML = DOCK_ICONS[l.id] || DOCK_ICONS[n.id] || '';
+    }
     var box = el('div');
-    box.appendChild(el('div','mm-name', l.name));
+    box.appendChild(el('div','mm-name', t(l.name)));
     box.appendChild(el('div','mm-desc', fmtTpl(t(l.desc))));
     card.appendChild(th); card.appendChild(box);
     card.addEventListener('click', closeMenu);
@@ -3016,23 +3255,29 @@ var thumbObserver = ('IntersectionObserver' in window)
 
 function route(){
   closeMenu();
-  var h = (location.hash || '#/').replace(/^#/, '');
-  var name = h.indexOf('/layout') === 0 ? 'layout' : (h.indexOf('/misc') === 0 ? 'misc' :
-             (h.indexOf('/serial') === 0 ? 'serial' : (h.indexOf('/perfmon') === 0 ? 'perfmon' : 'home')));
+  var name = routeNameNow();
+  /* 线上主站 → 自动跳到本机桥页面（同一页面，自动连接），不再需要单独打开本地网址 */
+  if((name === 'serial' || name === 'perfmon' || name === 'tf') && !isBridgeOrigin()){
+    bridgeGoLocal(name === 'serial' ? 'ssh' : name, name !== 'tf');
+    return;
+  }
   enterCollection(name === 'misc' ? 'misc' : 'dieshot');   /* 写操作目标随版块切换 */
   Array.prototype.forEach.call(document.querySelectorAll('.view'), function(v){
     v.classList.toggle('is-active', v.id === 'view-' + name);
   });
+  var navId = navIdForName(name);
   Array.prototype.forEach.call(document.querySelectorAll('.nav-item'), function(a){
-    a.classList.toggle('is-current', a.dataset.nav === name);
+    a.classList.toggle('is-current', a.dataset.nav === navId);
   });
   if(name === 'layout'){ renderGallery(); }
   else if(name === 'misc'){ renderMiscWall(); }
-  else if(name === 'serial'){ serEnter(); }   /* 串口页：懒加载终端、按需适配尺寸 */
+  else if(name === 'serial'){ serEnter(); }   /* SSH 终端页：懒加载终端、按需适配尺寸 */
   else if(name === 'perfmon'){ if(typeof perfmonEnter === 'function') perfmonEnter(); }
+  else if(name === 'tf'){ if(typeof tfEnter === 'function') tfEnter(); }
   else { renderHome(); }
-  if(name !== 'serial') serLeave();           /* 离开串口页即断开：COM 口是独占的 */
+  if(name !== 'serial') serLeave();           /* 离开 SSH 终端页即断开 */
   if(name !== 'perfmon' && typeof perfmonLeave === 'function') perfmonLeave();
+  if(name !== 'tf' && typeof tfLeave === 'function') tfLeave();
   syncDock();                            /* 底部 Dock 高亮当前版块 */
   if(L2D_EDIT && L2D_EDIT.editing && name !== 'home') l2dEditClose(true);  /* 离开首页 = 认可改动 */
   l2dShow(name === 'home');          /* 桌宠仅首页显示 */
@@ -4455,11 +4700,7 @@ function serSaveCfg(patch){
   return c;
 }
 function sshBridgeHost(){
-  try{
-    var h = String(location.hostname || '').toLowerCase();
-    if((location.protocol === 'http:' || location.protocol === 'https:') &&
-       (h === '127.0.0.1' || h === 'localhost') && String(location.port) === '8765') return location.host;
-  }catch(e){}
+  if(isBridgeOrigin()) return location.host;
   return '127.0.0.1:8765';
 }
 function sshBridgeUrl(cfg, cols, rows){
@@ -4469,7 +4710,8 @@ function sshBridgeUrl(cfg, cols, rows){
           '&pass=' + encodeURIComponent(cfg.pass) +
           '&cols=' + encodeURIComponent(cols || 100) +
           '&rows=' + encodeURIComponent(rows || 30);
-  return 'ws://' + sshBridgeHost() + '/ssh?' + q;
+  var proto = (location.protocol === 'https:' && isBridgeOrigin()) ? 'wss://' : 'ws://';
+  return proto + sshBridgeHost() + '/ssh?' + q;
 }
 function sshReadCfg(prefix){
   var cfg = serCfg();
@@ -4483,7 +4725,9 @@ function sshReadCfg(prefix){
 }
 function sshSyncFields(){
   var cfg = serCfg();
-  [['serSshHost','serSshPort','serSshUser','serSshPass'], ['pmSshHost','pmSshPort','pmSshUser','pmSshPass']].forEach(function(ids){
+  [['serSshHost','serSshPort','serSshUser','serSshPass'],
+   ['pmSshHost','pmSshPort','pmSshUser','pmSshPass'],
+   ['tfSshHost','tfSshPort','tfSshUser','tfSshPass']].forEach(function(ids){
     if($(ids[0])) $(ids[0]).value = cfg.host;
     if($(ids[1])) $(ids[1]).value = String(cfg.port);
     if($(ids[2])) $(ids[2]).value = cfg.user;
@@ -4835,6 +5079,7 @@ function serEnsureUI(){
 
 /* ---------- 页面进出 ---------- */
 function serEnter(){
+  if(!isBridgeOrigin()){ bridgeGoLocal('ssh', true); return; }
   if(!serSupported()){
     var txt = $('serLockText');
     serText(txt, '浏览器不支持 WebSocket。');
@@ -4848,7 +5093,16 @@ function serEnter(){
   serLoadLibs().then(function(){
     serMakeTerm();
     serFit();
-    if(!SER.connected) serHint('SSH 未连接。');
+    var auto = hashAutoFlag();
+    if(auto) clearHashAuto();
+    if(!SER.connected){
+      if(auto){
+        serHint('正在经本机 SSH 桥连接开发板…');
+        setTimeout(function(){ if(!SER.connected) serConnect(); }, 30);
+      }else{
+        serHint('点击「连接」经本机 SSH 桥连接开发板。');
+      }
+    }
   }).catch(function(){
     serHint('终端组件加载失败。', true);
   });
@@ -4882,13 +5136,14 @@ function serFail(e){
   if(/认证失败|authentication|用户名或密码/i.test(m)){
     serHint('SSH 认证失败：请检查用户名/密码。', true);
   }else if(/超时|桥|WebSocket|127\.0\.0\.1:8765|ECONNREFUSED|无法连接本地/i.test(m)){
-    serHint('无法连接本地 SSH 桥：' + m + '。请先运行 node tools/ssh-bridge/server.js 并打开 http://127.0.0.1:8765/ 。', true);
+    serHint('无法连接本机 SSH 桥：' + m + '。请确认本机已运行 tools/ssh-bridge。', true);
   }else{
     serHint('SSH 连接失败：' + m, true);
   }
 }
 async function serConnect(){
   if(SER.connected){ serHint('已经连上了，请先断开。', true); return; }
+  if(!isBridgeOrigin()){ bridgeGoLocal('ssh', true); return; }
   if(!serSupported()){ serEnter(); return; }
   var cfg = sshReadCfg('ser');
   var btn = $('serConnect');
@@ -5193,12 +5448,358 @@ function serPushSize(quiet, force){
   if(!quiet) serHint('已发送窗口尺寸 ' + c + '×' + r + '。');
 }
 
+/* ---------- TF 卡文件传输（#/tf）：本机 SSH 桥 → SFTP → /mnt/tf ----------
+   文件从浏览器 POST 到本机桥（流式），桥通过 SSH/SFTP 写到开发板 TF 卡。
+   必须在本机桥页面（http://127.0.0.1:8765/）使用；上传队列串行执行。 */
+var TF_STORE = 'layout.tf';
+var TF_FAT32_MAX = 4294967295;
+var TF = { uiReady:false, status:null, seq:0, busy:false, queue:[] };
+
+function tfL(zh, en){ return LANG === 'en' ? en : zh; }
+function tfFmtBytes(n){
+  n = Number(n);
+  if(!isFinite(n) || n < 0) return '—';
+  if(n < 1024) return Math.round(n) + ' B';
+  if(n < 1048576) return (n / 1024).toFixed(1) + ' KB';
+  if(n < 1073741824) return (n / 1048576).toFixed(1) + ' MB';
+  return (n / 1073741824).toFixed(1) + ' GB';
+}
+function tfFmtTime(sec){
+  sec = Number(sec);
+  if(!isFinite(sec) || sec <= 0) return '';
+  var d = new Date(sec * 1000);
+  var p = function(n){ return (n < 10 ? '0' : '') + n; };
+  return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) + ' ' + p(d.getHours()) + ':' + p(d.getMinutes());
+}
+function tfHint(msg, warn){
+  var el = $('tfHint'); if(!el) return;
+  el.textContent = msg || '';
+  el.classList.toggle('is-warn', !!warn);
+}
+function tfSetStat(text, on){
+  var el = $('tfStat'); if(el) el.textContent = text || '';
+  var dot = $('tfDot'); if(dot) dot.classList.toggle('is-on', !!on);
+}
+function tfSaveState(){
+  try{
+    localStorage.setItem(TF_STORE, JSON.stringify({
+      dir: $('tfSubdir') ? $('tfSubdir').value.trim() : '',
+      overwrite: !!($('tfOverwrite') && $('tfOverwrite').checked)
+    }));
+  }catch(e){}
+}
+function tfLoadState(){
+  try{
+    var s = JSON.parse(localStorage.getItem(TF_STORE) || 'null');
+    if(s && typeof s === 'object'){
+      if($('tfSubdir') && typeof s.dir === 'string') $('tfSubdir').value = s.dir;
+      if($('tfOverwrite') && typeof s.overwrite === 'boolean') $('tfOverwrite').checked = s.overwrite;
+    }
+  }catch(e){}
+}
+function tfDirText(rel){ return rel ? ('/mnt/tf/' + rel) : '/mnt/tf'; }
+function tfGetDir(){ return $('tfSubdir') ? $('tfSubdir').value.trim() : ''; }
+
+function tfRenderFiles(d){
+  var box = $('tfFiles'); if(!box) return;
+  box.innerHTML = '';
+  if($('tfListPath')) $('tfListPath').textContent = (d && d.dirAbs) ? d.dirAbs : tfDirText(d && d.dir);
+  var entries = (d && d.entries) || [];
+  if(!entries.length){
+    var msg = (d && d.dirExists === false)
+      ? tfL('这个子目录还不存在，上传时会自动创建','This subfolder does not exist yet — it will be created on upload.')
+      : tfL('这个目录里还没有文件','No files in this folder yet.');
+    box.appendChild(el('div', 'tf-empty', msg));
+    return;
+  }
+  entries.forEach(function(en){
+    var row = el(en.isDir ? 'button' : 'div', 'tf-file' + (en.isDir ? ' is-dir' : ''));
+    if(en.isDir) row.type = 'button';
+    row.appendChild(el('span', 'tf-file-ic', en.isDir ? 'DIR' : 'FILE'));
+    var nm = el('span', 'tf-file-name', en.name); nm.title = en.name; row.appendChild(nm);
+    row.appendChild(el('span', 'tf-file-meta', en.isDir ? tfL('文件夹','Folder') : (tfFmtBytes(en.size) + (en.mtime ? ' · ' + tfFmtTime(en.mtime) : ''))));
+    if(en.isDir){
+      row.addEventListener('click', function(){
+        if($('tfSubdir')) $('tfSubdir').value = d.dir ? (d.dir + '/' + en.name) : en.name;
+        tfSaveState();
+        tfRefreshStatus();
+      });
+    }
+    box.appendChild(row);
+  });
+}
+function tfApplyStatus(d){
+  if(!d) return;
+  if(d.mounted){
+    tfSetStat(tfL('已挂载','Mounted') + (d.fstype ? ' · ' + d.fstype : ''), true);
+    var mountAbs = d.mount || '/mnt/tf';
+    if($('tfMount')) $('tfMount').textContent = (d.source ? d.source + ' → ' : '') + mountAbs + (d.fstype ? ' (' + d.fstype + ')' : '');
+    var avail = Number(d.avail), size = Number(d.size), used = Number(d.used);
+    if(isFinite(size) && size > 0){
+      if($('tfSpace')) $('tfSpace').textContent = tfL('可用 ','Free ') + tfFmtBytes(avail) + ' / ' + tfFmtBytes(size);
+      var u = isFinite(used) ? used : (size - avail);
+      var pct = Math.min(100, Math.max(0, Math.round(u / size * 100)));
+      if($('tfUsageFill')) $('tfUsageFill').style.width = pct + '%';
+    }else{
+      if($('tfSpace')) $('tfSpace').textContent = '';
+      if($('tfUsageFill')) $('tfUsageFill').style.width = '0%';
+    }
+    tfRenderFiles(d);
+  }else{
+    tfSetStat(tfL('TF 卡未挂载','TF card not mounted'), false);
+    if($('tfMount')) $('tfMount').textContent = tfL('未检测到挂载在 /mnt/tf 的 TF 卡','No TF card mounted at /mnt/tf');
+    if($('tfSpace')) $('tfSpace').textContent = '';
+    if($('tfUsageFill')) $('tfUsageFill').style.width = '0%';
+    tfRenderFiles({ entries: [], dir: d.dir || '', dirAbs: d.dirAbs || '/mnt/tf', dirExists: true });
+  }
+  var sub = $('tfDropSub');
+  if(sub){
+    var zh = d.fstype === 'vfat'
+      ? '支持多文件 · 默认自动重命名 · 单个文件最大 4 GB（FAT32）'
+      : '支持多文件 · 默认自动重命名';
+    sub.textContent = tr(zh);
+    if(sub.firstChild) sub.firstChild._zh = zh;
+  }
+}
+async function tfRefreshStatus(){
+  if(!isBridgeOrigin()) return;
+  var seq = ++TF.seq;
+  var cfg = sshReadCfg('tf');
+  tfSetStat(tfL('连接中…','Connecting…'), false);
+  try{
+    var r = await fetch('/api/tf/status', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ host: cfg.host, port: cfg.port, user: cfg.user, pass: cfg.pass, dir: tfGetDir() })
+    });
+    var data = null; try{ data = await r.json(); }catch(e){}
+    if(seq !== TF.seq) return;
+    if(!r.ok || !data || !data.ok) throw new Error((data && data.error) || ('HTTP ' + r.status));
+    TF.status = data;
+    tfApplyStatus(data);
+  }catch(e){
+    if(seq !== TF.seq) return;
+    TF.status = null;
+    var msg2 = (e && e.message) || String(e);
+    tfSetStat(tfL('连接失败','Connection failed'), false);
+    if($('tfMount')) $('tfMount').textContent = tfL('无法读取 TF 卡状态：','Cannot read TF card status: ') + msg2;
+    if($('tfSpace')) $('tfSpace').textContent = '';
+    if($('tfUsageFill')) $('tfUsageFill').style.width = '0%';
+    var box = $('tfFiles');
+    if(box){ box.innerHTML = ''; box.appendChild(el('div', 'tf-empty', tfL('无法读取 TF 卡文件列表','Cannot read the TF card file list'))); }
+    tfHint(tfL('无法读取 TF 卡状态：','Cannot read TF card status: ') + msg2, true);
+  }
+}
+
+function tfQueueRow(item){
+  var row = el('div', 'tf-row');
+  var head = el('div', 'tf-row-head');
+  var nm = el('span', 'tf-row-name', item.name); nm.title = item.name;
+  var st = el('span', 'tf-row-state');
+  var btn = el('button', 'btn ghost sm tf-row-x'); btn.type = 'button';
+  head.appendChild(nm); head.appendChild(st); head.appendChild(btn);
+  var bar = el('div', 'tf-row-bar'); var fill = el('div', 'tf-row-fill'); bar.appendChild(fill);
+  var sub = el('div', 'tf-row-sub'); var spd = el('span'); var dst = el('span'); sub.appendChild(spd); sub.appendChild(dst);
+  row.appendChild(head); row.appendChild(bar); row.appendChild(sub);
+  item._ui = { row:row, state:st, btn:btn, fill:fill, spd:spd, dst:dst };
+  btn.addEventListener('click', function(){
+    if(item.status === 'wait'){ item.status = 'cancel'; item.err = tfL('已取消','Cancelled'); tfRowUpdate(item); }
+    else if(item.status === 'up'){ try{ if(item.xhr) item.xhr.abort(); }catch(e){} }
+    else tfRemoveItem(item);
+  });
+  return row;
+}
+function tfRowUpdate(item){
+  var ui = item._ui; if(!ui) return;
+  var pct = Math.max(0, Math.min(100, Math.round((item.progress || 0) * 100)));
+  ui.row.classList.toggle('is-ok', item.status === 'ok');
+  ui.row.classList.toggle('is-err', item.status === 'err');
+  ui.fill.style.width = (item.status === 'ok' ? 100 : (item.status === 'wait' || item.status === 'cancel' ? 0 : pct)) + '%';
+  var state = '';
+  if(item.status === 'wait'){
+    state = tfL('等待上传','Queued'); ui.btn.textContent = tfL('取消','Cancel');
+    ui.spd.textContent = tfFmtBytes(item.size); ui.dst.textContent = '→ ' + tfDirText(item.dir);
+  }else if(item.status === 'up'){
+    state = tfL('上传中 ','Uploading ') + pct + '%'; ui.btn.textContent = tfL('取消','Cancel');
+    ui.spd.textContent = tfFmtBytes(item.loaded || Math.round(item.size * (item.progress || 0))) + ' / ' + tfFmtBytes(item.size) + (item.speed ? ' · ' + tfFmtBytes(item.speed) + '/s' : '');
+    ui.dst.textContent = '→ ' + tfDirText(item.dir);
+  }else if(item.status === 'ok'){
+    state = item.renamed ? (tfL('已完成 · 重命名为 ','Done · renamed to ') + item.savedName) : tfL('已完成','Done');
+    ui.btn.textContent = tfL('移除','Remove'); ui.spd.textContent = tfFmtBytes(item.size); ui.dst.textContent = '→ ' + (item.savedPath || tfDirText(item.dir));
+  }else if(item.status === 'err'){
+    state = tfL('失败：','Failed: ') + (item.err || tfL('未知错误','Unknown error'));
+    ui.btn.textContent = tfL('移除','Remove'); ui.spd.textContent = tfFmtBytes(item.size); ui.dst.textContent = '→ ' + tfDirText(item.dir);
+  }else{
+    state = tfL('已取消','Cancelled'); ui.btn.textContent = tfL('移除','Remove'); ui.spd.textContent = tfFmtBytes(item.size); ui.dst.textContent = '→ ' + tfDirText(item.dir);
+  }
+  ui.state.textContent = state; ui.state.title = state;
+}
+function tfRemoveItem(item){
+  if(item._ui && item._ui.row && item._ui.row.parentNode) item._ui.row.parentNode.removeChild(item._ui.row);
+  var i = TF.queue.indexOf(item); if(i >= 0) TF.queue.splice(i, 1);
+  if($('tfQueueWrap')) $('tfQueueWrap').classList.toggle('hidden', !TF.queue.length);
+}
+function tfClearDone(){
+  TF.queue.slice().forEach(function(item){
+    if(item.status === 'ok' || item.status === 'err' || item.status === 'cancel') tfRemoveItem(item);
+  });
+}
+function tfUploadOne(item){
+  item.status = 'up'; item.progress = 0; item.loaded = 0; item.speed = 0; item.err = '';
+  tfRowUpdate(item);
+  return new Promise(function(resolve){
+    var cfg = sshReadCfg('tf');
+    var ow = !!($('tfOverwrite') && $('tfOverwrite').checked);
+    var q = new URLSearchParams();
+    q.set('host', cfg.host); q.set('port', String(cfg.port)); q.set('user', cfg.user); q.set('pass', cfg.pass);
+    q.set('dir', item.dir || ''); q.set('name', item.name); q.set('overwrite', ow ? '1' : '0');
+    var xhr = new XMLHttpRequest();
+    item.xhr = xhr;
+    var lastLoaded = 0, lastAt = Date.now();
+    xhr.open('POST', '/api/tf/upload?' + q.toString(), true);
+    xhr.setRequestHeader('Content-Type', 'application/octet-stream');
+    xhr.upload.onprogress = function(e){
+      if(!e.lengthComputable) return;
+      item.progress = e.total ? (e.loaded / e.total) : 0;
+      item.loaded = e.loaded;
+      var now = Date.now();
+      if(now - lastAt >= 350){
+        item.speed = Math.max(0, (e.loaded - lastLoaded) / ((now - lastAt) / 1000));
+        lastLoaded = e.loaded; lastAt = now;
+      }
+      tfRowUpdate(item);
+    };
+    xhr.onload = function(){
+      item.xhr = null;
+      var data = null; try{ data = JSON.parse(xhr.responseText || '{}'); }catch(e){}
+      if(xhr.status >= 200 && xhr.status < 300 && data && data.ok){
+        item.status = 'ok'; item.progress = 1; item.loaded = item.size;
+        item.savedName = data.name || item.name; item.savedPath = data.path || ''; item.renamed = !!data.renamed;
+        tfRowUpdate(item);
+        tfHint(tfL('上传完成：','Uploaded: ') + (item.savedPath || item.savedName), false);
+        tfRefreshStatus();
+      }else{
+        item.status = 'err'; item.err = (data && (data.error || data.message)) || ('HTTP ' + xhr.status);
+        tfRowUpdate(item);
+        tfHint(tfL('上传失败：','Upload failed: ') + item.err, true);
+      }
+      resolve();
+    };
+    xhr.onerror = function(){
+      item.xhr = null;
+      if(item.status !== 'cancel'){
+        item.status = 'err'; item.err = tfL('网络错误或本机桥已断开','Network error or local bridge disconnected');
+        tfRowUpdate(item); tfHint(tfL('上传失败：','Upload failed: ') + item.err, true);
+      }
+      resolve();
+    };
+    xhr.onabort = function(){
+      item.xhr = null;
+      if(item.status !== 'cancel'){ item.status = 'cancel'; item.err = tfL('已取消','Cancelled'); }
+      tfRowUpdate(item);
+      resolve();
+    };
+    xhr.send(item.file);
+  });
+}
+function tfPumpQueue(){
+  if(TF.busy) return;
+  var next = null;
+  for(var i = 0; i < TF.queue.length; i++){
+    if(TF.queue[i].status === 'wait'){ next = TF.queue[i]; break; }
+  }
+  if(!next) return;
+  TF.busy = true;
+  tfUploadOne(next).then(function(){ TF.busy = false; tfPumpQueue(); }, function(){ TF.busy = false; tfPumpQueue(); });
+}
+function tfAddFiles(list){
+  var files = Array.prototype.slice.call(list || []);
+  if(!files.length) return;
+  if(!isBridgeOrigin()){ bridgeGoLocal('tf', true); return; }
+  var dir = tfGetDir();
+  files.forEach(function(f){
+    var item = {
+      file: f, name: f.name || 'file', size: Number(f.size) || 0, dir: dir,
+      status: 'wait', progress: 0, loaded: 0, speed: 0, err: '',
+      savedName: '', savedPath: '', renamed: false, xhr: null
+    };
+    var max = (TF.status && TF.status.fstype && TF.status.fstype !== 'vfat') ? Number.MAX_SAFE_INTEGER : TF_FAT32_MAX;
+    if(item.size > max){ item.status = 'err'; item.err = tfL('FAT32 单个文件不能超过 4 GB','FAT32 files cannot exceed 4 GB'); }
+    TF.queue.push(item);
+    if($('tfQueue')){
+      $('tfQueue').appendChild(tfQueueRow(item));
+      tfRowUpdate(item);
+    }
+  });
+  if($('tfQueueWrap')) $('tfQueueWrap').classList.toggle('hidden', !TF.queue.length);
+  tfHint('');
+  tfPumpQueue();
+}
+function tfEnsureUI(){
+  if(TF.uiReady) return;
+  TF.uiReady = true;
+  ['tfSshHost','tfSshPort','tfSshUser','tfSshPass'].forEach(function(id){
+    var inp = $(id); if(!inp) return;
+    inp.addEventListener('change', function(){ sshReadCfg('tf'); sshSyncFields(); tfRefreshStatus(); });
+    inp.addEventListener('keydown', function(e){
+      if(e.key === 'Enter'){ e.preventDefault(); sshReadCfg('tf'); sshSyncFields(); tfRefreshStatus(); }
+    });
+  });
+  var subdir = $('tfSubdir');
+  if(subdir){
+    subdir.addEventListener('change', function(){ tfSaveState(); tfRefreshStatus(); });
+    subdir.addEventListener('keydown', function(e){
+      if(e.key === 'Enter'){ e.preventDefault(); tfSaveState(); tfRefreshStatus(); }
+    });
+  }
+  var ow = $('tfOverwrite'); if(ow) ow.addEventListener('change', tfSaveState);
+  var refresh = $('tfRefresh'); if(refresh) refresh.addEventListener('click', function(){ tfRefreshStatus(); });
+  var pick = $('tfPick'), file = $('tfFile'), drop = $('tfDrop');
+  function choose(){
+    if(!isBridgeOrigin()){ bridgeGoLocal('tf', true); return; }
+    if(file){ file.value = ''; file.click(); }
+  }
+  if(pick) pick.addEventListener('click', function(e){ e.stopPropagation(); choose(); });
+  if(drop) drop.addEventListener('click', function(e){
+    if(e.target && e.target.closest && e.target.closest('button,input')) return;
+    choose();
+  });
+  if(file) file.addEventListener('change', function(){ tfAddFiles(this.files); this.value = ''; });
+  if(drop){
+    ['dragenter','dragover'].forEach(function(ev){
+      drop.addEventListener(ev, function(e){ e.preventDefault(); e.stopPropagation(); drop.classList.add('is-over'); });
+    });
+    ['dragleave','dragend'].forEach(function(ev){
+      drop.addEventListener(ev, function(e){
+        e.preventDefault(); e.stopPropagation();
+        if(!e.relatedTarget || !drop.contains(e.relatedTarget)) drop.classList.remove('is-over');
+      });
+    });
+    drop.addEventListener('drop', function(e){
+      e.preventDefault(); e.stopPropagation(); drop.classList.remove('is-over');
+      if(e.dataTransfer && e.dataTransfer.files) tfAddFiles(e.dataTransfer.files);
+    });
+  }
+  var clearBtn = $('tfClearDone'); if(clearBtn) clearBtn.addEventListener('click', tfClearDone);
+  tfLoadState();
+  sshSyncFields();
+}
+function tfEnter(){
+  if(!isBridgeOrigin()){ bridgeGoLocal('tf', true); return; }
+  tfEnsureUI();
+  if(hashAutoFlag()) clearHashAuto();
+  tfHint('');
+  tfRefreshStatus();
+}
+function tfLeave(){ /* 上传由页面内 XHR 维持，切换版块不强制中断 */ }
+
 /* ---------- 移动端底部 Dock（由 NAV 数据生成） ---------- */
 var DOCK_ICONS = {
   home: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M4 11l8-7 8 7"/><path d="M6 10v9h12v-9"/></svg>',
   layout: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="7" height="7" rx="2"/><rect x="13" y="13" width="7" height="7" rx="2"/></svg>',
   misc: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M3 15l5-4 4 3 3-2 6 4"/></svg>',
   serial: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M7 9l3 3-3 3"/><path d="M13 15h4"/></svg>',
+  tf: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h5l2 2h7a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M12 11v5M9.5 13.5L12 11l2.5 2.5"/></svg>',
   perfmon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 13h4l2.5-7 4 12 3-8H21"/></svg>'
 };
 function buildDock(){
@@ -5206,7 +5807,7 @@ function buildDock(){
   if(!inner) return;
   Array.prototype.forEach.call(inner.querySelectorAll('.dock-item'), function(n){ n.remove(); });
   NAV.forEach(function(n){
-    if((n.id === 'serial' || n.id === 'perfmon') && !serSupported()) return;
+    if(n.id === 'serial' && !serSupported()) return;
     var a = el('a', 'dock-item');
     a.href = n.href;
     a.dataset.nav = n.id;
@@ -5221,9 +5822,7 @@ function buildDock(){
 function syncDock(){
   var inner = $('dockInner');
   if(!inner) return;
-  var h = (location.hash || '#/').replace(/^#/, '');
-  var name = h.indexOf('/layout') === 0 ? 'layout' : (h.indexOf('/misc') === 0 ? 'misc' :
-             (h.indexOf('/serial') === 0 ? 'serial' : (h.indexOf('/perfmon') === 0 ? 'perfmon' : 'home')));
+  var name = navIdForName(routeNameNow());
   var on = null;
   Array.prototype.forEach.call(inner.querySelectorAll('.dock-item'), function(o){
     var isOn = o.dataset.nav === name;
@@ -6564,6 +7163,7 @@ function pmBindUI(){
 }
 
 function pmEnter(){
+  if(!isBridgeOrigin()){ bridgeGoLocal('perfmon', true); return; }
   var lock = $('pmLock'), body = $('pmBody');
   if(!pmSupported()){
     if(lock) lock.classList.remove('hidden');
@@ -6577,7 +7177,17 @@ function pmEnter(){
   pmUpdateUI(!!PM.connected);
   setTimeout(function(){ pmDrawChart(); }, 60);
 }
-function perfmonEnter(){ pmEnter(); }
+function perfmonEnter(){
+  if(!isBridgeOrigin()){ bridgeGoLocal('perfmon', true); return; }
+  pmEnter();
+  if(hashAutoFlag()){
+    clearHashAuto();
+    if(!PM.connected && !PM.connecting){
+      pmHint('正在经本机 SSH 桥连接开发板…');
+      setTimeout(function(){ if(!PM.connected && !PM.connecting) pmConnect(); }, 30);
+    }
+  }
+}
 function perfmonLeave(){
   pmCloseDD();
   if(PM.connected || PM.ws || PM.connecting) pmDisconnect(true);
@@ -6631,6 +7241,7 @@ async function pmStartStream(){
 
 async function pmConnect(){
   if(PM.connected || PM.connecting) return;
+  if(!isBridgeOrigin()){ bridgeGoLocal('perfmon', true); return; }
   if(!pmSupported()){ pmEnter(); return; }
   PM.connecting = true;
   var cfg = sshReadCfg('pm');
@@ -7298,9 +7909,10 @@ window.__syncStackGlass = syncStackGlass;
 /* 按路由挂载/释放玻璃：隐藏页面的 WebGL 上下文必须真的销毁，
    否则 iPad 上 8 个上下文很容易被顶掉，底栏和 Live2D 就一起没了。 */
 function routeName() {
-  const h = (location.hash || '#/').replace(/^#/, '');
+  const h = (location.hash || '#/').replace(/^#/, '').split('?')[0];
   return h.indexOf('/layout') === 0 ? 'layout' : h.indexOf('/misc') === 0 ? 'misc'
-    : h.indexOf('/serial') === 0 ? 'serial' : h.indexOf('/perfmon') === 0 ? 'perfmon' : 'home';
+    : (h.indexOf('/serial') === 0 || h.indexOf('/ssh') === 0) ? 'serial'
+    : h.indexOf('/perfmon') === 0 ? 'perfmon' : h.indexOf('/tf') === 0 ? 'tf' : 'home';
 }
 function syncRouteGlass(name) {
   name = name || routeName();
