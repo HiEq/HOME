@@ -5459,6 +5459,11 @@ function resetTurnstile(){
 function initGate(){
   var gate = $('gate');
   if(!gate) return;
+  /* 本机 SSH 桥 / 本机直开：不需要进站人机验证（Turnstile 只绑 pages.dev 域名） */
+  try{
+    var hn = String(location.hostname || '').toLowerCase();
+    if(hn === '127.0.0.1' || hn === 'localhost' || hn === '::1' || location.protocol === 'file:') return;
+  }catch(e){}
   var stamp = 0;
   try{ stamp = parseInt(localStorage.getItem('layout.human') || '0', 10) || 0; }catch(e){}
   if(stamp && (Date.now() - stamp) < 24 * 3600 * 1000) return;   /* 24 小时内已验过 */
