@@ -1125,6 +1125,8 @@ html.kbd .dock-item:focus-visible{outline:none;box-shadow:inset 0 0 0 2px var(--
   transform:scale(.92) translateY(8px);transform-origin:bottom left;
 }
 .ser-bg-dd .dd-menu.is-open{transform:none}
+/* WebGL 液态玻璃自己会画折射和边缘高光；菜单顶部的旧白色高光渐变不再叠加，避免顶部发白 */
+.ser-bg-dd .dd-menu[data-liquid-glass="webgl"]::before{display:none}
 /* 滚动放在内层：LiquidGlass 画布挂在菜单本体上，滚动选项时玻璃不会跟着滚走 */
 .ser-bg-dd .dd-scroll{
   position:relative;z-index:1;max-height:min(342px,calc(50vh - 12px));
