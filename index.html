@@ -5165,14 +5165,26 @@ function serBgLoad(){
   }).then(function(){ SBG.loading = null; });
   return SBG.loading;
 }
+function serBgMenuGlass(menu, on){
+  try{
+    if(!menu || !window.__wantGlass) return;
+    var list = document.querySelectorAll('.ser-bg-dd .dd-menu');
+    var idx = Array.prototype.indexOf.call(list, menu);
+    if(idx >= 0) window.__wantGlass('.ser-bg-dd .dd-menu#' + idx, !!on);
+  }catch(e){}
+}
+function serBgCloseAllMenus(){
+  var panel = $('serBgPanel'); if(!panel) return;
+  Array.prototype.forEach.call(panel.querySelectorAll('.dd-menu'), function(m){
+    m.classList.remove('is-open');
+    serBgMenuGlass(m, false);
+  });
+  Array.prototype.forEach.call(panel.querySelectorAll('.dd-btn'), function(b){ b.setAttribute('aria-expanded', 'false'); });
+}
 function serBgBind(){
   var file = $('serBgFile'); if(!file) return;
   var panel = $('serBgPanel'), btn = $('serBgBtn');
-  function closeBgDD(){
-    if(!panel) return;
-    Array.prototype.forEach.call(panel.querySelectorAll('.dd-menu'), function(m){ m.classList.remove('is-open'); });
-    Array.prototype.forEach.call(panel.querySelectorAll('.dd-btn'), function(b){ b.setAttribute('aria-expanded', 'false'); });
-  }
+  function closeBgDD(){ serBgCloseAllMenus(); }
   function bindDd(btnId, menuId, onPick){
     var b = $(btnId), m = $(menuId);
     if(!b || !m) return;
@@ -5180,7 +5192,11 @@ function serBgBind(){
       e.stopPropagation();
       var open = m.classList.contains('is-open');
       closeBgDD();
-      if(!open){ m.classList.add('is-open'); b.setAttribute('aria-expanded', 'true'); }
+      if(!open){
+        m.classList.add('is-open');
+        b.setAttribute('aria-expanded', 'true');
+        serBgMenuGlass(m, true);
+      }
     });
     Array.prototype.forEach.call(m.querySelectorAll('.dd-opt'), function(opt){
       opt.addEventListener('click', function(e){
@@ -5661,6 +5677,7 @@ function serToggleFocus(on){
 }
 function serLeave(){
   SER.hidTail = ''; SER.hidCut = false;
+  if(typeof serBgCloseAllMenus === 'function') serBgCloseAllMenus();
   if(SER.connected || SER.ws) serDisconnect(true);
   var p = document.querySelector('.serial-panel');
   if(p && p.classList.contains('is-focus')){
@@ -8318,12 +8335,12 @@ import { LiquidGlass } from './vendor/liquid-glass/index.js';
 const isTouch = ((navigator.maxTouchPoints || 0) > 0)
   || (typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches);
 const GLASS_SELECTORS = ['.nav', '.toolbar', '.dock', 'footer', '.home-title', '.glass-btn', '.lb-bar',
-  '.megamenu', '.l2d-tab', '.l2d-gear', '.l2d-editbar'];
-const GLASS_TINT = { '.nav': 0.5, '.toolbar': 0.5, '.dock': 0.5, 'footer': 0.5, '.home-title': 0.5, '.glass-btn': 0.5, '.lb-bar': 0.55, '.megamenu': 0.82 };
-const GLASS_FROST = { '.nav': 0.16, '.toolbar': 0.16, '.dock': 0.16, 'footer': 0.16, '.lb-bar': 0.1, '.megamenu': 0.26, '.l2d-tab': 0.14, '.l2d-gear': 0.14, '.l2d-editbar': 0.2 };
+  '.megamenu', '.l2d-tab', '.l2d-gear', '.l2d-editbar', '.ser-bg-dd .dd-menu'];
+const GLASS_TINT = { '.nav': 0.5, '.toolbar': 0.5, '.dock': 0.5, 'footer': 0.5, '.home-title': 0.5, '.glass-btn': 0.5, '.lb-bar': 0.55, '.megamenu': 0.82, '.ser-bg-dd .dd-menu': 0.78 };
+const GLASS_FROST = { '.nav': 0.16, '.toolbar': 0.16, '.dock': 0.16, 'footer': 0.16, '.lb-bar': 0.1, '.megamenu': 0.26, '.l2d-tab': 0.14, '.l2d-gear': 0.14, '.l2d-editbar': 0.2, '.ser-bg-dd .dd-menu': 0.22 };
 /* 按需挂载：这些元素平时是隐藏/收起的，常驻会白白多吃几个 WebGL 上下文
    （iPad 限额很低）。只在真正显示时创建，收起就销毁。 */
-const GLASS_DEMAND = new Set(['.megamenu', '.l2d-tab', '.l2d-gear', '.l2d-editbar']);
+const GLASS_DEMAND = new Set(['.megamenu', '.l2d-tab', '.l2d-gear', '.l2d-editbar', '.ser-bg-dd .dd-menu']);
 /* 底栏面积小、边上就是选中胶囊：默认的镜面高光会压到胶囊左上角。
    只给 .dock 降低高光/反射，保留折射和磨砂，避免那块莫名的白斑。 */
 const GLASS_MATERIAL = { '.dock': { highlight: 0, reflection: 0, rim: 0, hairline: 0 } };
