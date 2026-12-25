@@ -2157,9 +2157,6 @@ var EN = {
   'FPGA终端':'FPGA Terminal', 'SSH终端':'SSH Terminal', 'TF卡':'TF Card',
   'FPGA 工具':'FPGA tools',
   'SSH 终端':'SSH Terminal', 'TF 卡':'TF Card', 'NPU 监测':'NPU Monitor',
-  '经本机 SSH 桥连接开发板，真彩终端':'Connect to the board through the local SSH bridge with true-color terminal.',
-  '把电脑上的文件上传到板子 TF 卡':'Upload files from your PC to the board TF card.',
-  'NPU / MicroBlaze / 系统实时监测':'Real-time NPU / MicroBlaze / system monitoring.',
   'SSH 地址':'SSH host', '端口':'Port', '用户':'User', '密码':'Password',
   '选择设备':'Choose device', '串口设备':'Serial device', '波特率':'Baud rate',
   '连接':'Connect', '断开':'Disconnect', '未连接':'Not connected', '已断开 SSH。':'SSH disconnected.',
@@ -2921,9 +2918,9 @@ var NAV = [
   {id:'serial', label:'FPGA', href:'#/ssh', menu:{
       title:'FPGA 工具',
       links:[
-        {id:'serial', name:'SSH 终端', href:'#/ssh', desc:'经本机 SSH 桥连接开发板，真彩终端'},
-        {id:'tf',     name:'TF 卡',   href:'#/tf',  desc:'把电脑上的文件上传到板子 TF 卡'},
-        {id:'perfmon',name:'NPU 监测', href:'#/perfmon', desc:'NPU / MicroBlaze / 系统实时监测'}
+        {id:'serial', name:'SSH 终端', href:'#/ssh'},
+        {id:'tf',     name:'TF 卡',   href:'#/tf'},
+        {id:'perfmon',name:'NPU 监测', href:'#/perfmon'}
       ]
   }}
   /* 以后新增版块：在这里追加一项，并新建对应的视图区块 */
@@ -2986,7 +2983,7 @@ function openMenu(n){
     }
     var box = el('div');
     box.appendChild(el('div','mm-name', t(l.name)));
-    box.appendChild(el('div','mm-desc', fmtTpl(t(l.desc))));
+    if(l.desc) box.appendChild(el('div','mm-desc', fmtTpl(t(l.desc))));
     card.appendChild(th); card.appendChild(box);
     card.addEventListener('click', closeMenu);
     grid.appendChild(card);
