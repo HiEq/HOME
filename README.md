@@ -59,7 +59,7 @@
 桌面端在顶栏 **FPGA** 下拉菜单进入三个子页面；移动端不额外占用 Dock，进入 **FPGA** 后通过页面顶部标签切换（SSH 终端 / TF 卡 / NPU 监测）。
 
 - **免手动打开本地网页**：线上主站是 HTTPS，浏览器会拦截页面直接访问本机 `127.0.0.1` / `ws://`（混合内容 + Local Network Access）。在线上主站点击 FPGA 任一子页面时，会自动跳转到本机桥页面（同一份 `index.html`）`http://127.0.0.1:8765/#/...`，并带上 `?auto=1` 自动建立 SSH/监测连接。
-- **本机桥仍需运行**：
+- **本机桥运行与开机自启**：已配置当前用户登录后自动在后台启动（注册表 `HKCU\Software\Microsoft\Windows\CurrentVersion\Run` 的 `HiEQSSHBridge` → `wscript.exe` 静默运行 `tools\ssh-bridge\start-ssh-bridge-hidden.vbs`，日志追加到 `%LOCALAPPDATA%\Temp\opencode\bridge.out.log`）。也可以手动启动：
   ```bat
   cd C:\Users\wwwmt\Desktop\html
   node tools\ssh-bridge\server.js
