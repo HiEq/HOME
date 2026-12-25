@@ -402,7 +402,12 @@ async function handleTfUpload(req, res, parsed) {
   } catch (e) {
     await cleanupTmp();
     try { req.resume(); } catch (_) {}
-    sendJson(res, 502, { ok: false, error: (e && e.message) || String(e) });
+    let msg = (e && e.message) || String(e);
+    if (/permission denied|EACCES|EPERM/i.test(msg)) {
+      msg = '写入被拒绝（Permission denied）：请确认 SSH 用户为 root，且 TF 卡未只读挂载';
+    }
+    console.error('[tf-upload]', new Date().toISOString(), dirRel || '/', baseName, msg);
+    sendJson(res, 502, { ok: false, error: msg });
   } finally {
     try { if (conn) conn.end(); } catch (e) {}
   }
