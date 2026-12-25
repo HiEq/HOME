@@ -1346,6 +1346,20 @@ footer .fstats b{color:var(--fg)}
 .pm-canvas{display:block;width:100%;height:170px}
 .pm-empty{position:relative;padding:60px 24px;text-align:center;color:var(--fg2);font-size:14px;line-height:1.7}
 .pm-empty h3{color:var(--fg);font-size:18px;margin:12px 0 6px}
+/* 平台公开遥测卡片（#/perfmon 顶部） */
+.tp-cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:6px}
+.tp-card{min-width:0;border-radius:15px;background:var(--bg-alt);box-shadow:inset 0 0 0 1px var(--hairline);padding:12px 15px 11px}
+.tp-k{font-size:12px;color:var(--fg2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tp-v{font-size:24px;line-height:1.15;font-weight:650;letter-spacing:-.025em;margin-top:5px;color:var(--fg);font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tp-v small{font-size:12px;font-weight:500;color:var(--fg2);letter-spacing:0}
+.tp-card.blue .tp-v{color:var(--blue)}
+.tp-card.green .tp-v{color:#30d158}
+.tp-card.orange .tp-v{color:#ff9f0a}
+.tp-s{font-size:11.5px;color:var(--fg3);margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}
+#tpPanel .pm-bar{gap:10px 14px}
+#tpPanel .pm-name .pm-pill{margin-left:4px}
+@media (max-width:820px){.tp-cards{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:420px){.tp-card{padding:10px 12px}.tp-v{font-size:20px}}
 @media (max-width:720px){
   .pm-top{padding:16px 12px 0}
   .pm-panel{margin-bottom:12px}
@@ -1506,7 +1520,7 @@ footer .fstats b{color:var(--fg)}
       <div class="fpga-subnav">
         <a href="#/ssh" class="is-on">SSH 终端</a>
         <a href="#/tf">TF 卡</a>
-        <a href="#/perfmon">NPU 监测</a>
+        <a href="#/perfmon">平台监测</a>
       </div>
       <div class="serial-panel">
         <div class="empty hidden" id="serLock">
@@ -1573,7 +1587,62 @@ footer .fstats b{color:var(--fg)}
       <div class="fpga-subnav">
         <a href="#/ssh">SSH 终端</a>
         <a href="#/tf">TF 卡</a>
-        <a href="#/perfmon" class="is-on">NPU 监测</a>
+        <a href="#/perfmon" class="is-on">平台监测</a>
+      </div>
+      <div class="pm-panel tp-panel" id="tpPanel">
+        <div class="pm-bar">
+          <div class="pm-name">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 13h4l2.5-7 4 12 3-8H21"/></svg>
+            平台实时遥测
+            <span class="pm-pill" id="tpState">加载中</span>
+          </div>
+          <div class="serial-group" style="margin-left:auto">
+            <span class="pm-sub" id="tpUpdated" style="margin:0">等待数据…</span>
+            <button class="btn ghost sm" id="tpRefresh" type="button">刷新</button>
+          </div>
+        </div>
+        <div class="pm-body">
+          <div class="tp-cards">
+            <div class="tp-card blue">
+              <div class="tp-k">NPU 利用率</div>
+              <div class="tp-v"><span id="tpNu">--</span><small>%</small></div>
+              <div class="tp-s"><span id="tpPl">-- MHz</span></div>
+            </div>
+            <div class="tp-card green">
+              <div class="tp-k">有效算力</div>
+              <div class="tp-v"><span id="tpTo">--</span><small> TOPS</small></div>
+              <div class="tp-s">板端实时快照</div>
+            </div>
+            <div class="tp-card orange">
+              <div class="tp-k">XADC 温度</div>
+              <div class="tp-v"><span id="tpTemp">--</span><small>°C</small></div>
+              <div class="tp-s" id="tpTempSub">等待数据</div>
+            </div>
+            <div class="tp-card blue">
+              <div class="tp-k">PS CPU</div>
+              <div class="tp-v"><span id="tpCpu">--</span><small>%</small></div>
+              <div class="tp-s">内存 <span id="tpMem">--%</span></div>
+            </div>
+            <div class="tp-card green">
+              <div class="tp-k">MicroBlaze</div>
+              <div class="tp-v"><span id="tpMb">--</span><small>%</small></div>
+              <div class="tp-s" id="tpMbSub">--</div>
+            </div>
+            <div class="tp-card">
+              <div class="tp-k">板卡运行</div>
+              <div class="tp-v" id="tpUp" style="font-size:18px">--</div>
+              <div class="tp-s" id="tpUpSub">最近遥测</div>
+            </div>
+          </div>
+          <div class="pm-chart-wrap">
+            <div class="pm-chart-head">
+              <span>公网遥测历史 · 最近 20 分钟（约每 10 秒上报）</span>
+              <span class="pm-legend"><span><i></i>NPU</span><span><i class="g"></i>MicroBlaze</span><span><i class="o"></i>CPU</span></span>
+            </div>
+            <canvas id="tpChart" class="pm-canvas"></canvas>
+          </div>
+          <div class="pm-hint" id="tpHint"></div>
+        </div>
       </div>
       <div class="pm-panel">
         <div class="pm-empty hidden" id="pmLock">
@@ -1601,7 +1670,7 @@ footer .fstats b{color:var(--fg)}
           <div class="pm-body">
             <div class="pm-head">
               <div>
-                <div class="pm-title">NPU · 硬件监测</div>
+                <div class="pm-title">本机 SSH 实时监测</div>
                 <div class="pm-sub" id="pmSub">等待数据…</div>
               </div>
               <button class="btn ghost sm" id="pmClear">清空历史</button>
@@ -1705,7 +1774,7 @@ footer .fstats b{color:var(--fg)}
       <div class="fpga-subnav">
         <a href="#/ssh">SSH 终端</a>
         <a href="#/tf" class="is-on">TF 卡</a>
-        <a href="#/perfmon">NPU 监测</a>
+        <a href="#/perfmon">平台监测</a>
       </div>
       <div class="tf-panel">
         <div class="serial-bar">
@@ -2156,7 +2225,12 @@ var EN = {
   /* SSH 终端 / TF 卡 */
   'FPGA终端':'FPGA Terminal', 'SSH终端':'SSH Terminal', 'TF卡':'TF Card',
   'FPGA 工具':'FPGA tools',
-  'SSH 终端':'SSH Terminal', 'TF 卡':'TF Card', 'NPU 监测':'NPU Monitor',
+  'SSH 终端':'SSH Terminal', 'TF 卡':'TF Card', '平台监测':'Platform Monitor', 'NPU 监测':'NPU Monitor',
+  '平台实时遥测':'Live platform telemetry', '在线':'Online', '离线':'Offline', '不可用':'Unavailable',
+  '等待数据':'Waiting for data', '等待数据…':'Waiting for data…', '刷新':'Refresh',
+  'NPU 利用率':'NPU usage', '有效算力':'Effective compute', 'XADC 温度':'XADC temperature',
+  'PS CPU':'PS CPU', 'MicroBlaze':'MicroBlaze', '板卡运行':'Board uptime',
+  '公网遥测历史 · 最近 20 分钟（约每 10 秒上报）':'Public telemetry history · last 20 min (≈10 s interval)',
   'SSH 地址':'SSH host', '端口':'Port', '用户':'User', '密码':'Password',
   '选择设备':'Choose device', '串口设备':'Serial device', '波特率':'Baud rate',
   '连接':'Connect', '断开':'Disconnect', '未连接':'Not connected', '已断开 SSH。':'SSH disconnected.',
@@ -2922,7 +2996,7 @@ var NAV = [
       links:[
         {id:'serial', name:'SSH 终端', href:'#/ssh'},
         {id:'tf',     name:'TF 卡',   href:'#/tf'},
-        {id:'perfmon',name:'NPU 监测', href:'#/perfmon'}
+        {id:'perfmon',name:'平台监测', href:'#/perfmon'}
       ]
   }}
   /* 以后新增版块：在这里追加一项，并新建对应的视图区块 */
@@ -3048,14 +3122,19 @@ function renderCounts(){
   $('layoutSub').textContent = fmtTpl(t(LAYOUT_SUB_TPL), null, state.dieshot);
   $('miscSub').textContent = fmtTpl(t(MISC_SUB_TPL), null, state.misc);
 }
-/* ---------- 站点统计：总访问次数 + 当前在线（15 分钟窗口去重计数，CountAPI 公共计数器） ----------
-   实时刷新：每 20 秒只读拉一次两个计数器；页面重新可见 / 窗口聚焦时立刻补一次；
-   标签页隐藏时暂停轮询，不给公共计数器添乱 */
-var STATS_API = 'https://countapi.mileshilliard.com/api/v1';
-var STATS_KEY = 'hieq-dieshot-site';
+/* ---------- 站点统计：总访问次数 + 近 15 分钟访客（Cloudflare Pages Function + D1） ----------
+   线上主站用同源 /api/stats；本机桥页面（127.0.0.1:8765）请求主站地址并走 CORS。
+   发布到 Cloudflare Pages 需要 D1 绑定变量 DB，并执行 tools/d1-schema.sql；
+   数据表：site_stats(views) + site_visitors(随机访客ID, last_seen)。 */
+var SITE_API_ORIGIN = 'https://hieq-home404.pages.dev';
 var STATS_POLL = 20000;            /* 实时刷新间隔 */
 var STATS_BUSY = false;
-var ONLINE_CACHE = {};             /* 旧的 15 分钟窗口不再变化，缓存住省请求 */
+var STATS_PRESENCE_AT = 0;
+function siteApiUrl(path){
+  var base = '';
+  try{ if(isBridgeOrigin()) base = SITE_API_ORIGIN; }catch(e){ base = SITE_API_ORIGIN; }
+  return base + path;
+}
 function fmtNum(n){ return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ','); }
 /* 只统计真实浏览器：识别常见爬虫 / 无头浏览器，避免累计访问与在线数被刷高 */
 function isCrawler(){
@@ -3064,54 +3143,51 @@ function isCrawler(){
   return /bot|crawl|spider|slurp|headless|phantom|puppeteer|playwright|python|okhttp|axios|curl\/|wget\/|postman|insomnia|go-http|libwww|feedfetcher|monitor/i.test(ua);
 }
 function setStat(id, v){ var el = $(id); if(el) el.textContent = isNaN(v) ? '—' : fmtNum(v); }
+function getVisitorId(){
+  var id = '';
+  try{ id = localStorage.getItem('layout.visitor') || ''; }catch(e){}
+  if(!/^[A-Za-z0-9_-]{8,80}$/.test(id)){
+    id = 'v' + Date.now().toString(36) + Math.random().toString(36).slice(2,10) + Math.random().toString(36).slice(2,6);
+    try{ localStorage.setItem('layout.visitor', id); }catch(e){}
+  }
+  return id;
+}
+function applyStats(d){
+  if(!d || !d.ok) return;
+  if(d.views != null) setStat('statViews', Number(d.views));
+  if(d.online != null) setStat('statOnline', Number(d.online));
+}
 async function bumpViews(){        /* 进站 +1，并显示最新总数 */
   if(isCrawler()) return;          /* 爬虫不算访问 */
   try{
-    var d = await (await fetch(STATS_API + '/hit/' + STATS_KEY + '-views?ts=' + Date.now(), {cache:'no-store', keepalive:true})).json();
-    setStat('statViews', Number(d && d.value));
+    var r = await fetch(siteApiUrl('/api/stats'), {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({visitor: getVisitorId()}),
+      cache: 'no-store', keepalive: true
+    });
+    if(r.ok){ applyStats(await r.json()); STATS_PRESENCE_AT = Date.now(); }
   }catch(e){ setStat('statViews', NaN); }
 }
-/* 只读刷新（绝不给访问数 +1） */
+/* 只读刷新（绝不给访问数 +1）；长时间停留的标签页每 4 分钟发一次 presence 续在线 */
 async function refreshStats(){
   if(STATS_BUSY || document.hidden) return;
   STATS_BUSY = true;
   try{
-    try{
-      var d = await (await fetch(STATS_API + '/get/' + STATS_KEY + '-views?ts=' + Date.now(), {cache:'no-store'})).json();
-      setStat('statViews', Number(d && d.value));
-    }catch(e){}
-    try{
-      var bucket = Math.floor(Date.now() / 900000);      /* 15 分钟一桶 */
-      var last = 0;
-      try{ last = parseInt(localStorage.getItem('layout.presence') || '0', 10) || 0; }catch(e){}
-      if(last !== bucket && !isCrawler()){               /* 同一访客每窗口只计一次；爬虫不算在线 */
-        try{ localStorage.setItem('layout.presence', String(bucket)); }catch(e){}
-        await fetch(STATS_API + '/hit/' + STATS_KEY + '-on-' + bucket + '?ts=' + Date.now(), {cache:'no-store', keepalive:true});
-      }
-      /* 近 15 分钟访客 = 最近 3 个窗口的平均，消除「换桶归零」造成的骤降 */
-      var nums = [];
-      for(var b = bucket; b > bucket - 3; b--){
-        var v = ONLINE_CACHE[b];
-        if(v == null){
-          try{
-            var g = await (await fetch(STATS_API + '/get/' + STATS_KEY + '-on-' + b + '?ts=' + Date.now(), {cache:'no-store'})).json();
-            v = Number(g && g.value);
-            if(isNaN(v)) v = null;
-            else ONLINE_CACHE[b] = v;      /* 旧窗口不再变化，缓存住省请求 */
-          }catch(e){ v = null; }
-        }
-        if(v != null) nums.push(v);
-      }
-      if(nums.length){
-        var sum = 0;
-        for(var k = 0; k < nums.length; k++) sum += nums[k];
-        setStat('statOnline', Math.round(sum / nums.length));
-      }
-      /* 只保留最近几桶，避免缓存无限增长 */
-      Object.keys(ONLINE_CACHE).forEach(function(key){
-        if(Number(key) < bucket - 5) delete ONLINE_CACHE[key];
-      });
-    }catch(e){}
+    if(!isCrawler() && Date.now() - STATS_PRESENCE_AT > 240000){
+      try{
+        var pr = await fetch(siteApiUrl('/api/stats'), {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({visitor: getVisitorId(), presence: true}),
+          cache: 'no-store', keepalive: true
+        });
+        if(pr.ok){ applyStats(await pr.json()); STATS_PRESENCE_AT = Date.now(); }
+      }catch(e){}
+    }
+    var d = await (await fetch(siteApiUrl('/api/stats') + '?ts=' + Date.now(), {cache: 'no-store'})).json();
+    applyStats(d);
+  }catch(e){
   }finally{
     STATS_BUSY = false;
   }
@@ -3119,7 +3195,7 @@ async function refreshStats(){
 function startStats(){
   bumpViews();                                   /* 进站 +1 */
   refreshStats();
-  setInterval(refreshStats, STATS_POLL);         /* 实时轮询两个计数器 */
+  setInterval(refreshStats, STATS_POLL);         /* 实时轮询 */
   document.addEventListener('visibilitychange', function(){ if(!document.hidden) refreshStats(); });
   window.addEventListener('focus', refreshStats);   /* 切回本页立刻刷新 */
 }
@@ -3256,7 +3332,7 @@ function route(){
   closeMenu();
   var name = routeNameNow();
   /* 线上主站 → 自动跳到本机桥页面（同一页面，自动连接），不再需要单独打开本地网址 */
-  if((name === 'serial' || name === 'perfmon' || name === 'tf') && !isBridgeOrigin()){
+  if((name === 'serial' || name === 'tf') && !isBridgeOrigin()){
     bridgeGoLocal(name === 'serial' ? 'ssh' : name, name !== 'tf');
     return;
   }
@@ -7083,6 +7159,208 @@ function bind(){
 }
 
 
+/* ---------- 平台公开遥测（#/perfmon 顶部）：Cloudflare D1 /api/telemetry ----------
+   板端 /usr/local/bin/hieq-telemetry 定时上报 npu_perf.py 快照，页面无需 SSH 即可查看；
+   本机桥页面请求主站 pages.dev 的公开接口（CORS）。 */
+var TP = { uiReady:false, timer:null, hist:[], latest:null, busy:false };
+function tpSet(id, txt){ var e = $(id); if(e) e.textContent = txt; }
+function tpPad2(n){ return (n < 10 ? '0' : '') + n; }
+function tpTime(sec){
+  if(!sec) return '--:--:--';
+  var d = new Date(sec * 1000);
+  return tpPad2(d.getHours()) + ':' + tpPad2(d.getMinutes()) + ':' + tpPad2(d.getSeconds());
+}
+function tpShort(sec){
+  var d = new Date(sec * 1000);
+  return tpPad2(d.getHours()) + ':' + tpPad2(d.getMinutes());
+}
+function tpUptime(sec){
+  sec = Math.max(0, Math.floor(Number(sec) || 0));
+  var d = Math.floor(sec / 86400), h = Math.floor((sec % 86400) / 3600), m = Math.floor((sec % 3600) / 60);
+  return (d ? d + '天 ' : '') + tpPad2(h) + ':' + tpPad2(m);
+}
+function tpPill(text, on, bad){
+  var el = $('tpState'); if(!el) return;
+  el.textContent = text;
+  el.classList.toggle('is-on', !!on);
+  el.classList.toggle('is-bad', !!bad);
+}
+function tpSetWarn(msg){
+  var el = $('tpHint'); if(!el) return;
+  el.textContent = msg || '';
+  el.classList.toggle('is-warn', !!msg);
+}
+function tpUpdate(data){
+  var latest = data && data.latest;
+  var hist = (data && data.history) || [];
+  TP.hist = hist.map(function(r){
+    var mu = (r.mu !== null && r.mu !== undefined && isFinite(Number(r.mu)) && Number(r.mu) >= 0) ? Number(r.mu) : null;
+    return { t:(Number(r.ts) || 0) * 1000, nu:Math.max(0, Math.min(100, Number(r.nu) || 0)), mu:mu, cpu:Math.max(0, Math.min(100, Number(r.cpu) || 0)) };
+  });
+  TP.latest = latest;
+  if(!latest){
+    tpPill(tr('等待数据'), false, false);
+    tpSet('tpUpdated', '等待数据…');
+    tpSetWarn('');
+    tpDraw();
+    return;
+  }
+  var ts = Number(latest.ts) || 0;
+  var nowSec = (data && Number(data.serverNow)) || Math.floor(Date.now() / 1000);
+  var age = Math.max(0, nowSec - ts);
+  var online = age <= 60;
+  tpPill(online ? tr('在线') : tr('离线'), online, !online);
+  tpSet('tpUpdated', '更新于 ' + tpTime(ts) + (online ? '' : ' · ' + age + ' 秒前'));
+  var nu = Math.max(0, Math.min(100, Number(latest.nu) || 0));
+  var to = Number(latest.to) || 0;
+  var pl = Number(latest.pl) || 0;
+  var temp = (latest.temp !== null && latest.temp !== undefined && isFinite(Number(latest.temp))) ? Number(latest.temp) : null;
+  var cpu = Math.max(0, Math.min(100, Number(latest.cpu) || 0));
+  var mem = Math.max(0, Math.min(100, Number(latest.mem) || 0));
+  var mb = Number(latest.mo) ? Math.max(0, Math.min(100, Number(latest.mu) || 0)) : null;
+  tpSet('tpNu', nu.toFixed(1));
+  tpSet('tpPl', '频率 ' + pl.toFixed(2) + ' MHz');
+  tpSet('tpTo', to.toFixed(3));
+  tpSet('tpTemp', temp === null ? '--' : temp.toFixed(1));
+  tpSet('tpTempSub', temp === null ? '等待数据' : (temp >= 95 ? '过热' : (temp >= 80 ? '偏热' : '正常')));
+  tpSet('tpCpu', cpu.toFixed(1));
+  tpSet('tpMem', mem.toFixed(1) + '%');
+  tpSet('tpMb', mb === null ? '--' : mb.toFixed(1));
+  var mbSt = '离线';
+  if(Number(latest.mo)){
+    mbSt = (Number(latest.mst) & 2) ? '错误' : ((Number(latest.mst) & 1) ? '运行中' : '就绪');
+    mbSt += ' · 心跳 ' + (Number(latest.mh) || 0).toFixed(0) + '/s';
+  }
+  tpSet('tpMbSub', mbSt);
+  tpSet('tpUp', tpUptime(latest.up));
+  tpSet('tpUpSub', online ? '板卡遥测在线' : '上次上报 ' + age + ' 秒前');
+  tpSetWarn('');
+  tpDraw();
+}
+async function tpLoad(force){
+  if(TP.busy) return;
+  if(!force && document.hidden) return;
+  TP.busy = true;
+  try{
+    var r = await fetch(siteApiUrl('/api/telemetry') + '?limit=120&ts=' + Date.now(), {cache: 'no-store'});
+    var d = null; try{ d = await r.json(); }catch(e){}
+    if(!r.ok || !d || !d.ok){
+      var msg = (d && d.error) || ('HTTP ' + r.status);
+      if(/not configured/i.test(msg)) msg = '公开遥测尚未配置（Cloudflare D1 / TELEMETRY_TOKEN）';
+      tpPill(tr('不可用'), false, true);
+      tpSet('tpUpdated', '暂无数据');
+      tpSetWarn(msg);
+      tpDraw();
+      return;
+    }
+    tpUpdate(d);
+  }catch(e){
+    tpPill(tr('离线'), false, true);
+    tpSetWarn('无法连接遥测服务：' + ((e && e.message) || e));
+    tpDraw();
+  }finally{
+    TP.busy = false;
+  }
+}
+function tpDraw(){
+  var cv = $('tpChart'); if(!cv) return;
+  var view = $('view-perfmon');
+  if(!view || !view.classList.contains('is-active')) return;
+  var w = cv.clientWidth, h = cv.clientHeight;
+  if(!w || !h) return;
+  var dpr = Math.max(1, Math.min(3, window.devicePixelRatio || 1));
+  if(cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)){
+    cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr);
+  }
+  var ctx = cv.getContext('2d'); if(!ctx) return;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, w, h);
+  var cs = getComputedStyle(document.documentElement);
+  var blue = (cs.getPropertyValue('--blue') || '#0071e3').trim() || '#0071e3';
+  var green = '#30d158', orange = '#ff9f0a';
+  var fg2 = (cs.getPropertyValue('--fg2') || '#86868b').trim() || '#86868b';
+  var fg3 = (cs.getPropertyValue('--fg3') || '#aeaeb2').trim() || '#aeaeb2';
+  var hair = (cs.getPropertyValue('--hairline') || 'rgba(0,0,0,.09)').trim() || 'rgba(0,0,0,.09)';
+  var L = 34, R = 8, T = 8, B = 18;
+  var pw = Math.max(10, w - L - R), ph = Math.max(10, h - T - B);
+  ctx.font = '10.5px -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",sans-serif';
+  ctx.textBaseline = 'middle';
+  ctx.lineWidth = 1;
+  for(var g = 0; g <= 4; g++){
+    var y = T + ph * g / 4;
+    ctx.strokeStyle = hair;
+    ctx.beginPath(); ctx.moveTo(L, y); ctx.lineTo(L + pw, y); ctx.stroke();
+    ctx.fillStyle = fg3; ctx.textAlign = 'right';
+    ctx.fillText(String(100 - g * 25), L - 6, y);
+  }
+  var hist = TP.hist || [], n = hist.length;
+  if(n < 2){
+    ctx.fillStyle = fg2; ctx.textAlign = 'center';
+    ctx.fillText('等待公网遥测数据…', L + pw / 2, T + ph / 2);
+    return;
+  }
+  var tStart = hist[0].t, tEnd = hist[n - 1].t;
+  if(tEnd <= tStart) tEnd = tStart + 1000;
+  var xAt = function(i){ return L + pw * Math.max(0, Math.min(1, (hist[i].t - tStart) / (tEnd - tStart))); };
+  var yAt = function(v){ return T + ph * (1 - Math.max(0, Math.min(100, v)) / 100); };
+  ctx.fillStyle = fg3; ctx.textAlign = 'left';
+  ctx.fillText(tpShort(tStart / 1000), L, h - 8);
+  ctx.textAlign = 'right';
+  ctx.fillText(tpShort(tEnd / 1000), L + pw, h - 8);
+  ctx.textAlign = 'center';
+  ctx.fillText(tpShort((tStart + tEnd) / 2000), L + pw / 2, h - 8);
+  function drawSeries(key, color, fill){
+    ctx.beginPath();
+    var started = false;
+    for(var i = 0; i < n; i++){
+      var val = hist[i][key];
+      if(val == null || !isFinite(Number(val))) continue;
+      var xx = xAt(i), yy = yAt(Number(val));
+      if(!started){ ctx.moveTo(xx, yy); started = true; } else ctx.lineTo(xx, yy);
+    }
+    if(!started) return;
+    ctx.strokeStyle = color; ctx.lineWidth = 1.6; ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+    ctx.stroke();
+    if(fill){
+      ctx.lineTo(xAt(n - 1), T + ph);
+      ctx.lineTo(xAt(0), T + ph);
+      ctx.closePath();
+      ctx.save(); ctx.globalAlpha = 0.08; ctx.fillStyle = color; ctx.fill(); ctx.restore();
+    } else {
+      ctx.fillStyle = color;
+      for(var j = 0; j < n; j++){
+        if(hist[j][key] == null || !isFinite(Number(hist[j][key]))) continue;
+        ctx.beginPath(); ctx.arc(xAt(j), yAt(Number(hist[j][key])), 1.8, 0, Math.PI * 2); ctx.fill();
+      }
+    }
+  }
+  drawSeries('nu', blue, true);
+  drawSeries('mu', green, false);
+  drawSeries('cpu', orange, false);
+}
+function tpBindUI(){
+  if(TP.uiReady) return;
+  TP.uiReady = true;
+  var btn = $('tpRefresh');
+  if(btn) btn.addEventListener('click', function(){ tpLoad(true); });
+  window.addEventListener('resize', function(){ tpDraw(); });
+  document.addEventListener('visibilitychange', function(){ if(!document.hidden && TP.timer) tpLoad(); });
+  try{
+    new MutationObserver(function(){ if(TP.uiReady) tpDraw(); })
+      .observe(document.documentElement, {attributes:true, attributeFilter:['data-theme']});
+  }catch(e){}
+}
+function tpEnter(){
+  tpBindUI();
+  tpLoad(true);
+  if(TP.timer) clearInterval(TP.timer);
+  TP.timer = setInterval(function(){ tpLoad(); }, 10000);
+  setTimeout(tpDraw, 80);
+}
+function tpLeave(){
+  if(TP.timer){ clearInterval(TP.timer); TP.timer = null; }
+}
+
 /* ============================================================
    PerfMon 硬件监测（#/perfmon）
    通过本机 SSH 桥在板子 shell 里投放/启动 npu_perf.py --stream，
@@ -7161,7 +7439,6 @@ function pmBindUI(){
 }
 
 function pmEnter(){
-  if(!isBridgeOrigin()){ bridgeGoLocal('perfmon', true); return; }
   var lock = $('pmLock'), body = $('pmBody');
   if(!pmSupported()){
     if(lock) lock.classList.remove('hidden');
@@ -7176,7 +7453,7 @@ function pmEnter(){
   setTimeout(function(){ pmDrawChart(); }, 60);
 }
 function perfmonEnter(){
-  if(!isBridgeOrigin()){ bridgeGoLocal('perfmon', true); return; }
+  tpEnter();
   pmEnter();
   if(hashAutoFlag()){
     clearHashAuto();
@@ -7187,6 +7464,7 @@ function perfmonEnter(){
   }
 }
 function perfmonLeave(){
+  tpLeave();
   pmCloseDD();
   if(PM.connected || PM.ws || PM.connecting) pmDisconnect(true);
   if(PM.tick){ clearInterval(PM.tick); PM.tick = null; }

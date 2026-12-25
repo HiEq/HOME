@@ -69,8 +69,46 @@ Pages 项目 → **Custom domains** → 添加域名，按提示把 CNAME 指到
 | --- | --- | --- |
 | `/api/login` | POST `{password}` | 校验口令 → 返回 12 小时会话凭证（HMAC 签名） |
 | `/api/gh` | POST `{method,path,body}` | 带会话凭证代理 GitHub Contents API；仓库固定在服务端 |
+| `/api/stats` | GET / POST | 页脚总访问量 + 近 15 分钟访客；数据存 D1（`site_stats` / `site_visitors`） |
+| `/api/telemetry` | GET / POST | 公开读取板卡遥测最新值/历史；POST 需 `Authorization: Bearer TELEMETRY_TOKEN` |
 
 两个接口都做了定长比较 / 路径白名单 / 方法白名单；会话过期返回 401，前端会自动退回本地模式。
+
+---
+
+## 六、D1 统计 / 板卡遥测配置
+
+`/api/stats` 和 `/api/telemetry` 需要 Cloudflare D1（免费额度：5 万行/天读、10 万行/天写、5GB 存储；个人站足够）：
+
+1. Cloudflare 控制台 → **Storage & Databases → D1 SQL Database** → 新建数据库，例如 `hieq-home`
+2. 进入数据库 → **Console**，粘贴并执行 `tools/d1-schema.sql`（创建 `site_stats` / `site_visitors` / `telemetry` 表）
+3. Pages 项目 → **Settings → Bindings** → 添加 **D1 database binding**：
+   - Variable name：`DB`
+   - D1 database：`hieq-home`
+   - 勾选 Production 和 Preview
+4. Pages 项目 → **Settings → Environment variables** 添加 Secret：
+   - `TELEMETRY_TOKEN` = 板端 `/etc/hieq-telemetry.env` 里的同一个随机长串
+5. 重新部署（push 或控制台 Retry deployment）
+
+板端遥测服务（每 10 秒上报一次）：
+
+```sh
+# 板端（root）
+chmod 600 /etc/hieq-telemetry.env
+systemctl enable --now hieq-telemetry
+systemctl status hieq-telemetry --no-pager
+journalctl -u hieq-telemetry -n 20 --no-pager
+```
+
+`/etc/hieq-telemetry.env` 示例：
+
+```ini
+TELEMETRY_URL=https://hieq-home404.pages.dev/api/telemetry
+TELEMETRY_TOKEN=<与 Cloudflare TELEMETRY_TOKEN 相同>
+TELEMETRY_INTERVAL=10
+```
+
+网站流量分析可以继续使用 Cloudflare **Web Analytics**（本站在线页面已经自动注入 beacon）；页脚的总访问/在线人数用上面的 D1 接口。
 
 ---
 
