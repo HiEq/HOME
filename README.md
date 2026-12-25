@@ -29,7 +29,8 @@
 | 🏠 **首页** | 背景 + 标题与跳转按钮 + Live2D 桌宠 |
 | 🔬 **Layout** | **DieShot**：支持搜索与标签筛选 |
 | 🖼️ **杂图** | 零散图片墙（滚动墙 / 全部列表两种浏览方式） |
-| 🖥️ **FPGA 终端** | 串口终端（`#/serial`）：ANSI 真彩，直连 USB-TTL |
+| 🖥️ **FPGA 终端** | SSH 终端（`#/serial`）：ANSI 真彩，经本机 SSH 桥连开发板 |
+| 📈 **NPU 监测** | 硬件 PerfMon（`#/perfmon`）：经 SSH 采集 NPU/MB/CPU/温度 |
 
 ---
 
@@ -55,13 +56,21 @@
 - 也可离线保存到本机草稿，随时「同步到 GitHub」补交
 - 换主页背景、改口令、补齐缩略图、导出 gallery.json
 
-### 🖥️ FPGA 终端（`#/serial`）
-- **Web Serial 直连**：浏览器连本机 USB-TTL（CH340 等），无后端
-- **真彩终端**：本地打包 **xterm.js 5.5.0** ＋ WebGL 渲染器（`vendor/xterm/`，MIT），
-- 默认 **921600 8N1**，DTR / RTS 关闭
+### 🖥️ FPGA 终端（`#/serial`）与 NPU 监测（`#/perfmon`）
+- **SSH 连接**：浏览器经本机 `tools/ssh-bridge` WebSocket → SSH → 开发板 PTY，不再依赖 Web Serial / COM 口
+- **本机桥启动**：
+  ```bat
+  cd C:\Users\wwwmt\Desktop\html
+  node tools\ssh-bridge\server.js
+  rem 或双击 tools\ssh-bridge\start-ssh-bridge.bat
+  ```
+  然后浏览器打开 **http://127.0.0.1:8765/**（桥同时托管本站静态文件，避免 HTTPS 页面连 ws://127.0.0.1 的混合内容限制）。
+  首次运行依赖：`cd tools\ssh-bridge && npm install`（已安装则忽略）。
+- 默认目标 `root@192.168.31.132:22`，页面可改 SSH 地址 / 端口 / 用户 / 密码；`eth0` 由 DHCP 分配地址
+- **真彩终端**：本地打包 **xterm.js 5.5.0** ＋ WebGL 渲染器（`vendor/xterm/`，MIT）
 - **登录后自动对时**（`date -s` ＋ `fake-hwclock save`）
 - 行尾可选 **CR / LF / CRLF / 无**
-- 离开页面自动断开串口；没有 Web Serial 的浏览器不显示入口
+- 离开页面自动断开 SSH；PerfMon 通过 SSH 投放 `npu_perf.py --stream` 并解析 `@PM` JSON
 
 ### 🌗 其它
 - 夜间 / 日间双主题（跟随系统，可手动切换）
@@ -93,7 +102,7 @@
 | --- | --- |
 | 页面 | 原生 HTML / CSS / JS |
 | Live2D | Cubism 4 Core ＋ PixiJS ＋ pixi-live2d-display |
-| 串口 | Web Serial API ＋ xterm.js（`vendor/xterm/`） |
+| 终端 | xterm.js（`vendor/xterm/`）＋ 本机 SSH-over-WebSocket 桥（`tools/ssh-bridge`，Node + ws + ssh2） |
 | 字体 | Qualcomm Next（打包在 `fonts/`，Regular / Medium） |
 | 部署 | Cloudflare Pages + Pages Functions（后端鉴权，`hieq-home404.pages.dev`） |
 | 内容 | GitHub Contents API（管理后台直接写 `gallery.json` 与图片） |
@@ -113,7 +122,7 @@ live2d/                 Live2D 运行库与模型（lib/ ＋ model/）
 vendor/xterm/           xterm.js 5.5.0 ＋ fit 插件（FPGA 终端用，MIT）
 images/dieshot/         Die Shot 图库（4096px JPEG ＋ 720px 缩略图，按厂商分子目录）
 images/misc/            杂图
-tools/                  工具脚本：import-dieshot.js / build-catalog.js / verify-ratio.js
+tools/                  工具脚本：import-dieshot.js / build-catalog.js / verify-ratio.js / ssh-bridge/（本机 SSH 桥）
 .nojekyll               让 GitHub Pages 原样输出文件（兼容保留）
 ```
 

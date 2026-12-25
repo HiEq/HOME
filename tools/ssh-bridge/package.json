@@ -1,0 +1,14 @@
+{
+  "name": "hieq-ssh-bridge",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Local SSH-over-WebSocket bridge for the FPGA terminal / PerfMon pages",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "ssh2": "^1.16.0",
+    "ws": "^8.18.0"
+  }
+}

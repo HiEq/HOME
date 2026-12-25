@@ -1092,6 +1092,12 @@ html.kbd .dock-item:focus-visible{outline:none;box-shadow:inset 0 0 0 2px var(--
 }
 .serial-input:focus{border-color:var(--blue);background:var(--bg)}
 .serial-input:disabled{opacity:.5}
+.serial-ssh-fields{flex:1 1 560px;gap:8px 9px}
+.serial-ssh-fields .serial-input{flex:0 1 auto;min-width:0;padding:0 12px}
+.serial-ssh-fields .ssh-host{flex:1 1 140px;min-width:118px;max-width:230px}
+.serial-ssh-fields .ssh-port{flex:0 0 66px;width:66px;text-align:center;padding:0 8px}
+.serial-ssh-fields .ssh-user{flex:0 0 88px;width:88px}
+.serial-ssh-fields .ssh-pass{flex:0 0 96px;width:96px}
 .serial-chk{display:inline-flex;align-items:center;gap:8px;font-size:13.5px;color:var(--fg2);cursor:pointer;user-select:none}
 .serial-chk input{width:16px;height:16px;margin:0;accent-color:var(--blue)}
 .serial-hint{padding:10px 20px 16px;font-size:13px;line-height:1.6;color:var(--fg2);min-height:21px}
@@ -1107,6 +1113,11 @@ html.kbd .dock-item:focus-visible{outline:none;box-shadow:inset 0 0 0 2px var(--
   .serial-acts{justify-content:flex-start}
   .serial-hint{padding:8px 16px 14px}
   .serial-stat{margin-left:0;flex-basis:100%}
+  .serial-ssh-fields{flex:1 1 100%}
+  .serial-ssh-fields .ssh-host{flex:1 1 100%;max-width:none;width:auto}
+  .serial-ssh-fields .ssh-port{flex:0 0 64px;width:64px}
+  .serial-ssh-fields .ssh-user{flex:1 1 80px;width:auto}
+  .serial-ssh-fields .ssh-pass{flex:1 1 90px;width:auto}
 }
 
 /* ---------- 标准玻璃控件（参考 glass.zs.uy 的 .lg 控件观感） ---------- */
@@ -1411,22 +1422,15 @@ footer .fstats b{color:var(--fg)}
         </div>
         <div id="serBody">
           <div class="serial-bar">
-            <div class="serial-group">
+            <div class="serial-group serial-ssh-fields">
+              <span class="serial-label">SSH 地址</span>
+              <input class="serial-input ssh-host" id="serSshHost" type="text" placeholder="192.168.31.132" autocomplete="off" spellcheck="false">
               <span class="serial-label">端口</span>
-              <button class="dd-btn" id="serPick" title="选择串口设备">
-                <span class="serial-device" id="serDevice">选择设备</span>
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M5 9l7 7 7-7"/></svg>
-              </button>
-            </div>
-            <div class="serial-group">
-              <span class="serial-label">波特率</span>
-              <div class="dd" id="serBaudDD">
-                <button class="dd-btn" id="serBaudBtn" aria-haspopup="true" aria-expanded="false">
-                  <span id="serBaudLabel">921600</span>
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M5 9l7 7 7-7"/></svg>
-                </button>
-                <div class="dd-menu" id="serBaudMenu" role="menu"></div>
-              </div>
+              <input class="serial-input ssh-port" id="serSshPort" type="text" inputmode="numeric" placeholder="22" autocomplete="off">
+              <span class="serial-label">用户</span>
+              <input class="serial-input ssh-user" id="serSshUser" type="text" placeholder="root" autocomplete="off" spellcheck="false">
+              <span class="serial-label">密码</span>
+              <input class="serial-input ssh-pass" id="serSshPass" type="password" placeholder="root" autocomplete="off">
             </div>
             <div class="serial-group">
               <button class="btn tint sm" id="serConnect">连接</button>
@@ -1465,7 +1469,7 @@ footer .fstats b{color:var(--fg)}
               <button class="btn ghost sm" id="serClear">清空</button>
             </div>
           </div>
-          <div class="serial-hint" id="serHint">插好 USB 串口后点「连接」。</div>
+          <div class="serial-hint" id="serHint">填写 SSH 地址后点「连接」（需先在本机运行 tools/ssh-bridge，并打开 http://127.0.0.1:8765/）。</div>
         </div>
       </div>
     </div>
@@ -1476,26 +1480,19 @@ footer .fstats b{color:var(--fg)}
       <div class="pm-panel">
         <div class="pm-empty hidden" id="pmLock">
           <h3>此页面仅在本机可用</h3>
-          <p>请用 Chrome / Edge 打开，并通过 USB 串口连接开发板。</p>
+          <p>请通过 SSH 连接开发板（需先在本机运行 tools/ssh-bridge）。</p>
         </div>
         <div id="pmBody">
           <div class="pm-bar">
-            <div class="serial-group">
+            <div class="serial-group serial-ssh-fields">
+              <span class="serial-label">SSH 地址</span>
+              <input class="serial-input ssh-host" id="pmSshHost" type="text" placeholder="192.168.31.132" autocomplete="off" spellcheck="false">
               <span class="serial-label">端口</span>
-              <button class="dd-btn" id="pmPick" title="选择串口设备">
-                <span class="serial-device" id="pmDevice">选择设备</span>
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M5 9l7 7 7-7"/></svg>
-              </button>
-            </div>
-            <div class="serial-group">
-              <span class="serial-label">波特率</span>
-              <div class="dd" id="pmBaudDD">
-                <button class="dd-btn" id="pmBaudBtn" aria-haspopup="true" aria-expanded="false">
-                  <span id="pmBaudLabel">921600</span>
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M5 9l7 7 7-7"/></svg>
-                </button>
-                <div class="dd-menu" id="pmBaudMenu" role="menu"></div>
-              </div>
+              <input class="serial-input ssh-port" id="pmSshPort" type="text" inputmode="numeric" placeholder="22" autocomplete="off">
+              <span class="serial-label">用户</span>
+              <input class="serial-input ssh-user" id="pmSshUser" type="text" placeholder="root" autocomplete="off" spellcheck="false">
+              <span class="serial-label">密码</span>
+              <input class="serial-input ssh-pass" id="pmSshPass" type="password" placeholder="root" autocomplete="off">
             </div>
             <div class="serial-group">
               <button class="btn tint sm" id="pmConnect">连接并监测</button>
@@ -1996,27 +1993,28 @@ var EN = {
   '先进入管理模式':'Enter admin mode first',
   /* FPGA 终端 */
   'FPGA终端':'FPGA Terminal',
-  '端口':'Port', '选择设备':'Choose device', '串口设备':'Serial device', '波特率':'Baud rate',
-  '连接':'Connect', '断开':'Disconnect', '未连接':'Not connected',
+  'SSH 地址':'SSH host', '端口':'Port', '用户':'User', '密码':'Password',
+  '选择设备':'Choose device', '串口设备':'Serial device', '波特率':'Baud rate',
+  '连接':'Connect', '断开':'Disconnect', '未连接':'Not connected', '已断开 SSH。':'SSH disconnected.',
   '发送':'Send', '回车发送':'Enter to send', '行尾':'Line ending',
   '开机期间锁定按键':'Lock keys during boot', '登录后同步本机时间':'Sync host clock after login',
   '过滤终端应答':'Filter terminal replies',
   '发送窗口尺寸':'Send window size', '复制选中':'Copy selection', '下载日志':'Download log', '清空':'Clear',
   '全屏':'Full screen', '退出全屏':'Exit full screen', '字号':'Font size', '适配屏幕':'Fit screen', '已按当前窗口适配':'Fitted to the window',  '此页面仅在本机可用':'This page only works on this computer',
-  '插好 USB 串口后点「连接」。':'Plug in the USB serial adapter, then click Connect.',
+  '填写 SSH 地址后点「连接」（需先在本机运行 tools/ssh-bridge，并打开 http://127.0.0.1:8765/）。':'Enter the SSH host and click Connect (start tools/ssh-bridge and open http://127.0.0.1:8765/ on this PC first).',
   '── FPGA 终端 ──':'── FPGA terminal ──',
-  'Web Serial 需要 HTTPS 或 localhost 页面。':'Web Serial needs an HTTPS or localhost page.',
+  '浏览器不支持 WebSocket。':'This browser does not support WebSocket.',
   '请用 Chrome / Edge 打开。':'Open this page in Chrome or Edge.',
-  '已取消选择。':'Selection cancelled.',
-  '无法打开串口：可能被 PuTTY 等程序占用。':'Cannot open the port — another program may be using it.',
-  '串口已打开，请先断开。':'Port already open — disconnect first.',
-  '已经连上了，换设备请先断开。':'Already connected — disconnect to switch devices.',
-  '在弹出的列表里选择串口设备…':'Choose a serial device from the list…',
-  '正在打开串口…':'Opening port…',
-  'USB 串口已断开。':'USB serial disconnected.',
+  '已经连上了，请先断开。':'Already connected — disconnect first.',
   '已断开串口。':'Serial disconnected.',
   '开机阶段按键已锁定。':'Keys are locked during boot.',
-  '串口未连接。':'Serial not connected.',
+  'SSH 未连接。':'SSH not connected.',
+  'SSH 连接已断开':'SSH disconnected',
+  'SSH 错误':'SSH error',
+  'SSH 连接失败':'SSH connection failed',
+  'SSH 认证失败：请检查用户名/密码。':'SSH authentication failed — check username/password.',
+  '无法连接本地 SSH 桥':'Cannot reach local SSH bridge',
+  '请先运行 tools/ssh-bridge，或打开 http://127.0.0.1:8765/':'Start tools/ssh-bridge, or open http://127.0.0.1:8765/',
   '按键输入已解锁。':'Keyboard input unlocked.',
   '已清空。':'Cleared.',
   '还没有收到数据。':'No data received yet.',
@@ -2706,7 +2704,7 @@ function buildNav(){
   var wrap = $('navMenu');
   wrap.innerHTML = '';
   NAV.forEach(function(n){
-    if((n.id === 'serial' || n.id === 'perfmon') && !serSupported()) return;   /* 不支持 Web Serial 的浏览器（Safari/iPad/手机）无需看到本机专用入口 */
+    if((n.id === 'serial' || n.id === 'perfmon') && !serSupported()) return;
     var a = el('a', 'nav-item' + (n.menu ? ' has-menu' : ''), null);
     a.href = n.href; a.dataset.nav = n.id;
     a.appendChild(document.createTextNode(t(n.label)));
@@ -4395,13 +4393,11 @@ function l2dDragEnd(e){
   try{ if(e && e.pointerId != null) $('l2dCanvas').releasePointerCapture(e.pointerId); }catch(err){}
 }
 
-/* ---------- FPGA 终端（#/serial）：本机 USB 串口 · 真彩终端 ----------
-   链路：开发板 → USB-TTL → Web Serial → xterm.js。
-   行为对齐 LINUX-FPGA\scripts\serial-monitor.ps1：
-     · 921600 8N1，DTR / RTS 关闭（有的板子一拉就复位）
-     · 开机阶段不转发按键，见到 login: 或提示符才解锁（防打断 U-Boot）
-     · 两个方向都丢弃终端应答（ESC[8;行;列t / ESC[行列R / ^[ 记法），
-       否则迟到的那份会被 login 回显成 ^[[8;51;179t
+/* ---------- FPGA 终端（#/serial）：本机 SSH 桥 · 真彩终端 ----------
+   链路：浏览器 → WebSocket(127.0.0.1:8765) → tools/ssh-bridge → ssh → 开发板 PTY → xterm.js。
+   保留原串口页的终端应答过滤 / 时钟同步 / 日志 / 字体适配等行为：
+     · SSH 远端 root shell，PTY 窗口尺寸通过 resize 消息同步
+     · 两个方向都丢弃终端应答（ESC[8;行;列t / ESC[行列R / ^[ 记法）
      · 停在提示符且空闲时，把本机时间推给板子（date -s + fake-hwclock save）
      · Enter=CR、Ctrl+C 原样发给板子（0x03）
    日志留在内存（上限 24 MB），点「下载日志」才落盘；设置存 localStorage。 */
@@ -4420,7 +4416,7 @@ var SER_ANSI_RE = /(?:\x1b\[[0-9;<=>?]*[ -/]*[@-~]|\x1b\][^\x07\x1b]*(?:\x07|\x1
 
 var SER = {
   term:null, fit:null, libs:false, libLoading:null, uiReady:false,
-  port:null, reader:null, writer:null, connected:false, closing:false,
+  ws:null, connected:false, closing:false, lastSshErr:'',
   rx:0, tx:0, t0:0, lastRx:0, lastKey:0, lastSizeAt:0, lastSize:'', alt:false, qcarry:'', webgl:false,
   lastTickRx:0, lastTickAt:0, tick:null,
   carry:'', dec:null, chunks:[], chunkBytes:0, tail:'',
@@ -4431,23 +4427,25 @@ var SER = {
 };
 
 function serSupported(){
-  try{
-    return !!(navigator.serial) && (window.isSecureContext !== false);
-  }catch(e){ return false; }
+  try{ return typeof WebSocket !== 'undefined'; }catch(e){ return false; }
 }
 function serVisible(){
   var v = document.getElementById('view-serial');
   return !!(v && v.classList.contains('is-active'));
 }
+var SSH_DEFAULT = {host:'192.168.31.132', port:22, user:'root', pass:'root'};
 function serCfg(){
-  var d = {baud:921600, eol:'cr', bootLock:true, clock:true, filter:true, dev:null};
+  var d = {host:SSH_DEFAULT.host, port:SSH_DEFAULT.port, user:SSH_DEFAULT.user, pass:SSH_DEFAULT.pass,
+           eol:'cr', bootLock:true, clock:true, filter:true};
   try{
     var s = JSON.parse(localStorage.getItem(SER_STORE) || 'null');
     if(s && typeof s === 'object'){
-      if(SER_BAUDS.indexOf(s.baud) >= 0) d.baud = s.baud;
+      if(typeof s.host === 'string' && s.host.trim()) d.host = s.host.trim();
+      if(s.port) d.port = Math.max(1, Math.min(65535, parseInt(s.port, 10) || d.port));
+      if(typeof s.user === 'string' && s.user.trim()) d.user = s.user.trim();
+      if(typeof s.pass === 'string') d.pass = s.pass;
       if(SER_EOLS.filter(function(x){ return x.v === s.eol; }).length) d.eol = s.eol;
       ['bootLock','clock','filter'].forEach(function(k){ if(typeof s[k] === 'boolean') d[k] = s[k]; });
-      if(s.dev && s.dev.v) d.dev = s.dev;
     }
   }catch(e){}
   return d;
@@ -4457,6 +4455,89 @@ function serSaveCfg(patch){
   if(patch) for(var k in patch) if(patch.hasOwnProperty(k)) c[k] = patch[k];
   try{ localStorage.setItem(SER_STORE, JSON.stringify(c)); }catch(e){}
   return c;
+}
+function sshBridgeHost(){
+  try{
+    var h = String(location.hostname || '').toLowerCase();
+    if((location.protocol === 'http:' || location.protocol === 'https:') &&
+       (h === '127.0.0.1' || h === 'localhost') && String(location.port) === '8765') return location.host;
+  }catch(e){}
+  return '127.0.0.1:8765';
+}
+function sshBridgeUrl(cfg, cols, rows){
+  var q = 'host=' + encodeURIComponent(cfg.host) +
+          '&port=' + encodeURIComponent(cfg.port) +
+          '&user=' + encodeURIComponent(cfg.user) +
+          '&pass=' + encodeURIComponent(cfg.pass) +
+          '&cols=' + encodeURIComponent(cols || 100) +
+          '&rows=' + encodeURIComponent(rows || 30);
+  return 'ws://' + sshBridgeHost() + '/ssh?' + q;
+}
+function sshReadCfg(prefix){
+  var cfg = serCfg();
+  var h = $(prefix + 'SshHost'), p = $(prefix + 'SshPort'), u = $(prefix + 'SshUser'), w = $(prefix + 'SshPass');
+  if(h) cfg.host = h.value.trim() || cfg.host;
+  if(p) cfg.port = Math.max(1, Math.min(65535, parseInt(p.value, 10) || cfg.port || 22));
+  if(u) cfg.user = u.value.trim() || cfg.user;
+  if(w) cfg.pass = w.value;
+  serSaveCfg({host:cfg.host, port:cfg.port, user:cfg.user, pass:cfg.pass});
+  return cfg;
+}
+function sshSyncFields(){
+  var cfg = serCfg();
+  [['serSshHost','serSshPort','serSshUser','serSshPass'], ['pmSshHost','pmSshPort','pmSshUser','pmSshPass']].forEach(function(ids){
+    if($(ids[0])) $(ids[0]).value = cfg.host;
+    if($(ids[1])) $(ids[1]).value = String(cfg.port);
+    if($(ids[2])) $(ids[2]).value = cfg.user;
+    if($(ids[3])) $(ids[3]).value = cfg.pass;
+  });
+}
+function sshOpenSocket(cfg, cols, rows, handlers){
+  return new Promise(function(resolve, reject){
+    var ws;
+    try{
+      ws = new WebSocket(sshBridgeUrl(cfg, cols, rows));
+      ws.binaryType = 'arraybuffer';
+    }catch(e){ reject(e); return; }
+    var opened = false;
+    var done = false;
+    var timer = setTimeout(function(){
+      if(opened || done) return;
+      done = true;
+      try{ ws.close(); }catch(e){}
+      reject(new Error('连接本地 SSH 桥超时：请先运行 tools/ssh-bridge（' + sshBridgeHost() + '）'));
+    }, 7000);
+    ws.onopen = function(){
+      if(done) return;
+      opened = true; clearTimeout(timer); resolve(ws);
+    };
+    ws.onmessage = function(ev){
+      if(typeof ev.data === 'string'){
+        var msg = ev.data;
+        try{
+          var m = JSON.parse(msg);
+          if(m && m.t === 'error'){ handlers.onError(new Error(m.message || 'SSH 错误')); return; }
+          if(m && m.t === 'ready'){ return; }
+          return;
+        }catch(e){}
+        handlers.onError(new Error(msg));
+        return;
+      }
+      if(ev.data && ev.data.byteLength) handlers.onBytes(new Uint8Array(ev.data));
+    };
+    ws.onerror = function(){ if(opened && handlers.onError) handlers.onError(new Error('SSH WebSocket 错误')); };
+    ws.onclose = function(ev){
+      clearTimeout(timer);
+      if(!opened){
+        if(done) return;
+        done = true;
+        var rs = ev.reason || ('无法连接本地 SSH 桥（' + sshBridgeHost() + '）');
+        reject(new Error(rs));
+        return;
+      }
+      if(handlers.onClose) handlers.onClose(ev);
+    };
+  });
 }
 /* 串口页里由 JS 写入的文案：写中文原文，tr() 负责英文，_zh 保证切回中文时不串味 */
 function serText(el, zh){
@@ -4642,6 +4723,7 @@ function serApplyFit(){
     }catch(e){}
   }
   serDims();
+  if(SER.connected) sshPushResize();
   return true;
 }
 /* 让板子的 tty 尺寸跟网页一致 */
@@ -4659,19 +4741,9 @@ function serDims(){
 
 /* ---------- 界面 ---------- */
 function serCloseDD(){
-  [['serBaudBtn','serBaudMenu'], ['serEolBtn','serEolMenu']].forEach(function(p){
-    var b = $(p[0]), m = $(p[1]);
-    if(m) m.classList.remove('is-open');
-    if(b) b.setAttribute('aria-expanded', 'false');
-  });
-}
-function serSyncBaud(){
-  var cfg = serCfg(), m = $('serBaudMenu');
-  if(m) Array.prototype.forEach.call(m.querySelectorAll('.dd-opt'), function(o){
-    o.classList.toggle('is-on', Number(o.dataset.v) === cfg.baud);
-  });
-  var lab = $('serBaudLabel');
-  if(lab) lab.textContent = String(cfg.baud);
+  var b = $('serEolBtn'), m = $('serEolMenu');
+  if(m) m.classList.remove('is-open');
+  if(b) b.setAttribute('aria-expanded', 'false');
 }
 function serSyncEol(){
   var cfg = serCfg(), m = $('serEolMenu');
@@ -4685,10 +4757,11 @@ function serSyncEol(){
 function serSyncUI(){
   if(!SER.uiReady) return;
   var cfg = serCfg();
+  sshSyncFields();
   if($('serBootLock')) $('serBootLock').checked = !!cfg.bootLock;
   if($('serClock')) $('serClock').checked = !!cfg.clock;
   if($('serFilter')) $('serFilter').checked = !!cfg.filter;
-  serSyncBaud(); serSyncEol();
+  serSyncEol();
 }
 function serUI(on){
   if(!SER.uiReady) return;
@@ -4696,31 +4769,20 @@ function serUI(on){
   $('serDisconnect').classList.toggle('hidden', !on);
   $('serSendText').disabled = !on;
   $('serSendBtn').disabled = !on;
-  $('serBaudBtn').disabled = !!on;
-  $('serPick').disabled = !!on;
+  ['serSshHost','serSshPort','serSshUser','serSshPass'].forEach(function(id){
+    if($(id)) $(id).disabled = !!on;
+  });
   $('serDot').classList.toggle('is-on', on);
   if(!on){
     serText($('serStat'), '未连接');
-    serText($('serDevice'), '选择设备');
   }
 }
 function serEnsureUI(){
   if(SER.uiReady) return;
   SER.uiReady = true;
 
-  var bMenu = $('serBaudMenu');
-  SER_BAUDS.forEach(function(b){
-    var o = el('button', 'dd-opt', String(b));
-    o.type = 'button'; o.setAttribute('role', 'menuitem'); o.dataset.v = String(b);
-    o.addEventListener('click', function(e){
-      e.stopPropagation(); serCloseDD();
-      serSaveCfg({baud:b}); serSyncBaud();
-      if(SER.connected) serHint('下次连接时生效。');
-    });
-    bMenu.appendChild(o);
-  });
   var eMenu = $('serEolMenu');
-  SER_EOLS.forEach(function(x){
+  if(eMenu) SER_EOLS.forEach(function(x){
     var o = el('button', 'dd-opt', x.label);
     o.type = 'button'; o.setAttribute('role', 'menuitem'); o.dataset.v = x.v;
     o.addEventListener('click', function(e){
@@ -4729,32 +4791,37 @@ function serEnsureUI(){
     });
     eMenu.appendChild(o);
   });
-  function toggleDD(btn, menu, e){
+  $('serEolBtn').addEventListener('click', function(e){
     e.stopPropagation();
-    var open = !menu.classList.contains('is-open');
+    var open = !eMenu.classList.contains('is-open');
     serCloseDD();
-    if(open){ menu.classList.add('is-open'); btn.setAttribute('aria-expanded', 'true'); }
-  }
-  $('serBaudBtn').addEventListener('click', function(e){ toggleDD($('serBaudBtn'), bMenu, e); });
-  $('serEolBtn').addEventListener('click', function(e){ toggleDD($('serEolBtn'), eMenu, e); });
+    if(open){ eMenu.classList.add('is-open'); $('serEolBtn').setAttribute('aria-expanded', 'true'); }
+  });
   document.addEventListener('click', serCloseDD);
 
-  $('serPick').addEventListener('click', function(){ serConnect(true); });
-  $('serConnect').addEventListener('click', function(){ serConnect(false); });
+  ['serSshHost','serSshPort','serSshUser','serSshPass'].forEach(function(id){
+    var inp = $(id);
+    if(!inp) return;
+    inp.addEventListener('change', function(){ sshReadCfg('ser'); sshSyncFields(); });
+    inp.addEventListener('keydown', function(e){
+      if(e.key === 'Enter'){ e.preventDefault(); if(!SER.connected) serConnect(); }
+    });
+  });
+  $('serConnect').addEventListener('click', function(){ serConnect(); });
   $('serDisconnect').addEventListener('click', function(){ serDisconnect(false); });
   $('serSendBtn').addEventListener('click', serSendText);
   $('serSendText').addEventListener('keydown', function(e){
     if(e.key === 'Enter'){ e.preventDefault(); serSendText(); }
   });
-  $('serBootLock').addEventListener('change', function(){
+  if($('serBootLock')) $('serBootLock').addEventListener('change', function(){
     serSaveCfg({bootLock:this.checked});
     if(!this.checked) SER.keysOn = true;
   });
-  $('serClock').addEventListener('change', function(){
+  if($('serClock')) $('serClock').addEventListener('change', function(){
     serSaveCfg({clock:this.checked});
     SER.clockArmed = this.checked && SER.promptOk && !SER.clockDone;
   });
-  $('serFilter').addEventListener('change', function(){ serSaveCfg({filter:this.checked}); });
+  if($('serFilter')) $('serFilter').addEventListener('change', function(){ serSaveCfg({filter:this.checked}); });
   $('serFontDown').addEventListener('click', function(){ serFontStep(-0.4); });
   $('serFontUp').addEventListener('click', function(){ serFontStep(0.4); });
   $('serFitScreen').addEventListener('click', serFitScreen);
@@ -4777,10 +4844,7 @@ function serEnsureUI(){
 function serEnter(){
   if(!serSupported()){
     var txt = $('serLockText');
-    var raw = (window.isSecureContext === false)
-      ? 'Web Serial 需要 HTTPS 或 localhost 页面。'
-      : '请用 Chrome / Edge 打开。';
-    serText(txt, raw);
+    serText(txt, '浏览器不支持 WebSocket。');
     $('serLock').classList.remove('hidden');
     $('serBody').classList.add('hidden');
     return;
@@ -4791,7 +4855,7 @@ function serEnter(){
   serLoadLibs().then(function(){
     serMakeTerm();
     serFit();
-    if(!SER.connected) serHint('串口未连接。');
+    if(!SER.connected) serHint('SSH 未连接。');
   }).catch(function(){
     serHint('终端组件加载失败。', true);
   });
@@ -4810,7 +4874,7 @@ function serToggleFocus(on){
 }
 function serLeave(){
   SER.hidTail = ''; SER.hidCut = false;
-  if(SER.connected || SER.port) serDisconnect(true);
+  if(SER.connected || SER.ws) serDisconnect(true);
   var p = document.querySelector('.serial-panel');
   if(p && p.classList.contains('is-focus')){
     p.classList.remove('is-focus');
@@ -4820,71 +4884,46 @@ function serLeave(){
 }
 
 /* ---------- 连接 / 断开 ---------- */
-function serDevLabel(port){
-  var info = null;
-  try{ info = port && port.getInfo(); }catch(e){}
-  if(info && info.usbVendorId){
-    var hex = function(n){ return ('000' + (Number(n) || 0).toString(16)).slice(-4); };
-    return 'USB ' + hex(info.usbVendorId) + ':' + hex(info.usbProductId);
-  }
-  return '串口设备';
-}
-function serPickPreferred(list){
-  if(!list || !list.length) return null;
-  var cfg = serCfg(), i, info;
-  if(cfg.dev){
-    for(i = 0; i < list.length; i++){
-      try{ info = list[i].getInfo(); }catch(e){ info = null; }
-      if(info && info.usbVendorId === cfg.dev.v && (info.usbProductId || 0) === (cfg.dev.p || 0)) return list[i];
-    }
-  }
-  for(i = 0; i < list.length; i++){       /* CH340（VID_1A86 / PID_7523）优先 */
-    try{ info = list[i].getInfo(); }catch(e){ info = null; }
-    if(info && info.usbVendorId === 0x1a86 && info.usbProductId === 0x7523) return list[i];
-  }
-  return list.length === 1 ? list[0] : null;
-}
 function serFail(e){
-  var m = ((e && e.name) || '') + ': ' + ((e && e.message) || '未知错误');
-  if(/NotFoundError|No port selected/i.test(m)){
-    serHint('已取消选择。');
-  }else if(/Failed to open|NetworkError/i.test(m)){
-    serHint('无法打开串口：可能被 PuTTY 等程序占用。', true);
-  }else if(/InvalidStateError|already open/i.test(m)){
-    serHint('串口已打开，请先断开。', true);
+  var m = ((e && e.message) || String(e) || '未知错误');
+  if(/认证失败|authentication|用户名或密码/i.test(m)){
+    serHint('SSH 认证失败：请检查用户名/密码。', true);
+  }else if(/超时|桥|WebSocket|127\.0\.0\.1:8765|ECONNREFUSED|无法连接本地/i.test(m)){
+    serHint('无法连接本地 SSH 桥：' + m + '。请先运行 node tools/ssh-bridge/server.js 并打开 http://127.0.0.1:8765/ 。', true);
   }else{
-    serHint('打开串口失败：' + m, true);
+    serHint('SSH 连接失败：' + m, true);
   }
 }
-async function serConnect(forcePick){
-  if(SER.connected){ serHint('已经连上了，换设备请先断开。', true); return; }
+async function serConnect(){
+  if(SER.connected){ serHint('已经连上了，请先断开。', true); return; }
   if(!serSupported()){ serEnter(); return; }
-  var cfg = serCfg();
+  var cfg = sshReadCfg('ser');
   var btn = $('serConnect');
   if(btn) btn.setAttribute('disabled', '');
-  serHint(forcePick ? '在弹出的列表里选择串口设备…' : '正在打开串口…');
-
-  var port = null;
+  serHint('正在通过 SSH 连接 ' + cfg.user + '@' + cfg.host + ':' + cfg.port + '…');
+  var cols = SER.term ? serOutCols() : 100;
+  var rows = SER.term ? SER.term.rows : 30;
+  SER.lastSshErr = '';
+  var ws;
   try{
-    if(!forcePick){
-      var list = await navigator.serial.getPorts();
-      port = serPickPreferred(list);
-    }
-    if(!port) port = await navigator.serial.requestPort();   /* 授权过的端口才会出现在这里 */
-    await port.open({baudRate:cfg.baud, dataBits:8, stopBits:1, parity:'none', flowControl:'none', bufferSize:65536});
-    /* 和 serial-monitor.ps1 一致：不拉 DTR / RTS（有的板子一拉就复位，开机日志就没了） */
-    try{ await port.setSignals({dataTerminalReady:false, requestToSend:false}); }catch(e){}
+    ws = await sshOpenSocket(cfg, cols, rows, {
+      onBytes: serOnBytes,
+      onError: function(err){ SER.lastSshErr = err.message || String(err); serHint('SSH 错误：' + SER.lastSshErr, true); },
+      onClose: function(ev){
+        if(SER.closing || SER.ws !== ws) return;
+        SER.ws = null; SER.connected = false;
+        SER.hidTail = ''; SER.hidCut = false;
+        serTick(false); serUI(false);
+        var msg = SER.lastSshErr || ev.reason || '';
+        serHint('SSH 连接已断开' + (msg ? '：' + msg : '。'), true);
+      }
+    });
   }catch(e){
     if(btn) btn.removeAttribute('disabled');
     serFail(e);
     return;
   }
-
-  var info = null;
-  try{ info = port.getInfo(); }catch(e){}
-  if(info && info.usbVendorId) serSaveCfg({dev:{v:info.usbVendorId, p:info.usbProductId || 0}});
-
-  SER.port = port; SER.connected = true; SER.closing = false;
+  SER.ws = ws; SER.connected = true; SER.closing = false;
   SER.rx = 0; SER.tx = 0; SER.t0 = Date.now();
   SER.lastRx = Date.now(); SER.lastKey = 0;
   SER.carry = ''; SER.dec = new TextDecoder('utf-8'); SER.tail = '';
@@ -4892,63 +4931,27 @@ async function serConnect(forcePick){
   SER.keysOn = !cfg.bootLock; SER.promptOk = false;
   SER.clockArmed = !!cfg.clock; SER.clockDone = false;
   SER.alt = false;
-  try{ port.addEventListener('disconnect', serOnDisconnect); }catch(e){}
-  try{ SER.writer = port.writable.getWriter(); }catch(e){ SER.writer = null; }
-
   if(btn) btn.removeAttribute('disabled');
-  serText($('serDevice'), serDevLabel(port));
   serUI(true);
   serTick(true);
-  serHint('已连接 ' + cfg.baud + ' 8N1。' + (cfg.bootLock ? '开机阶段按键锁定，见到提示符或输出停下后解锁。' : ''));
+  serHint('已连接 SSH ' + cfg.user + '@' + cfg.host + ':' + cfg.port + '。');
   if(SER.term) SER.term.focus();
-  serReadLoop(port);
-}
-function serOnDisconnect(){
-  if(!SER.connected) return;
-  serDisconnect(true);
-  serHint('USB 串口已断开。', true);
+  sshPushResize();
 }
 async function serDisconnect(quiet){
-  if(!SER.port && !SER.connected){ serUI(false); return; }
+  if(!SER.ws && !SER.connected){ serUI(false); return; }
   SER.closing = true;
-  var port = SER.port;
-  try{ if(SER.reader) await SER.reader.cancel(); }catch(e){}
-  await new Promise(function(r){ setTimeout(r, 60); });
-  try{ if(SER.writer){ await SER.writer.close(); } }catch(e){
-    try{ if(SER.writer) SER.writer.releaseLock(); }catch(e2){}
-  }
-  SER.reader = null; SER.writer = null;
-  try{ if(port){ port.removeEventListener('disconnect', serOnDisconnect); await port.close(); } }catch(e){}
-  SER.port = null; SER.connected = false;
+  var ws = SER.ws;
+  SER.ws = null; SER.connected = false;
+  try{ if(ws && ws.readyState <= 1) ws.close(); }catch(e){}
   SER.hidTail = ''; SER.hidCut = false;
   serTick(false);
   serUI(false);
-  if(!quiet) serHint('已断开串口。');
+  if(!quiet) serHint('已断开 SSH。');
+  SER.closing = false;
 }
 
 /* ---------- 收发 ---------- */
-async function serReadLoop(port){
-  while(port.readable && !SER.closing){
-    var reader;
-    try{ reader = port.readable.getReader(); }catch(e){ break; }
-    SER.reader = reader;
-    try{
-      while(!SER.closing){
-        var res = await reader.read();
-        if(res.done) break;
-        if(res.value && res.value.length) serOnBytes(res.value);
-      }
-    }catch(e){
-      if(!SER.closing) serHint('读取中断：' + ((e && e.message) || e), true);
-    }finally{
-      try{ reader.releaseLock(); }catch(e){}
-      if(SER.reader === reader) SER.reader = null;
-    }
-    if(SER.closing) break;
-    if(!port.readable) break;
-    await new Promise(function(r){ setTimeout(r, 200); });
-  }
-}
 function serOnBytes(u8){
   SER.rx += u8.length;
   SER.lastRx = Date.now();
@@ -5064,12 +5067,13 @@ function serTrack(s){
   }
 }
 function serWriteBytes(arr){
-  if(!SER.writer || !arr || !arr.length) return;
-  SER.writer.write(arr).then(function(){
+  if(!SER.ws || SER.ws.readyState !== 1 || !arr || !arr.length) return;
+  try{
+    SER.ws.send(arr);
     SER.tx += arr.length;
-  }).catch(function(e){
+  }catch(e){
     serHint('发送失败：' + ((e && e.message) || e), true);
-  });
+  }
 }
 function serWrite(str){
   if(!str) return;
@@ -5094,7 +5098,7 @@ function serSendKeys(d, binary){
   serWrite(serFilterOut(d, cfg.filter));
 }
 function serSendText(){
-  if(!SER.connected){ serHint('串口未连接。', true); return; }
+  if(!SER.connected){ serHint('SSH 未连接。', true); return; }
   var inp = $('serSendText');
   if(!inp) return;
   var cfg = serCfg();
@@ -5153,7 +5157,7 @@ function serSaveLog(){
   var blob = new Blob(SER.chunks, {type:'application/octet-stream'});
   var a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
-  a.download = 'serial-' + serStamp() + '.log';
+  a.download = 'ssh-' + serStamp() + '.log';
   document.body.appendChild(a);
   a.click();
   setTimeout(function(){ URL.revokeObjectURL(a.href); if(a.parentNode) a.parentNode.removeChild(a); }, 1200);
@@ -5203,6 +5207,14 @@ function serFontStep(d){
   setTimeout(serFit, 120);
   serHint(tr('字号') + ' ' + next + 'px · ' + t.cols + '×' + t.rows);
 }
+function sshPushResize(){
+  if(!SER.connected || !SER.ws || SER.ws.readyState !== 1) return;
+  var c = serOutCols(), r = (SER.term ? SER.term.rows : 30);
+  var key = c + 'x' + r;
+  if(key === SER.lastResizeKey) return;
+  SER.lastResizeKey = key;
+  try{ SER.ws.send(JSON.stringify({t:'resize', cols:c, rows:r})); }catch(e){}
+}
 function serPushSize(quiet, force){
   if(!SER.connected || !SER.term) return;
   var now = Date.now();
@@ -5211,6 +5223,7 @@ function serPushSize(quiet, force){
   var c = serOutCols(), r = SER.term.rows;
   SER.lastSize = c + 'x' + r;
   serWrite('\x1b[8;' + r + ';' + c + 't');
+  sshPushResize();
   if(!quiet) serHint('已发送窗口尺寸 ' + c + '×' + r + '。');
 }
 
@@ -6504,12 +6517,12 @@ function bind(){
 
 /* ============================================================
    PerfMon 硬件监测（#/perfmon）
-   通过 Web Serial 在板子 shell 里投放/启动 npu_perf.py --stream，
+   通过本机 SSH 桥在板子 shell 里投放/启动 npu_perf.py --stream，
    解析 "@PM {json}" 行，显示 NPU/MB 利用率、频率与计数器。
    ============================================================ */
 var PM_PY_B64 = 'IyEvdXNyL2Jpbi9lbnYgcHl0aG9uMwojIG5wdV9wZXJmLnB5IC0tIFBTIExpbnV4IHRlbGVtZXRyeSBmb3IgdGhlIFY0LjMgTlBVLCBNaWNyb0JsYXplLCBDUFUgYW5kIFhBREMuCiMgICAtLXN0cmVhbSA6IGVtaXQgb25lIEpTT04gbGluZSBwZXIgc2FtcGxlLCBwcmVmaXhlZCAiQFBNICIgKHdlYnNpdGUgUGVyZk1vbikKIyAgIGRlZmF1bHQgIDogY29tcGFjdCB0ZXh0IHRhYmxlLCByZWZyZXNoZWQgZXZlcnkgaW50ZXJ2YWwKaW1wb3J0IG9zLCBtbWFwLCBzdHJ1Y3QsIHRpbWUsIGpzb24sIHN5cwoKTlBVX0JBU0UgPSAweDQzQzAwMDAwCk1CWF9CQVNFID0gMHg0M0MxMDAwMApTTENSX0JBU0UgPSAweEY4MDAwMDAwClhBRENfQkFTRSA9IDB4RjgwMDcwMDAKCmludGVydmFsID0gMC41CmlmICItLWludGVydmFsIiBpbiBzeXMuYXJndjoKICAgIHRyeToKICAgICAgICBpbnRlcnZhbCA9IG1heCgwLjEsIGZsb2F0KHN5cy5hcmd2W3N5cy5hcmd2LmluZGV4KCItLWludGVydmFsIikgKyAxXSkpCiAgICBleGNlcHQgRXhjZXB0aW9uOgogICAgICAgIHBhc3MKc3RyZWFtID0gIi0tc3RyZWFtIiBpbiBzeXMuYXJndgoKdHJ5OgogICAgZmQgPSBvcy5vcGVuKCIvZGV2L21lbSIsIG9zLk9fUkRXUiB8IG9zLk9fU1lOQykKZXhjZXB0IFBlcm1pc3Npb25FcnJvcjoKICAgIGZkID0gTm9uZQpleGNlcHQgRXhjZXB0aW9uOgogICAgZmQgPSBOb25lCmRlZiBtcChiYXNlKToKICAgIGlmIGZkIGlzIE5vbmU6CiAgICAgICAgcmV0dXJuIE5vbmUKICAgIHRyeToKICAgICAgICByZXR1cm4gbW1hcC5tbWFwKGZkLCA0MDk2LCBtbWFwLk1BUF9TSEFSRUQsCiAgICAgICAgICAgICAgICAgICAgICAgICBtbWFwLlBST1RfUkVBRCB8IG1tYXAuUFJPVF9XUklURSwgb2Zmc2V0PWJhc2UpCiAgICBleGNlcHQgRXhjZXB0aW9uOgogICAgICAgIHJldHVybiBOb25lCm5wdSA9IG1wKE5QVV9CQVNFKQptYnggPSBtcChNQlhfQkFTRSkKc2xjciA9IG1wKFNMQ1JfQkFTRSkKeGFkYyA9IG1wKFhBRENfQkFTRSkKCmRlZiByKG0sIG9mZik6CiAgICB0cnk6CiAgICAgICAgcmV0dXJuIHN0cnVjdC51bnBhY2tfZnJvbSgiPEkiLCBtLCBvZmYpWzBdCiAgICBleGNlcHQgRXhjZXB0aW9uOgogICAgICAgIHJldHVybiAwCgpkZWYgdyhtLCBvZmYsIHYpOgogICAgdHJ5OgogICAgICAgIHN0cnVjdC5wYWNrX2ludG8oIjxJIiwgbSwgb2ZmLCB2ICYgMHhGRkZGRkZGRikKICAgIGV4Y2VwdCBFeGNlcHRpb246CiAgICAgICAgcGFzcwoKZGVmIHI2NChtLCBsbywgaGkpOgogICAgd2hpbGUgVHJ1ZToKICAgICAgICBoMCA9IHIobSwgaGkpOyBsID0gcihtLCBsbyk7IGgxID0gcihtLCBoaSkKICAgICAgICBpZiBoMCA9PSBoMToKICAgICAgICAgICAgcmV0dXJuIChoMCA8PCAzMikgfCBsCgppZiB4YWRjIGlzIG5vdCBOb25lOgogICAgY2ZnID0gcih4YWRjLCAweDEwMCkKICAgIGlmIG5vdCAoY2ZnICYgMHg4MDAwMDAwMCk6CiAgICAgICAgdyh4YWRjLCAweDEwMCwgY2ZnIHwgMHg4MDAwMDAwMCkKICAgICAgICB0aW1lLnNsZWVwKDAuMDIpCgpkZWYgeGFkY19kcmFpbigpOgogICAgbGFzdCA9IE5vbmUKICAgIGZvciBfIGluIHJhbmdlKDgpOgogICAgICAgIGlmIHIoeGFkYywgMHgxMEMpICYgMHgwMDAwRjAwMDoKICAgICAgICAgICAgZCA9IHIoeGFkYywgMHgxMTQpCiAgICAgICAgICAgIGxhc3QgPSAoZCA+PiA0KSAmIDB4RkZGCiAgICAgICAgICAgIHRpbWUuc2xlZXAoMC4wMDA1KQogICAgICAgIGVsc2U6CiAgICAgICAgICAgIGJyZWFrCiAgICByZXR1cm4gbGFzdAoKZGVmIHhhZGNfcmF3KGFkZHIpOgogICAgaWYgeGFkYyBpcyBOb25lOgogICAgICAgIHJldHVybiBOb25lCiAgICB0cnk6CiAgICAgICAgY21kID0gMHgwNDAwMDAwMCB8ICgoYWRkciAmIDB4M0ZGKSA8PCAxNikKICAgICAgICAjIFBTLVhBREMgcmV0dXJucyB0aGUgcHJldmlvdXMgY29tbWFuZCdzIGNvbnZlcnNpb24gb24gdGhlIG5leHQKICAgICAgICAjIHdyaXRlOiBpc3N1ZSB0d2ljZSwgZGlzY2FyZCB0aGUgZmlyc3Qgb3V0cHV0LCB0YWtlIHRoZSBmcmVzaCBvbmUuCiAgICAgICAgeGFkY19kcmFpbigpCiAgICAgICAgdyh4YWRjLCAweDExMCwgY21kKQogICAgICAgIHRpbWUuc2xlZXAoMC4wMDE1KQogICAgICAgIHhhZGNfZHJhaW4oKQogICAgICAgIHcoeGFkYywgMHgxMTAsIGNtZCkKICAgICAgICB0aW1lLnNsZWVwKDAuMDAxNSkKICAgICAgICBmb3IgXyBpbiByYW5nZSg1MCk6CiAgICAgICAgICAgIGlmIHIoeGFkYywgMHgxMEMpICYgMHgwMDAwRjAwMDoKICAgICAgICAgICAgICAgIGQgPSByKHhhZGMsIDB4MTE0KQogICAgICAgICAgICAgICAgeGFkY19kcmFpbigpCiAgICAgICAgICAgICAgICByZXR1cm4gKGQgPj4gNCkgJiAweEZGRgogICAgICAgICAgICB0aW1lLnNsZWVwKDAuMDAwNSkKICAgIGV4Y2VwdCBFeGNlcHRpb246CiAgICAgICAgcGFzcwogICAgcmV0dXJuIE5vbmUKCmRlZiBpaW9fbnVtKG5hbWUpOgogICAgdHJ5OgogICAgICAgIHdpdGggb3BlbignL3N5cy9idXMvaWlvL2RldmljZXMvaWlvOmRldmljZTAvJyArIG5hbWUpIGFzIGY6CiAgICAgICAgICAgIHJldHVybiBmbG9hdChmLnJlYWQoKS5zdHJpcCgpKQogICAgZXhjZXB0IEV4Y2VwdGlvbjoKICAgICAgICByZXR1cm4gTm9uZQoKZGVmIGlpb194YWRjKCk6CiAgICB0ID0gTm9uZQogICAgcmF3ID0gaWlvX251bSgnaW5fdGVtcDBfcmF3JykKICAgIGlmIHJhdyBpcyBub3QgTm9uZToKICAgICAgICBzY2FsZSA9IGlpb19udW0oJ2luX3RlbXAwX3NjYWxlJykKICAgICAgICBvZmYgPSBpaW9fbnVtKCdpbl90ZW1wMF9vZmZzZXQnKQogICAgICAgIGlmIHNjYWxlIGlzIG5vdCBOb25lIGFuZCBvZmYgaXMgbm90IE5vbmU6CiAgICAgICAgICAgIHR2ID0gKHJhdyArIG9mZikgKiBzY2FsZSAvIDEwMDAuMAogICAgICAgIGVsc2U6CiAgICAgICAgICAgIHR2ID0gcmF3ICogNTAzLjk3NSAvIDQwOTYuMCAtIDI3My4xNQogICAgICAgIGlmIC01MC4wIDwgdHYgPCAxNTAuMDoKICAgICAgICAgICAgdCA9IHR2CiAgICB2cyA9IHt9CiAgICBmb3IgbmFtZSwgYXR0ciBpbiAoKCd2aW50JywgJ2luX3ZvbHRhZ2UwX3ZjY2ludCcpLAogICAgICAgICAgICAgICAgICAgICAgICgndmF1eCcsICdpbl92b2x0YWdlMV92Y2NhdXgnKSwKICAgICAgICAgICAgICAgICAgICAgICAoJ3ZicmFtJywgJ2luX3ZvbHRhZ2UyX3ZjY2JyYW0nKSk6CiAgICAgICAgcmF3ID0gaWlvX251bShhdHRyICsgJ19yYXcnKQogICAgICAgIGlmIHJhdyBpcyBOb25lOgogICAgICAgICAgICBjb250aW51ZQogICAgICAgIHNjYWxlID0gaWlvX251bShhdHRyICsgJ19zY2FsZScpCiAgICAgICAgdiA9IHJhdyAqIHNjYWxlIC8gMTAwMC4wIGlmIHNjYWxlIGlzIG5vdCBOb25lIGVsc2UgcmF3ICogMy4wIC8gNDA5Ni4wCiAgICAgICAgaWYgMC4zIDwgdiA8IDMuMDoKICAgICAgICAgICAgdnNbbmFtZV0gPSB2CiAgICByZXR1cm4gdCwgdnMKCmRlZiBjcHVfdGltZXMoKToKICAgIHRyeToKICAgICAgICBwID0gb3BlbigiL3Byb2Mvc3RhdCIpLnJlYWRsaW5lKCkuc3BsaXQoKQogICAgICAgIHJldHVybiBbaW50KHgpIGZvciB4IGluIHBbMTo5XV0KICAgIGV4Y2VwdCBFeGNlcHRpb246CiAgICAgICAgcmV0dXJuIE5vbmUKCmRlZiBjcHVfcGN0KHByZXYsIGN1cik6CiAgICBpZiBwcmV2IGlzIE5vbmUgb3IgY3VyIGlzIE5vbmU6CiAgICAgICAgcmV0dXJuIDAuMAogICAgZCA9IFtjIC0gcCBmb3IgYywgcCBpbiB6aXAoY3VyLCBwcmV2KV0KICAgIHRvdCA9IHN1bShkKQogICAgaWYgdG90IDw9IDA6CiAgICAgICAgcmV0dXJuIDAuMAogICAgcmV0dXJuIG1heCgwLjAsIG1pbigxMDAuMCwgMTAwLjAgKiAodG90IC0gZFszXSAtIGRbNF0pIC8gdG90KSkKCmRlZiBtZW1pbmZvKCk6CiAgICBvdXQgPSB7fQogICAgdHJ5OgogICAgICAgIGZvciBsaW5lIGluIG9wZW4oIi9wcm9jL21lbWluZm8iKToKICAgICAgICAgICAgaywgdiA9IGxpbmUuc3BsaXQoIjoiLCAxKQogICAgICAgICAgICBvdXRba10gPSBpbnQodi5zcGxpdCgpWzBdKSAqIDEwMjQKICAgIGV4Y2VwdCBFeGNlcHRpb246CiAgICAgICAgcGFzcwogICAgcmV0dXJuIG91dAoKZGVmIGNwdV9taHooKToKICAgIHRyeToKICAgICAgICByZXR1cm4gZmxvYXQob3BlbigiL3N5cy9kZXZpY2VzL3N5c3RlbS9jcHUvY3B1MC9jcHVmcmVxL3NjYWxpbmdfY3VyX2ZyZXEiKS5yZWFkKCkuc3RyaXAoKSkgLyAxMDAwLjAKICAgIGV4Y2VwdCBFeGNlcHRpb246CiAgICAgICAgdHJ5OgogICAgICAgICAgICBmb3IgbGluZSBpbiBvcGVuKCIvcHJvYy9jcHVpbmZvIik6CiAgICAgICAgICAgICAgICBpZiBsaW5lLmxvd2VyKCkuc3RhcnRzd2l0aCgiYm9nb21pcHMiKToKICAgICAgICAgICAgICAgICAgICByZXR1cm4gZmxvYXQobGluZS5zcGxpdCgiOiIsIDEpWzFdKSAqIDIuMAogICAgICAgIGV4Y2VwdCBFeGNlcHRpb246CiAgICAgICAgICAgIHBhc3MKICAgIHJldHVybiAwLjAKCmRlZiBsb2FkYXZnKCk6CiAgICB0cnk6CiAgICAgICAgcmV0dXJuIGxpc3Qob3MuZ2V0bG9hZGF2ZygpKQogICAgZXhjZXB0IEV4Y2VwdGlvbjoKICAgICAgICByZXR1cm4gWzAuMCwgMC4wLCAwLjBdCgpkZWYgdXB0aW1lKCk6CiAgICB0cnk6CiAgICAgICAgcmV0dXJuIGZsb2F0KG9wZW4oIi9wcm9jL3VwdGltZSIpLnJlYWQoKS5zcGxpdCgpWzBdKQogICAgZXhjZXB0IEV4Y2VwdGlvbjoKICAgICAgICByZXR1cm4gMC4wCgpkZWYgc25hcCgpOgogICAgY3ljID0gcihucHUsIDB4MTQwKTsgbWFjID0gcihucHUsIDB4MTQ0KQogICAgbGVnID0gKGN5YyA9PSAweERFQURCRUVGIG9yIG1hYyA9PSAweERFQURCRUVGKQogICAgaWYgbGVnOgogICAgICAgIGN5YyA9IHIobnB1LCAweDAyOCk7IG1hYyA9IHIobnB1LCAweDAyNCk7IG9wID0gcjY0KG5wdSwgMHgwMUMsIDB4MDIwKQogICAgZWxzZToKICAgICAgICBvcCA9IHI2NChucHUsIDB4MTQ4LCAweDE0QykKICAgIHJldHVybiB7CiAgICAgICAgImxlZyI6IGxlZywgImN5YyI6IGN5YywgIm1hYyI6IG1hYywgIm9wIjogb3AsICJzdCI6IHIobnB1LCAweDAwOCksCiAgICAgICAgImtzdCI6IHIobnB1LCAweDAxNCksICJzdGFsbCI6IHIobnB1LCAweDAxOCksCiAgICAgICAgInJ1biI6IHIobnB1LCAweDAzNCksICJ3YyI6IHIobnB1LCAweDA2NCksCiAgICAgICAgImhiIjogcihtYngsIDB4MDgpLCAiYWNrIjogcihtYngsIDB4MDQpLCAidGVsIjogcihtYngsIDB4MEMpLAogICAgICAgICJwcm9nIjogcihtYngsIDB4MTApLCAibGFzdCI6IHIobWJ4LCAweDE0KSwgIm1hZ2ljIjogcihtYngsIDB4MTgpLAogICAgICAgICJucHVpZCI6IHIobWJ4LCAweDFDKSwgImhlYWQiOiByKG1ieCwgMHgyMCksICJ0YWlsIjogcihtYngsIDB4MjQpLAogICAgICAgICJtc3QiOiByKG1ieCwgMHgyOCksICJidXN5IjogcihtYngsIDB4MkMpLCAidG90YWwiOiByKG1ieCwgMHgzMCksCiAgICAgICAgImpvYnMiOiByKG1ieCwgMHgzNCksCiAgICAgICAgImYwIjogcihzbGNyLCAweDE3MCkgaWYgc2xjciBlbHNlIDAsCiAgICAgICAgImYxIjogcihzbGNyLCAweDE4MCkgaWYgc2xjciBlbHNlIDAsCiAgICAgICAgInRocjEiOiByKHNsY3IsIDB4MTg4KSBpZiBzbGNyIGVsc2UgMCwKICAgICAgICAicGxsIjogcihzbGNyLCAweDEwQykgaWYgc2xjciBlbHNlIDAsCiAgICAgICAgImlvcGxsIjogcihzbGNyLCAweDEwOCkgaWYgc2xjciBlbHNlIDAsCiAgICB9CgpwcmV2ID0gc25hcCgpOyBwdCA9IHRpbWUubW9ub3RvbmljKCk7IHByZXZfY3B1ID0gY3B1X3RpbWVzKCkKbGFzdF90ZW1wID0gbGFzdF92aW50ID0gbGFzdF92YXV4ID0gbGFzdF92YnJhbSA9IE5vbmUKd2hpbGUgVHJ1ZToKICAgIHRpbWUuc2xlZXAoMC4wNSkKICAgIG5vdyA9IHRpbWUubW9ub3RvbmljKCkKICAgIGlmIG5vdyAtIHB0IDwgaW50ZXJ2YWw6CiAgICAgICAgY29udGludWUKICAgIHMgPSBzbmFwKCkKICAgIGN0ID0gY3B1X3RpbWVzKCkKICAgIGNwdXAgPSBjcHVfcGN0KHByZXZfY3B1LCBjdCkKICAgIHByZXZfY3B1ID0gY3QKICAgIG1pID0gbWVtaW5mbygpCiAgICBtdG90ID0gbWkuZ2V0KCJNZW1Ub3RhbCIsIDApOyBtYXYgPSBtaS5nZXQoIk1lbUF2YWlsYWJsZSIsIDApCiAgICBtdXNlZCA9IG1heCgwLCBtdG90IC0gbWF2KQogICAgbWVtcCA9IDEwMC4wICogbXVzZWQgLyBtdG90IGlmIG10b3QgZWxzZSAwLjAKICAgIGlmIHhhZGMgaXMgbm90IE5vbmU6CiAgICAgICAgdHIgPSB4YWRjX3JhdygwKTsgdmlyID0geGFkY19yYXcoMSk7IHZhciA9IHhhZGNfcmF3KDIpOyB2YnIgPSB4YWRjX3Jhdyg2KQogICAgICAgIGlmIHRyIGlzIG5vdCBOb25lIGFuZCB0ciA+PSAxMDAwOgogICAgICAgICAgICBsYXN0X3RlbXAgPSB0ciAqIDUwMy45NzUgLyA0MDk2LjAgLSAyNzMuMTUKICAgICAgICBpZiB2aXIgaXMgbm90IE5vbmU6IGxhc3RfdmludCA9IHZpciAqIDMuMCAvIDQwOTYuMAogICAgICAgIGlmIHZhciBpcyBub3QgTm9uZTogbGFzdF92YXV4ID0gdmFyICogMy4wIC8gNDA5Ni4wCiAgICAgICAgaWYgdmJyIGlzIG5vdCBOb25lOiBsYXN0X3ZicmFtID0gdmJyICogMy4wIC8gNDA5Ni4wCiAgICBlbHNlOgogICAgICAgIHN0LCB2cyA9IGlpb194YWRjKCkKICAgICAgICBpZiBzdCBpcyBub3QgTm9uZTogbGFzdF90ZW1wID0gc3QKICAgICAgICBpZiAndmludCcgaW4gdnM6IGxhc3RfdmludCA9IHZzWyd2aW50J10KICAgICAgICBpZiAndmF1eCcgaW4gdnM6IGxhc3RfdmF1eCA9IHZzWyd2YXV4J10KICAgICAgICBpZiAndmJyYW0nIGluIHZzOiBsYXN0X3ZicmFtID0gdnNbJ3ZicmFtJ10KICAgIGxhID0gbG9hZGF2ZygpOyB1cCA9IHVwdGltZSgpCiAgICBkdCA9IG1heCgxZS02LCBub3cgLSBwdCkKICAgIGRjeWMgPSAoc1siY3ljIl0gLSBwcmV2WyJjeWMiXSkgJiAweEZGRkZGRkZGCiAgICBkbWFjID0gKHNbIm1hYyJdIC0gcHJldlsibWFjIl0pICYgMHhGRkZGRkZGRgogICAgZG9wID0gKHNbIm9wIl0gLSBwcmV2WyJvcCJdKSAmIDB4RkZGRkZGRkZGRkZGRkZGRgogICAgZGggPSAoc1siaGIiXSAtIHByZXZbImhiIl0pICYgMHhGRkZGRkZGRgogICAgZGJ1ID0gKHNbImJ1c3kiXSAtIHByZXZbImJ1c3kiXSkgJiAweEZGRkZGRkZGCiAgICBkdG8gPSAoc1sidG90YWwiXSAtIHByZXZbInRvdGFsIl0pICYgMHhGRkZGRkZGRgogICAgaWYgcy5nZXQoImxlZyIpOgogICAgICAgICMgVjQuMiBsZWdhY3kgcmVnczogMHgwMjggcmVzZXRzIG9uIGV2ZXJ5IEdFTU0gc3RhcnQsIHNvIGZyZXEvdG9wcwogICAgICAgICMgY2Fubm90IGJlIG1lYXN1cmVkOyB1c2UgbGFzdC1ydW4gTUFDIGFjdGl2ZSAvIHJ1biB3YWxsIGN5Y2xlcyBmb3IKICAgICAgICAjIGEgc2luZ2xlLUdFTU0gaW5zdGFudGFuZW91cyB1dGlsaXphdGlvbiBlc3RpbWF0ZS4KICAgICAgICBmcmVxID0gMC4wOyB0b3BzID0gMC4wCiAgICAgICAgcnVuID0gc1sicnVuIl0KICAgICAgICBudXRpbCA9IG1pbigxMDAuMCwgMTAwLjAgKiBzWyJtYWMiXSAvIHJ1bikgaWYgcnVuIGVsc2UgMC4wCiAgICBlbHNlOgogICAgICAgIGZyZXEgPSAoZGN5YyAvIGR0KSAvIDFlNiBpZiBkY3ljIGVsc2UgMC4wCiAgICAgICAgbnV0aWwgPSAoMTAwLjAgKiBkbWFjIC8gZGN5YykgaWYgZGN5YyBlbHNlIDAuMAogICAgICAgIGlmIG51dGlsID4gMTAwLjA6IG51dGlsID0gMTAwLjAKICAgICAgICB0b3BzID0gKDIuMCAqIGRvcCAvIGR0KSAvIDFlMTIKICAgIG1idXRpbCA9ICgxMDAuMCAqIGRidSAvIGR0bykgaWYgZHRvIGVsc2UgLTEuMAogICAgaWYgbWJ1dGlsID4gMTAwLjA6IG1idXRpbCA9IDEwMC4wCiAgICByZWMgPSB7CiAgICAgICAgImh3IjogMSBpZiBmZCBpcyBub3QgTm9uZSBlbHNlIDAsCiAgICAgICAgImxlZyI6IDEgaWYgcy5nZXQoImxlZyIpIGVsc2UgMCwKICAgICAgICAicGwiOiByb3VuZChmcmVxLCAzKSwgIm51Ijogcm91bmQobnV0aWwsIDMpLCAidG8iOiByb3VuZCh0b3BzLCA0KSwKICAgICAgICAic3QiOiBzWyJzdCJdLCAid3MiOiBzWyJzdCJdICYgMSwKICAgICAgICAia3N0Ijogc1sia3N0Il0sICJzdGFsbCI6IHNbInN0YWxsIl0sICJydW4iOiBzWyJydW4iXSwKICAgICAgICAib3AiOiBzWyJvcCJdLCAiY3ljIjogc1siY3ljIl0sICJtYWMiOiBzWyJtYWMiXSwgIndjIjogc1sid2MiXSwKICAgICAgICAibW8iOiAxIGlmIHNbIm1hZ2ljIl0gPT0gMHg0RDQyMDAwMyBlbHNlIDAsCiAgICAgICAgIm1mIjogcm91bmQoZnJlcSwgMyksCiAgICAgICAgIm11Ijogcm91bmQobWJ1dGlsLCAzKSBpZiBtYnV0aWwgPj0gMCBlbHNlIC0xLAogICAgICAgICJtaCI6IHJvdW5kKGRoIC8gZHQsIDEpLAogICAgICAgICJtc3QiOiBzWyJtc3QiXSwgIm1wcm9nIjogc1sicHJvZyJdLCAibWhlYWQiOiBzWyJoZWFkIl0sCiAgICAgICAgIm10YWlsIjogc1sidGFpbCJdLCAibWFjayI6IHNbImFjayJdLCAibWxhc3QiOiBzWyJsYXN0Il0sCiAgICAgICAgIm1qb2JzIjogc1siam9icyJdLCAibWJjeSI6IHNbImJ1c3kiXSwgIm10Y3kiOiBzWyJ0b3RhbCJdLAogICAgICAgICJmMCI6IHNbImYwIl0sICJmMSI6IHNbImYxIl0sICJ0aHIxIjogc1sidGhyMSJdLAogICAgICAgICJwbGwiOiBzWyJwbGwiXSwgImlvcGxsIjogc1siaW9wbGwiXSwKICAgICAgICAiY3B1Ijogcm91bmQoY3B1cCwgMSksICJjcHVmIjogcm91bmQoY3B1X21oeigpLCAxKSwKICAgICAgICAibWVtIjogcm91bmQobWVtcCwgMSksICJtZW11Ijogcm91bmQobXVzZWQgLyAxMDQ4NTc2LjAsIDEpLAogICAgICAgICJtZW10Ijogcm91bmQobXRvdCAvIDEwNDg1NzYuMCwgMSksCiAgICAgICAgInRlbXAiOiByb3VuZChsYXN0X3RlbXAsIDIpIGlmIGxhc3RfdGVtcCBpcyBub3QgTm9uZSBlbHNlIE5vbmUsCiAgICAgICAgInZpbnQiOiByb3VuZChsYXN0X3ZpbnQsIDMpIGlmIGxhc3RfdmludCBpcyBub3QgTm9uZSBlbHNlIE5vbmUsCiAgICAgICAgInZhdXgiOiByb3VuZChsYXN0X3ZhdXgsIDMpIGlmIGxhc3RfdmF1eCBpcyBub3QgTm9uZSBlbHNlIE5vbmUsCiAgICAgICAgInZicmFtIjogcm91bmQobGFzdF92YnJhbSwgMykgaWYgbGFzdF92YnJhbSBpcyBub3QgTm9uZSBlbHNlIE5vbmUsCiAgICAgICAgImwxIjogcm91bmQobGFbMF0sIDIpLCAibDUiOiByb3VuZChsYVsxXSwgMiksICJsMTUiOiByb3VuZChsYVsyXSwgMiksCiAgICAgICAgInVwIjogaW50KHVwKSwKICAgIH0KICAgIGlmIHN0cmVhbToKICAgICAgICBwcmludCgiQFBNICIgKyBqc29uLmR1bXBzKHJlYywgc2VwYXJhdG9ycz0oIiwiLCAiOiIpKSwgZmx1c2g9VHJ1ZSkKICAgIGVsc2U6CiAgICAgICAgcHJpbnQoIk5QVSAlNi4yZiBNSHogdXRpbCAlNS4xZiUlICU3LjNmIFRPUFMgfCBNQiAlcyB1dGlsICVzIGhiICU1LjFmL3MgfCBDUFUgJTQuMWYlJSAlNC4wZk1IeiBNRU0gJTQuMWYlJSBURU1QICVzQyB8ICVzIiAlICgKICAgICAgICAgICAgZnJlcSwgbnV0aWwsIHRvcHMsCiAgICAgICAgICAgICJvbiIgaWYgcmVjWyJtbyJdIGVsc2UgIm9mZiIsCiAgICAgICAgICAgICgiJTUuMWYlJSIgJSBtYnV0aWwpIGlmIG1idXRpbCA+PSAwIGVsc2UgIiAgbi9hIiwKICAgICAgICAgICAgZGggLyBkdCwgY3B1cCwgY3B1X21oeigpLCBtZW1wLAogICAgICAgICAgICAoIiUuMWYiICUgbGFzdF90ZW1wKSBpZiBsYXN0X3RlbXAgaXMgbm90IE5vbmUgZWxzZSAiIC0tICIsCiAgICAgICAgICAgIHRpbWUuc3RyZnRpbWUoIiVIOiVNOiVTIikpLCBmbHVzaD1UcnVlKQogICAgcHJldiA9IHM7IHB0ID0gbm93Cg==';
 var PM = {
-  port:null, reader:null, writer:null, connected:false, closing:false, connecting:false,
+  ws:null, connected:false, closing:false, connecting:false, lastSshErr:'',
   uiReady:false, dec:null, lineBuf:'', tail:'', loginStage:0, started:false, starting:false,
   hist:[], t0:0, rx:0, lastRx:0, lastRecv:0, last:null, waitTimer:0, tick:null,
   lastRateRx:0, lastRateAt:0, suAsked:false, hint:'', warn:false
@@ -6534,30 +6547,19 @@ function pmHex(n){ return '0x' + ('00000000' + ((Number(n) || 0) >>> 0).toString
 function pmSet(id, txt){ var e = $(id); if(e) e.textContent = txt; }
 function pmClamp(v, a, b){ v = Number(v); if(!isFinite(v)) return a; return Math.max(a, Math.min(b, v)); }
 
-function pmSyncBaud(){
-  var cfg = serCfg(), m = $('pmBaudMenu'), lab = $('pmBaudLabel');
-  if(m) Array.prototype.forEach.call(m.querySelectorAll('.dd-opt'), function(o){
-    o.classList.toggle('is-on', Number(o.dataset.v) === cfg.baud);
-  });
-  if(lab) lab.textContent = String(cfg.baud);
-}
-function pmCloseDD(){
-  var b = $('pmBaudBtn'), m = $('pmBaudMenu');
-  if(m) m.classList.remove('is-open');
-  if(b) b.setAttribute('aria-expanded', 'false');
-}
+function pmSyncSsh(){ sshSyncFields(); }
+function pmCloseDD(){}
 function pmUpdateUI(on){
   if(!PM.uiReady) return;
   $('pmConnect').classList.toggle('hidden', on);
   $('pmDisconnect').classList.toggle('hidden', !on);
   $('pmDot').classList.toggle('is-on', on);
-  if($('pmPick')) $('pmPick').disabled = !!on;
-  if($('pmBaudBtn')) $('pmBaudBtn').disabled = !!on;
-  if(!on) pmCloseDD();
-  pmSyncBaud();
+  ['pmSshHost','pmSshPort','pmSshUser','pmSshPass'].forEach(function(id){
+    if($(id)) $(id).disabled = !!on;
+  });
+  pmSyncSsh();
   if(!on){
     pmSet('pmStat', tr('未连接'));
-    serText($('pmDevice'), '选择设备');
     pmSet('pmRate', '');
   }
 }
@@ -6568,35 +6570,21 @@ function pmSetHintDefault(){
 function pmBindUI(){
   if(PM.uiReady) return;
   PM.uiReady = true;
-  $('pmConnect').addEventListener('click', function(){ pmConnect(false); });
+  $('pmConnect').addEventListener('click', function(){ pmConnect(); });
   $('pmDisconnect').addEventListener('click', function(){ pmDisconnect(false); });
   $('pmClear').addEventListener('click', function(){
     PM.hist = []; PM.last = null; pmDrawChart();
     pmHint('历史已清空。');
   });
-  /* 端口/波特率控件与 FPGA 终端页同款：dd-btn + 液态玻璃下拉 */
-  var pmMenu = $('pmBaudMenu');
-  if(pmMenu){
-    SER_BAUDS.forEach(function(b){
-      var o = el('button', 'dd-opt', String(b));
-      o.type = 'button'; o.setAttribute('role', 'menuitem'); o.dataset.v = String(b);
-      o.addEventListener('click', function(e){
-        e.stopPropagation(); pmCloseDD();
-        serSaveCfg({baud:b}); pmSyncBaud();
-        if(PM.connected) pmHint('下次连接时生效。');
-      });
-      pmMenu.appendChild(o);
+  ['pmSshHost','pmSshPort','pmSshUser','pmSshPass'].forEach(function(id){
+    var inp = $(id);
+    if(!inp) return;
+    inp.addEventListener('change', function(){ sshReadCfg('pm'); sshSyncFields(); });
+    inp.addEventListener('keydown', function(e){
+      if(e.key === 'Enter'){ e.preventDefault(); if(!PM.connected) pmConnect(); }
     });
-  }
-  $('pmBaudBtn').addEventListener('click', function(e){
-    e.stopPropagation();
-    var open = !pmMenu.classList.contains('is-open');
-    pmCloseDD();
-    if(open){ pmMenu.classList.add('is-open'); $('pmBaudBtn').setAttribute('aria-expanded', 'true'); }
   });
-  $('pmPick').addEventListener('click', function(){ pmConnect(true); });
-  document.addEventListener('click', pmCloseDD);
-  pmSyncBaud();
+  pmSyncSsh();
   try{
     new MutationObserver(function(){ if(PM.uiReady) pmDrawChart(); })
       .observe(document.documentElement, {attributes:true, attributeFilter:['data-theme']});
@@ -6614,24 +6602,25 @@ function pmEnter(){
   if(lock) lock.classList.add('hidden');
   if(body) body.classList.remove('hidden');
   pmBindUI();
+  pmSyncSsh();
   pmUpdateUI(!!PM.connected);
   setTimeout(function(){ pmDrawChart(); }, 60);
 }
 function perfmonEnter(){ pmEnter(); }
 function perfmonLeave(){
   pmCloseDD();
-  if(PM.connected || PM.port || PM.connecting) pmDisconnect(true);
+  if(PM.connected || PM.ws || PM.connecting) pmDisconnect(true);
   if(PM.tick){ clearInterval(PM.tick); PM.tick = null; }
 }
 
 async function pmWrite(str){
-  if(!PM.writer) return;
-  try{ await PM.writer.write(new TextEncoder().encode(str)); }
-  catch(e){ pmHint('串口写入失败：' + ((e && e.message) || e), true); }
+  if(!PM.ws || PM.ws.readyState !== 1 || !str) return;
+  try{ PM.ws.send(new TextEncoder().encode(str)); }
+  catch(e){ pmHint('SSH 写入失败：' + ((e && e.message) || e), true); }
 }
 async function pmWriteBytes(arr){
-  if(!PM.writer) return;
-  try{ await PM.writer.write(arr); }catch(e){}
+  if(!PM.ws || PM.ws.readyState !== 1 || !arr) return;
+  try{ PM.ws.send(arr); }catch(e){}
 }
 
 async function pmStartStream(){
@@ -6669,106 +6658,62 @@ async function pmStartStream(){
   }
 }
 
-async function pmConnect(forcePick){
+async function pmConnect(){
   if(PM.connected || PM.connecting) return;
   if(!pmSupported()){ pmEnter(); return; }
   PM.connecting = true;
-  var cfg = serCfg();
-  var port = null;
+  var cfg = sshReadCfg('pm');
+  PM.lastSshErr = '';
   pmHint('');
+  var ws;
   try{
-    if(!forcePick){
-      try{
-        var list = await navigator.serial.getPorts();
-        port = serPickPreferred(list);
-      }catch(e){}
-    }
-    if(!port) port = await navigator.serial.requestPort();
-    await port.open({baudRate:cfg.baud || 921600, dataBits:8, stopBits:1, parity:'none', flowControl:'none', bufferSize:65536});
-    try{ await port.setSignals({dataTerminalReady:false, requestToSend:false}); }catch(e){}
+    ws = await sshOpenSocket(cfg, 120, 40, {
+      onBytes: pmOnBytes,
+      onError: function(err){ PM.lastSshErr = err.message || String(err); pmHint('SSH 错误：' + PM.lastSshErr, true); },
+      onClose: function(ev){
+        if(PM.closing || PM.ws !== ws) return;
+        var msg = PM.lastSshErr || ev.reason || '';
+        pmDisconnect(true);
+        pmHint('SSH 连接已断开' + (msg ? '：' + msg : '。'), true);
+      }
+    });
   }catch(e){
     PM.connecting = false;
-    var m = ((e && e.name) || '') + ': ' + ((e && e.message) || '未知错误');
-    if(/NotFoundError|No port selected/i.test(m)) pmHint('已取消选择串口。');
-    else if(/Failed to open|NetworkError/i.test(m)) pmHint('无法打开串口：可能被 FPGA 终端 / PuTTY 占用，请先断开。', true);
-    else pmHint('打开串口失败：' + m, true);
+    pmHint('无法连接 SSH：' + ((e && e.message) || e), true);
     return;
   }
-  var info = null;
-  try{ info = port.getInfo(); }catch(e){}
-  if(info && info.usbVendorId) serSaveCfg({dev:{v:info.usbVendorId, p:info.usbProductId || 0}});
-  PM.port = port; PM.connected = true; PM.closing = false; PM.connecting = false;
+  PM.ws = ws; PM.connected = true; PM.closing = false; PM.connecting = false;
   PM.dec = new TextDecoder('utf-8'); PM.lineBuf = ''; PM.tail = '';
   PM.loginStage = 0; PM.started = false; PM.starting = false; PM.suAsked = false;
   PM.kickAt = 0;
   PM.rx = 0; PM.lastRx = 0; PM.lastRecv = 0; PM.lastRateRx = 0; PM.lastRateAt = Date.now();
   PM.t0 = Date.now();
-  try{ port.addEventListener('disconnect', pmOnDisconnect); }catch(e){}
-  try{ PM.writer = port.writable.getWriter(); }catch(e){ PM.writer = null; }
-  serText($('pmDevice'), serDevLabel(port));
   pmSet('pmStat', tr('已连接 · 等待 shell'));
   pmUpdateUI(true);
-  pmReadLoop(port);
   if(PM.tick) clearInterval(PM.tick);
   PM.tick = setInterval(pmTick, 500);
   pmTick();
+  await pmSleep(120);
   await pmWrite('\r');
   setTimeout(function(){
     if(PM.connected && !PM.started && !PM.starting && PM.loginStage === 0){
-      pmWriteBytes(new Uint8Array([3])).then(function(){ return pmWrite('\r'); });
+      pmWrite('\r');
     }
   }, 700);
 }
 
-function pmOnDisconnect(){
-  if(!PM.connected) return;
-  pmDisconnect(true);
-  pmHint('USB 串口已断开。', true);
-}
 async function pmDisconnect(quiet){
-  if(!PM.port && !PM.connected){ pmUpdateUI(false); return; }
+  if(!PM.ws && !PM.connected){ pmUpdateUI(false); return; }
   PM.closing = true;
   if(PM.waitTimer){ clearTimeout(PM.waitTimer); PM.waitTimer = 0; }
-  try{ if(PM.writer) await PM.writer.write(new TextEncoder().encode('\x03')); }catch(e){}
-  await pmSleep(50);
-  try{ if(PM.reader) await PM.reader.cancel(); }catch(e){}
-  await pmSleep(60);
-  try{
-    if(PM.writer){ await PM.writer.close(); }
-  }catch(e){
-    try{ if(PM.writer) PM.writer.releaseLock(); }catch(e2){}
-  }
-  PM.reader = null; PM.writer = null;
-  var port = PM.port;
-  try{
-    if(port){ port.removeEventListener('disconnect', pmOnDisconnect); await port.close(); }
-  }catch(e){}
-  PM.port = null; PM.connected = false; PM.closing = false;
+  var ws = PM.ws;
+  PM.ws = null; PM.connected = false;
+  try{ if(ws && ws.readyState === 1) ws.send(new Uint8Array([3])); }catch(e){}
+  try{ if(ws && ws.readyState <= 1) ws.close(); }catch(e){}
   if(PM.tick){ clearInterval(PM.tick); PM.tick = null; }
+  PM.closing = false;
   pmUpdateUI(false);
-  if(!quiet) pmHint('已断开串口。');
-}
-
-async function pmReadLoop(port){
-  while(port.readable && !PM.closing){
-    var reader;
-    try{ reader = port.readable.getReader(); }catch(e){ break; }
-    PM.reader = reader;
-    try{
-      while(!PM.closing){
-        var res = await reader.read();
-        if(res.done) break;
-        if(res.value && res.value.length) pmOnBytes(res.value);
-      }
-    }catch(e){}
-    finally{
-      try{ reader.releaseLock(); }catch(e){}
-      if(PM.reader === reader) PM.reader = null;
-    }
-    if(PM.closing) break;
-    if(!port.readable) break;
-    await pmSleep(150);
-  }
+  if(!quiet) pmHint('已断开 SSH。');
 }
 
 function pmOnBytes(u8){
