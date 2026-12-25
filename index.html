@@ -1677,6 +1677,8 @@ footer .fstats b{color:var(--fg)}
             </div>
             <label class="ser-bg-range">不透明度 <input type="range" id="serBgOpacity" min="0" max="100" step="1" value="40"><output id="serBgOpacityVal">40%</output></label>
             <label class="ser-bg-range">模糊 <input type="range" id="serBgBlur" min="0" max="30" step="1" value="0"><output id="serBgBlurVal">0 px</output></label>
+            <label class="ser-bg-range">水平位置 <input type="range" id="serBgPosX" min="0" max="100" step="1" value="50"><output id="serBgPosXVal">50%</output></label>
+            <label class="ser-bg-range">垂直位置 <input type="range" id="serBgPosY" min="0" max="100" step="1" value="50"><output id="serBgPosYVal">50%</output></label>
           </div>
           <div class="serial-hint" id="serHint">进入页面后自动经本机 SSH 桥连接开发板。</div>
         </div>
@@ -2342,6 +2344,7 @@ var EN = {
   '未设置':'Not set', '自定义背景':'Custom background', '缩放':'Scale',
   '裁剪填满（保持比例）':'Fill (keep aspect)', '完整显示（保持比例）':'Fit (keep aspect)',
   '原始大小居中':'Original size, centered', '平铺':'Tile', '不透明度':'Opacity', '模糊':'Blur',
+  '水平位置':'Horizontal position', '垂直位置':'Vertical position',
   '配色方案':'Color scheme', '经典暗色':'Classic dark', '黑白反色':'Invert B/W',
   'Solarized 暗色':'Solarized dark', 'Solarized 亮色':'Solarized light',
   'Dracula':'Dracula', 'Nord':'Nord', 'One Dark':'One Dark',
@@ -4863,7 +4866,7 @@ var SER_ANSI_RE = /(?:\x1b\[[0-9;<=>?]*[ -/]*[@-~]|\x1b\][^\x07\x1b]*(?:\x07|\x1
 var SER = {
   term:null, fit:null, libs:false, libLoading:null, uiReady:false,
   ws:null, connected:false, closing:false, lastSshErr:'',
-  rx:0, tx:0, t0:0, lastRx:0, lastKey:0, lastSizeAt:0, lastSize:'', alt:false, qcarry:'', webgl:false,
+  rx:0, tx:0, t0:0, lastRx:0, lastKey:0, lastSizeAt:0, lastSize:'', alt:false, qcarry:'', webgl:false, webglAddon:null,
   lastTickRx:0, lastTickAt:0, tick:null,
   carry:'', dec:null, chunks:[], chunkBytes:0, tail:'',
   hidTail:'', hidCut:false,
@@ -5078,7 +5081,7 @@ var SER_THEMES = {
 };
 var SBG = { url:null, loaded:false, loading:null };
 function serBgCfg(){
-  var d = {fit:'cover', opacity:40, blur:0, theme:'classic', mime:'', name:''};
+  var d = {fit:'cover', opacity:40, blur:0, posX:50, posY:50, theme:'classic', mime:'', name:''};
   try{
     var s = JSON.parse(localStorage.getItem(SER_BG_STORE) || 'null');
     if(s && typeof s === 'object'){
@@ -5086,6 +5089,8 @@ function serBgCfg(){
       if(SER_THEME_NAMES.indexOf(s.theme) >= 0) d.theme = s.theme;
       var op = Number(s.opacity); if(isFinite(op)) d.opacity = Math.max(0, Math.min(100, Math.round(op)));
       var bl = Number(s.blur); if(isFinite(bl)) d.blur = Math.max(0, Math.min(30, Math.round(bl)));
+      var px = Number(s.posX); if(isFinite(px)) d.posX = Math.max(0, Math.min(100, Math.round(px)));
+      var py = Number(s.posY); if(isFinite(py)) d.posY = Math.max(0, Math.min(100, Math.round(py)));
       if(typeof s.mime === 'string') d.mime = s.mime;
       if(typeof s.name === 'string') d.name = s.name.slice(0, 200);
     }
@@ -5143,15 +5148,16 @@ function serBgApply(){
   img.style.filter = blur > 0 ? 'blur(' + blur + 'px)' : 'none';
   var pad = blur > 0 ? Math.ceil(blur * 2) : 0;
   img.style.left = img.style.top = img.style.right = img.style.bottom = (-pad) + 'px';
-  var size = 'cover', repeat = 'no-repeat', pos = 'center center';
+  var size = 'cover', repeat = 'no-repeat';
   if(cfg.fit === 'contain'){ size = 'contain'; }
   else if(cfg.fit === 'center'){ size = 'auto'; }
-  else if(cfg.fit === 'tile'){ size = 'auto'; repeat = 'repeat'; pos = (-pad) + 'px ' + (-pad) + 'px'; }
+  else if(cfg.fit === 'tile'){ size = 'auto'; repeat = 'repeat'; }
   img.style.backgroundSize = size;
   img.style.backgroundRepeat = repeat;
-  img.style.backgroundPosition = pos;
+  img.style.backgroundPosition = cfg.posX + '% ' + cfg.posY + '%';
   var wrap = document.querySelector('.serial-term');
   if(wrap) wrap.classList.toggle('has-custom-bg', has);
+  serApplyRenderer();
 }
 function serBgSyncUI(){
   var cfg = serBgCfg(), has = !!SBG.url;
@@ -5161,6 +5167,10 @@ function serBgSyncUI(){
   if($('serBgOpacityVal')) $('serBgOpacityVal').textContent = cfg.opacity + '%';
   if($('serBgBlur')) $('serBgBlur').value = String(cfg.blur);
   if($('serBgBlurVal')) $('serBgBlurVal').textContent = cfg.blur + ' px';
+  if($('serBgPosX')) $('serBgPosX').value = String(cfg.posX);
+  if($('serBgPosXVal')) $('serBgPosXVal').textContent = cfg.posX + '%';
+  if($('serBgPosY')) $('serBgPosY').value = String(cfg.posY);
+  if($('serBgPosYVal')) $('serBgPosYVal').textContent = cfg.posY + '%';
   if($('serBgName')) serText($('serBgName'), has ? (cfg.name || '自定义背景') : '未设置');
   if($('serBgClear')) $('serBgClear').disabled = !has;
 }
@@ -5277,6 +5287,18 @@ function serBgBind(){
     var v = Math.max(0, Math.min(30, parseInt(this.value, 10) || 0));
     serBgSaveCfg({blur:v});
     if($('serBgBlurVal')) $('serBgBlurVal').textContent = v + ' px';
+    serBgApply();
+  });
+  $('serBgPosX').addEventListener('input', function(){
+    var v = Math.max(0, Math.min(100, parseInt(this.value, 10) || 0));
+    serBgSaveCfg({posX:v});
+    if($('serBgPosXVal')) $('serBgPosXVal').textContent = v + '%';
+    serBgApply();
+  });
+  $('serBgPosY').addEventListener('input', function(){
+    var v = Math.max(0, Math.min(100, parseInt(this.value, 10) || 0));
+    serBgSaveCfg({posY:v});
+    if($('serBgPosYVal')) $('serBgPosYVal').textContent = v + '%';
     serBgApply();
   });
 }
@@ -5431,13 +5453,15 @@ function serMakeTerm(){
   });
   var fit = new window.FitAddon.FitAddon();
   term.loadAddon(fit);
-  if(window.WebglAddon && window.WebglAddon.WebglAddon){
+  var bgActive = !!SBG.url;
+  if(!bgActive && window.WebglAddon && window.WebglAddon.WebglAddon){
     try{
       var wg = new window.WebglAddon.WebglAddon();
-      wg.onContextLoss(function(){ SER.webgl = false; try{ wg.dispose(); }catch(e){} });
+      wg.onContextLoss(function(){ SER.webgl = false; try{ wg.dispose(); }catch(e){} if(SER.webglAddon === wg) SER.webglAddon = null; });
       term.loadAddon(wg);
       SER.webgl = true;
-    }catch(e){ SER.webgl = false; }
+      SER.webglAddon = wg;
+    }catch(e){ SER.webgl = false; SER.webglAddon = null; }
   }
   term.open(box);
   serApplyTheme();
@@ -5454,6 +5478,7 @@ function serMakeTerm(){
     if(on) e.preventDefault();
   }, true);
   SER.term = term; SER.fit = fit;
+  serApplyRenderer();
   term.write('\x1b[38;5;244m' + tr('── FPGA 终端 ──') + '\x1b[0m\r\n');
   window.addEventListener('resize', serFit);
   window.addEventListener('orientationchange', serFit);
@@ -5479,6 +5504,33 @@ function serMakeTerm(){
     SER.lastW = w; SER.lastH = h;
     serFit();
   }, 500);
+}
+/* 背景图片开启时切回 DOM 渲染器：WebGL + allowTransparency 会把字形以半透明方式
+   叠在图片上，文字发灰/透底；DOM 行渲染能保持前景色不透明、字缘清晰。 */
+function serLoadWebGL(){
+  if(SER.webglAddon || !SER.term || !window.WebglAddon || !window.WebglAddon.WebglAddon) return;
+  try{
+    var wg = new window.WebglAddon.WebglAddon();
+    wg.onContextLoss(function(){ SER.webgl = false; try{ wg.dispose(); }catch(e){} if(SER.webglAddon === wg) SER.webglAddon = null; });
+    SER.term.loadAddon(wg);
+    SER.webglAddon = wg;
+    SER.webgl = true;
+  }catch(e){ SER.webgl = false; SER.webglAddon = null; }
+}
+function serApplyRenderer(){
+  if(!SER.term || !window.WebglAddon || !window.WebglAddon.WebglAddon) return;
+  var wantDom = !!SBG.url;
+  if(wantDom){
+    if(SER.webglAddon){
+      var wg = SER.webglAddon;
+      SER.webglAddon = null; SER.webgl = false;
+      try{ wg.dispose(); }catch(e){}
+      serFit(); setTimeout(serFit, 60);
+    }
+  } else if(!SER.webglAddon){
+    serLoadWebGL();
+    serFit(); setTimeout(serFit, 60);
+  }
 }
 function serFit(){
   if(!SER.fit || !SER.term || !serVisible()) return;
