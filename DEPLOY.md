@@ -78,6 +78,8 @@ Pages 项目 → **Custom domains** → 添加域名，按提示把 CNAME 指到
 
 ## 六、D1 统计 / 板卡遥测配置
 
+> 访问总数说明：旧站 CountAPI 的历史值（27,473）作为 `LEGACY_VIEWS` 常量加在 `/api/stats` 返回值里，D1 只累计新版上线后的新访问，避免总数从 2 万多掉回 0。
+
 `/api/stats` 和 `/api/telemetry` 需要 Cloudflare D1（免费额度：5 万行/天读、10 万行/天写、5GB 存储；个人站足够）：
 
 1. Cloudflare 控制台 → **Storage & Databases → D1 SQL Database** → 新建数据库，例如 `hieq-home`

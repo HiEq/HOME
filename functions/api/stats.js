@@ -10,6 +10,10 @@
      DB (D1 database，也兼容 STATS_DB / TELEMETRY_DB 变量名)
    表结构见 tools/d1-schema.sql
    ============================================================ */
+/* 旧站使用 CountAPI（key: hieq-dieshot-site-views）的历史访问量，最终值为 27473。
+   切换到 D1 后新库从 0 开始，这里把历史值加回去，避免页脚总数看起来倒退；
+   D1 里只累计新版上线之后的访问。 */
+const LEGACY_VIEWS = 27473;
 const CORS = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
@@ -50,7 +54,7 @@ async function readCounts(db, now) {
   const onlineRow = await db.prepare('SELECT COUNT(*) AS c FROM site_visitors WHERE last_seen >= ?')
     .bind(now - 900).first();
   return {
-    views: Number(viewsRow && viewsRow.value) || 0,
+    views: (Number(viewsRow && viewsRow.value) || 0) + LEGACY_VIEWS,
     online: Number(onlineRow && onlineRow.c) || 0
   };
 }
