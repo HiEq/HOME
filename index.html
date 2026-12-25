@@ -5442,11 +5442,25 @@ function serLoadLibs(){
       f.src = 'vendor/xterm/addon-fit.js'; f.async = true;
       f.onload = function(){
         /* WebGL 渲染器：和原生终端一样按整数像素画格子，线更连贯；加载失败就退回 DOM */
-        var w = document.createElement('script');
-        w.src = 'vendor/xterm/addon-webgl.js'; w.async = true;
-        w.onload = function(){ SER.libs = true; resolve(); };
-        w.onerror = function(){ SER.libs = true; resolve(); };
-        document.head.appendChild(w);
+        var loadWebgl = function(){
+          var w = document.createElement('script');
+          w.src = 'vendor/xterm/addon-webgl.js'; w.async = true;
+          w.onload = function(){ SER.libs = true; resolve(); };
+          w.onerror = function(){ SER.libs = true; resolve(); };
+          document.head.appendChild(w);
+        };
+        /* Unicode 11 宽度表 + 自定义 VS16 emoji 宽度，令 ☀️ 等和 tmux 一样占 2 格 */
+        var u = document.createElement('script');
+        u.src = 'vendor/xterm/addon-unicode11.js'; u.async = true;
+        u.onload = function(){
+          var h = document.createElement('script');
+          h.src = 'vendor/xterm/unicode-hieq.js'; h.async = true;
+          h.onload = loadWebgl;
+          h.onerror = loadWebgl;
+          document.head.appendChild(h);
+        };
+        u.onerror = loadWebgl;
+        document.head.appendChild(u);
       };
       f.onerror = function(){ reject(new Error('addon-fit')); };
       document.head.appendChild(f);
@@ -5464,6 +5478,7 @@ function serMakeTerm(){
   try{ var fsSaved = parseFloat(localStorage.getItem('layout.serialFont') || ''); if(fsSaved >= 9 && fsSaved <= 20) fs0 = fsSaved; }catch(e){}
   var bgActive = !!SBG.url;
   var term = new window.Terminal({
+    allowProposedApi:true,
     allowTransparency:true,
     cursorBlink:true,
     cursorStyle:'block',
@@ -5475,6 +5490,12 @@ function serMakeTerm(){
   });
   var fit = new window.FitAddon.FitAddon();
   term.loadAddon(fit);
+  if(window.Unicode11Addon && window.Unicode11Addon.Unicode11Addon && window.HieqUnicodeAddon){
+    try{
+      term.loadAddon(new window.Unicode11Addon.Unicode11Addon());
+      term.loadAddon(new window.HieqUnicodeAddon());
+    }catch(e){}
+  }
   if(!bgActive && window.WebglAddon && window.WebglAddon.WebglAddon){
     try{
       var wg = new window.WebglAddon.WebglAddon();
