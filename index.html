@@ -1045,10 +1045,12 @@ html.kbd .dock-item:focus-visible{outline:none;box-shadow:inset 0 0 0 2px var(--
 .serial-label{font-size:13px;color:var(--fg2);white-space:nowrap}
 .serial-device{display:inline-block;max-width:230px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .serial-stat{
-  margin-left:auto;display:flex;align-items:center;gap:9px;
+  margin-left:auto;display:flex;align-items:center;justify-content:flex-end;gap:9px;
+  min-width:356px;flex:0 0 auto;white-space:nowrap;
   font-size:13px;color:var(--fg2);font-variant-numeric:tabular-nums;
 }
-.serial-dims{color:var(--fg3);font-variant-numeric:tabular-nums}
+#serStat{display:inline-block;width:272px;text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.serial-dims{display:inline-block;width:48px;text-align:right;white-space:nowrap;color:var(--fg3);font-variant-numeric:tabular-nums}
 .serial-dot{width:8px;height:8px;border-radius:50%;background:var(--fg3);box-shadow:0 0 0 3px rgba(128,128,128,.14);flex:none}
 .serial-dot.is-on{background:#30d158;box-shadow:0 0 0 3px rgba(48,209,88,.18)}
 .serial-term{
@@ -1136,7 +1138,9 @@ html.kbd .dock-item:focus-visible{outline:none;box-shadow:inset 0 0 0 2px var(--
   .ser-bg-range{flex:1 1 100%}
   .ser-bg-range input[type=range]{flex:1;width:auto}
   .serial-hint{padding:8px 16px 14px}
-  .serial-stat{margin-left:0;flex-basis:100%}
+  .serial-stat{margin-left:0;flex:1 1 100%;min-width:0}
+  #serStat{width:auto;flex:1 1 auto;min-width:0}
+  .serial-dims{width:auto;min-width:0}
   .serial-ssh-fields{flex:1 1 100%}
   .serial-ssh-fields .ssh-host{flex:1 1 100%;max-width:none;width:auto}
   .serial-ssh-fields .ssh-port{flex:0 0 64px;width:64px}
@@ -1615,6 +1619,8 @@ footer .fstats b{color:var(--fg)}
                 <option value="invert">黑白反色</option>
                 <option value="solarized-dark">Solarized 暗色</option>
                 <option value="solarized-light">Solarized 亮色</option>
+                <option value="dracula">Dracula</option>
+                <option value="nord">Nord</option>
               </select>
             </div>
             <div class="serial-group">
@@ -2295,6 +2301,7 @@ var EN = {
   '原始大小居中':'Original size, centered', '平铺':'Tile', '不透明度':'Opacity', '模糊':'Blur',
   '配色方案':'Color scheme', '经典暗色':'Classic dark', '黑白反色':'Invert B/W',
   'Solarized 暗色':'Solarized dark', 'Solarized 亮色':'Solarized light',
+  'Dracula':'Dracula', 'Nord':'Nord',
   '自定义终端外观':'Custom terminal appearance',
   '请选择图片文件。':'Choose an image file.', '图片太大（最大 20 MB）。':'Image is too large (max 20 MB).',
   '终端背景已更新。':'Terminal background updated.', '终端背景已清除。':'Terminal background cleared.',
@@ -4853,7 +4860,7 @@ function serSaveCfg(patch){
 var SER_BG_STORE = 'layout.serialBg';
 var SER_BG_KEY = 'serial:bg';
 var SER_BG_FITS = ['cover', 'contain', 'center', 'tile'];
-var SER_THEME_NAMES = ['classic', 'invert', 'solarized-dark', 'solarized-light'];
+var SER_THEME_NAMES = ['classic', 'invert', 'solarized-dark', 'solarized-light', 'dracula', 'nord'];
 var SER_THEMES = {
   classic: {
     base: '#0a0a0b',
@@ -4897,6 +4904,28 @@ var SER_THEMES = {
       blue: '#268bd2', magenta: '#d33682', cyan: '#2aa198', white: '#93a1a1',
       brightBlack: '#586e75', brightRed: '#cb4b16', brightGreen: '#859900', brightYellow: '#b58900',
       brightBlue: '#268bd2', brightMagenta: '#6c71c4', brightCyan: '#2aa198', brightWhite: '#586e75'
+    }
+  },
+  dracula: {
+    base: '#282a36',
+    xterm: {
+      background: 'rgba(0,0,0,0)', foreground: '#f8f8f2', cursor: '#f8f8f2', cursorAccent: '#282a36',
+      selectionBackground: 'rgba(68,71,90,.75)',
+      black: '#21222c', red: '#ff5555', green: '#50fa7b', yellow: '#f1fa8c',
+      blue: '#bd93f9', magenta: '#ff79c6', cyan: '#8be9fd', white: '#f8f8f2',
+      brightBlack: '#6272a4', brightRed: '#ff6e6e', brightGreen: '#69ff94', brightYellow: '#ffffa5',
+      brightBlue: '#d6acff', brightMagenta: '#ff92df', brightCyan: '#a4ffff', brightWhite: '#ffffff'
+    }
+  },
+  nord: {
+    base: '#2e3440',
+    xterm: {
+      background: 'rgba(0,0,0,0)', foreground: '#d8dee9', cursor: '#d8dee9', cursorAccent: '#2e3440',
+      selectionBackground: 'rgba(136,192,208,.28)',
+      black: '#3b4252', red: '#bf616a', green: '#a3be8c', yellow: '#ebcb8b',
+      blue: '#81a1c1', magenta: '#b48ead', cyan: '#88c0d0', white: '#e5e9f0',
+      brightBlack: '#4c566a', brightRed: '#bf616a', brightGreen: '#a3be8c', brightYellow: '#ebcb8b',
+      brightBlue: '#81a1c1', brightMagenta: '#b48ead', brightCyan: '#8fbcbb', brightWhite: '#eceff4'
     }
   }
 };
