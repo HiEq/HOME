@@ -1590,7 +1590,7 @@ footer .fstats b{color:var(--fg)}
               <label class="serial-chk"><input type="checkbox" id="serFilter" checked><span>过滤终端应答</span></label>
             </div>
             <div class="serial-group serial-acts">
-              <button class="btn ghost sm" id="serBgBtn" type="button" title="自定义终端背景" aria-expanded="false">背景</button>
+              <button class="btn ghost sm" id="serBgBtn" type="button" title="自定义终端外观" aria-expanded="false">外观</button>
               <button class="btn ghost sm" id="serFontDown" title="缩小字号（列数变多）">A−</button>
               <button class="btn ghost sm" id="serFontUp" title="放大字号（列数变少）">A+</button>
               <button class="btn ghost sm" id="serFitScreen" title="按当前窗口重新适配并重新测量">适配屏幕</button>
@@ -1602,11 +1602,20 @@ footer .fstats b{color:var(--fg)}
           </div>
           <div class="serial-bar ser-bg-bar hidden" id="serBgPanel">
             <div class="serial-group ser-bg-file">
-              <span class="serial-label">终端背景</span>
+              <span class="serial-label">终端外观</span>
               <input type="file" id="serBgFile" accept="image/*" hidden>
               <button class="btn ghost sm" id="serBgPick" type="button">选择图片</button>
               <span class="ser-bg-name" id="serBgName">未设置</span>
               <button class="btn ghost sm" id="serBgClear" type="button">清除背景</button>
+            </div>
+            <div class="serial-group">
+              <label class="serial-label" for="serThemeSel">配色方案</label>
+              <select class="serial-input ser-bg-select" id="serThemeSel">
+                <option value="classic">经典暗色</option>
+                <option value="invert">黑白反色</option>
+                <option value="solarized-dark">Solarized 暗色</option>
+                <option value="solarized-light">Solarized 亮色</option>
+              </select>
             </div>
             <div class="serial-group">
               <label class="serial-label" for="serBgFit">缩放</label>
@@ -2280,11 +2289,13 @@ var EN = {
   '连接':'Connect', '断开':'Disconnect', '未连接':'Not connected', '已断开 SSH。':'SSH disconnected.',
   '发送':'Send', '回车发送':'Enter to send', '行尾':'Line ending',
   '过滤终端应答':'Filter terminal replies',
-  '背景':'Background', '终端背景':'Terminal background', '选择图片':'Choose image', '清除背景':'Clear background',
+  '背景':'Background', '外观':'Appearance', '终端外观':'Terminal appearance', '选择图片':'Choose image', '清除背景':'Clear background',
   '未设置':'Not set', '自定义背景':'Custom background', '缩放':'Scale',
   '裁剪填满（保持比例）':'Fill (keep aspect)', '完整显示（保持比例）':'Fit (keep aspect)',
   '原始大小居中':'Original size, centered', '平铺':'Tile', '不透明度':'Opacity', '模糊':'Blur',
-  '自定义终端背景':'Custom terminal background',
+  '配色方案':'Color scheme', '经典暗色':'Classic dark', '黑白反色':'Invert B/W',
+  'Solarized 暗色':'Solarized dark', 'Solarized 亮色':'Solarized light',
+  '自定义终端外观':'Custom terminal appearance',
   '请选择图片文件。':'Choose an image file.', '图片太大（最大 20 MB）。':'Image is too large (max 20 MB).',
   '终端背景已更新。':'Terminal background updated.', '终端背景已清除。':'Terminal background cleared.',
   '发送窗口尺寸':'Send window size', '复制选中':'Copy selection', '下载日志':'Download log', '清空':'Clear',
@@ -4838,17 +4849,65 @@ function serSaveCfg(patch){
   try{ localStorage.setItem(SER_STORE, JSON.stringify(c)); }catch(e){}
   return c;
 }
-/* ---------- 终端自定义背景：图片存 IndexedDB，显示参数存 localStorage ---------- */
+/* ---------- 终端自定义背景与配色：图片存 IndexedDB，显示参数存 localStorage ---------- */
 var SER_BG_STORE = 'layout.serialBg';
 var SER_BG_KEY = 'serial:bg';
 var SER_BG_FITS = ['cover', 'contain', 'center', 'tile'];
+var SER_THEME_NAMES = ['classic', 'invert', 'solarized-dark', 'solarized-light'];
+var SER_THEMES = {
+  classic: {
+    base: '#0a0a0b',
+    xterm: {
+      background: 'rgba(0,0,0,0)', foreground: '#e8e8ea', cursor: '#0a84ff', cursorAccent: '#0a0a0b',
+      selectionBackground: 'rgba(56,139,253,.35)',
+      black: '#000000', red: '#cd0000', green: '#00cd00', yellow: '#cdcd00',
+      blue: '#0000ee', magenta: '#cd00cd', cyan: '#00cdcd', white: '#e5e5e5',
+      brightBlack: '#7f7f7f', brightRed: '#ff0000', brightGreen: '#00ff00', brightYellow: '#ffff00',
+      brightBlue: '#5c5cff', brightMagenta: '#ff00ff', brightCyan: '#00ffff', brightWhite: '#ffffff'
+    }
+  },
+  invert: {
+    base: '#ffffff',
+    xterm: {
+      background: 'rgba(0,0,0,0)', foreground: '#111111', cursor: '#0071e3', cursorAccent: '#ffffff',
+      selectionBackground: 'rgba(0,113,227,.22)',
+      black: '#000000', red: '#cd3131', green: '#007400', yellow: '#8a6d00',
+      blue: '#0451a5', magenta: '#bc05bc', cyan: '#0598bc', white: '#555555',
+      brightBlack: '#6e6e73', brightRed: '#cd3131', brightGreen: '#14a814', brightYellow: '#a38f00',
+      brightBlue: '#0451a5', brightMagenta: '#bc05bc', brightCyan: '#0598bc', brightWhite: '#a5a5a5'
+    }
+  },
+  'solarized-dark': {
+    base: '#002b36',
+    xterm: {
+      background: 'rgba(0,0,0,0)', foreground: '#839496', cursor: '#93a1a1', cursorAccent: '#002b36',
+      selectionBackground: 'rgba(147,161,161,.30)',
+      black: '#073642', red: '#dc322f', green: '#859900', yellow: '#b58900',
+      blue: '#268bd2', magenta: '#d33682', cyan: '#2aa198', white: '#eee8d5',
+      brightBlack: '#586e75', brightRed: '#cb4b16', brightGreen: '#859900', brightYellow: '#b58900',
+      brightBlue: '#268bd2', brightMagenta: '#6c71c4', brightCyan: '#2aa198', brightWhite: '#fdf6e3'
+    }
+  },
+  'solarized-light': {
+    base: '#fdf6e3',
+    xterm: {
+      background: 'rgba(0,0,0,0)', foreground: '#657b83', cursor: '#586e75', cursorAccent: '#fdf6e3',
+      selectionBackground: 'rgba(88,110,117,.22)',
+      black: '#073642', red: '#dc322f', green: '#859900', yellow: '#b58900',
+      blue: '#268bd2', magenta: '#d33682', cyan: '#2aa198', white: '#93a1a1',
+      brightBlack: '#586e75', brightRed: '#cb4b16', brightGreen: '#859900', brightYellow: '#b58900',
+      brightBlue: '#268bd2', brightMagenta: '#6c71c4', brightCyan: '#2aa198', brightWhite: '#586e75'
+    }
+  }
+};
 var SBG = { url:null, loaded:false, loading:null };
 function serBgCfg(){
-  var d = {fit:'cover', opacity:40, blur:0, mime:'', name:''};
+  var d = {fit:'cover', opacity:40, blur:0, theme:'classic', mime:'', name:''};
   try{
     var s = JSON.parse(localStorage.getItem(SER_BG_STORE) || 'null');
     if(s && typeof s === 'object'){
       if(SER_BG_FITS.indexOf(s.fit) >= 0) d.fit = s.fit;
+      if(SER_THEME_NAMES.indexOf(s.theme) >= 0) d.theme = s.theme;
       var op = Number(s.opacity); if(isFinite(op)) d.opacity = Math.max(0, Math.min(100, Math.round(op)));
       var bl = Number(s.blur); if(isFinite(bl)) d.blur = Math.max(0, Math.min(30, Math.round(bl)));
       if(typeof s.mime === 'string') d.mime = s.mime;
@@ -4856,6 +4915,24 @@ function serBgCfg(){
     }
   }catch(e){}
   return d;
+}
+function serThemeDef(name){
+  return SER_THEMES[name] || SER_THEMES.classic;
+}
+function serTermTheme(){
+  var def = serThemeDef(serBgCfg().theme), out = {};
+  for(var k in def.xterm) if(def.xterm.hasOwnProperty(k)) out[k] = def.xterm[k];
+  return out;
+}
+function serApplyTheme(){
+  var cfg = serBgCfg(), def = serThemeDef(cfg.theme);
+  var wrap = document.querySelector('.serial-term');
+  if(wrap) wrap.style.background = def.base;
+  var bg = $('serBg'); if(bg) bg.style.background = def.base;
+  if(SER.term){
+    try{ SER.term.options.theme = serTermTheme(); }catch(e){}
+  }
+  if($('serThemeSel')) $('serThemeSel').value = cfg.theme;
 }
 function serBgSaveCfg(patch){
   var c = serBgCfg();
@@ -4884,6 +4961,7 @@ function serBgApply(){
 }
 function serBgSyncUI(){
   var cfg = serBgCfg(), has = !!SBG.url;
+  if($('serThemeSel')) $('serThemeSel').value = cfg.theme;
   if($('serBgFit')) $('serBgFit').value = cfg.fit;
   if($('serBgOpacity')) $('serBgOpacity').value = String(cfg.opacity);
   if($('serBgOpacityVal')) $('serBgOpacityVal').textContent = cfg.opacity + '%';
@@ -4949,6 +5027,7 @@ function serBgBind(){
     serBgApply(); serBgSyncUI();
     serHint('终端背景已清除。');
   });
+  $('serThemeSel').addEventListener('change', function(){ serBgSaveCfg({theme:this.value}); serApplyTheme(); });
   $('serBgFit').addEventListener('change', function(){ serBgSaveCfg({fit:this.value}); serBgApply(); });
   $('serBgOpacity').addEventListener('input', function(){
     var v = Math.max(0, Math.min(100, parseInt(this.value, 10) || 0));
@@ -5110,15 +5189,7 @@ function serMakeTerm(){
     fontSize:fs0,
     lineHeight:1.28,
     scrollback:4000,
-    theme:{
-      background:'rgba(0,0,0,0)', foreground:'#e8e8ea', cursor:'#0a84ff', cursorAccent:'#0a0a0b',
-      selectionBackground:'rgba(56,139,253,.35)',
-      /* 经典 xterm / MobaXterm 风格：明度区分明显，红绿黄蓝一眼可辨 */
-      black:'#000000', red:'#cd0000', green:'#00cd00', yellow:'#cdcd00',
-      blue:'#0000ee', magenta:'#cd00cd', cyan:'#00cdcd', white:'#e5e5e5',
-      brightBlack:'#7f7f7f', brightRed:'#ff0000', brightGreen:'#00ff00', brightYellow:'#ffff00',
-      brightBlue:'#5c5cff', brightMagenta:'#ff00ff', brightCyan:'#00ffff', brightWhite:'#ffffff'
-    }
+    theme:serTermTheme()
   });
   var fit = new window.FitAddon.FitAddon();
   term.loadAddon(fit);
@@ -5131,6 +5202,7 @@ function serMakeTerm(){
     }catch(e){ SER.webgl = false; }
   }
   term.open(box);
+  serApplyTheme();
   term.onData(function(d){ serSendKeys(d); });
   term.onBinary(function(d){ serSendKeys(d, true); });
   /* 右键：byobu / tmux 打开鼠标上报（mouse on）时，右键属于板子上的程序——
@@ -5335,6 +5407,7 @@ function serEnsureUI(){
   $('serClear').addEventListener('click', serClear);
   serBgBind();
   serBgApply();
+  serApplyTheme();
   serBgSyncUI();
 
   serSyncUI();
