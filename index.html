@@ -1456,7 +1456,6 @@ footer .fstats b{color:var(--fg)}
             </div>
             <div class="serial-group serial-checks">
               <label class="serial-chk"><input type="checkbox" id="serBootLock" checked><span>开机期间锁定按键</span></label>
-              <label class="serial-chk"><input type="checkbox" id="serClock" checked><span>登录后同步本机时间</span></label>
               <label class="serial-chk"><input type="checkbox" id="serFilter" checked><span>过滤终端应答</span></label>
             </div>
             <div class="serial-group serial-acts">
@@ -1997,7 +1996,7 @@ var EN = {
   '选择设备':'Choose device', '串口设备':'Serial device', '波特率':'Baud rate',
   '连接':'Connect', '断开':'Disconnect', '未连接':'Not connected', '已断开 SSH。':'SSH disconnected.',
   '发送':'Send', '回车发送':'Enter to send', '行尾':'Line ending',
-  '开机期间锁定按键':'Lock keys during boot', '登录后同步本机时间':'Sync host clock after login',
+  '开机期间锁定按键':'Lock keys during boot',
   '过滤终端应答':'Filter terminal replies',
   '发送窗口尺寸':'Send window size', '复制选中':'Copy selection', '下载日志':'Download log', '清空':'Clear',
   '全屏':'Full screen', '退出全屏':'Exit full screen', '字号':'Font size', '适配屏幕':'Fit screen', '已按当前窗口适配':'Fitted to the window',  '此页面仅在本机可用':'This page only works on this computer',
@@ -4395,10 +4394,9 @@ function l2dDragEnd(e){
 
 /* ---------- FPGA 终端（#/serial）：本机 SSH 桥 · 真彩终端 ----------
    链路：浏览器 → WebSocket(127.0.0.1:8765) → tools/ssh-bridge → ssh → 开发板 PTY → xterm.js。
-   保留原串口页的终端应答过滤 / 时钟同步 / 日志 / 字体适配等行为：
+   保留原串口页的终端应答过滤 / 日志 / 字体适配等行为：
      · SSH 远端 root shell，PTY 窗口尺寸通过 resize 消息同步
      · 两个方向都丢弃终端应答（ESC[8;行;列t / ESC[行列R / ^[ 记法）
-     · 停在提示符且空闲时，把本机时间推给板子（date -s + fake-hwclock save）
      · Enter=CR、Ctrl+C 原样发给板子（0x03）
    日志留在内存（上限 24 MB），点「下载日志」才落盘；设置存 localStorage。 */
 var SER_BAUDS = [921600, 460800, 230400, 115200, 57600, 38400, 19200, 9600];
@@ -4421,7 +4419,7 @@ var SER = {
   lastTickRx:0, lastTickAt:0, tick:null,
   carry:'', dec:null, chunks:[], chunkBytes:0, tail:'',
   hidTail:'', hidCut:false,
-  keysOn:false, promptOk:false, clockArmed:false, clockDone:false,
+  keysOn:false, promptOk:false,
   lastHint:'', lastWarn:false,
   ro:null, fitRq:0, fitTimer:0, lastW:0, lastH:0
 };
@@ -4436,7 +4434,7 @@ function serVisible(){
 var SSH_DEFAULT = {host:'192.168.31.132', port:22, user:'root', pass:'root'};
 function serCfg(){
   var d = {host:SSH_DEFAULT.host, port:SSH_DEFAULT.port, user:SSH_DEFAULT.user, pass:SSH_DEFAULT.pass,
-           eol:'cr', bootLock:true, clock:true, filter:true};
+           eol:'cr', bootLock:true, filter:true};
   try{
     var s = JSON.parse(localStorage.getItem(SER_STORE) || 'null');
     if(s && typeof s === 'object'){
@@ -4445,7 +4443,7 @@ function serCfg(){
       if(typeof s.user === 'string' && s.user.trim()) d.user = s.user.trim();
       if(typeof s.pass === 'string') d.pass = s.pass;
       if(SER_EOLS.filter(function(x){ return x.v === s.eol; }).length) d.eol = s.eol;
-      ['bootLock','clock','filter'].forEach(function(k){ if(typeof s[k] === 'boolean') d[k] = s[k]; });
+      ['bootLock','filter'].forEach(function(k){ if(typeof s[k] === 'boolean') d[k] = s[k]; });
     }
   }catch(e){}
   return d;
@@ -4759,7 +4757,6 @@ function serSyncUI(){
   var cfg = serCfg();
   sshSyncFields();
   if($('serBootLock')) $('serBootLock').checked = !!cfg.bootLock;
-  if($('serClock')) $('serClock').checked = !!cfg.clock;
   if($('serFilter')) $('serFilter').checked = !!cfg.filter;
   serSyncEol();
 }
@@ -4816,10 +4813,6 @@ function serEnsureUI(){
   if($('serBootLock')) $('serBootLock').addEventListener('change', function(){
     serSaveCfg({bootLock:this.checked});
     if(!this.checked) SER.keysOn = true;
-  });
-  if($('serClock')) $('serClock').addEventListener('change', function(){
-    serSaveCfg({clock:this.checked});
-    SER.clockArmed = this.checked && SER.promptOk && !SER.clockDone;
   });
   if($('serFilter')) $('serFilter').addEventListener('change', function(){ serSaveCfg({filter:this.checked}); });
   $('serFontDown').addEventListener('click', function(){ serFontStep(-0.4); });
@@ -4929,7 +4922,6 @@ async function serConnect(){
   SER.carry = ''; SER.dec = new TextDecoder('utf-8'); SER.tail = '';
   SER.hidTail = ''; SER.hidCut = false;
   SER.keysOn = !cfg.bootLock; SER.promptOk = false;
-  SER.clockArmed = !!cfg.clock; SER.clockDone = false;
   SER.alt = false;
   if(btn) btn.removeAttribute('disabled');
   serUI(true);
@@ -5037,8 +5029,6 @@ function serTrack(s){
     if(serCfg().bootLock){
       SER.keysOn = false;
       SER.promptOk = false;
-      SER.clockArmed = false;
-      SER.clockDone = false;
     }
   }
   SER.tail = (SER.tail + s).slice(-600);
@@ -5046,21 +5036,12 @@ function serTrack(s){
   if(/(login:|Password:)\s*$/.test(plain)){
     SER.promptOk = false;
     SER.keysOn = true;
-    SER.clockArmed = serCfg().clock;
-    SER.clockDone = false;
   }else{
     var nl = plain.lastIndexOf('\n');
     var last = nl >= 0 ? plain.slice(nl + 1) : plain;
     if(last.length <= 120 && /[#$]\s*$/.test(last)){
       SER.promptOk = true;
       SER.keysOn = true;
-      /* 看到提示符就当场对时，不等 500ms 的轮询：
-         byobu 状态栏一重绘，tail 的最后一行就不再是提示符了 */
-      var cfgNow = serCfg();
-      if(cfgNow.clock && SER.clockArmed && !SER.clockDone &&
-         Date.now() - SER.lastKey > 600){
-        serAutoClock();
-      }
     }else{
       SER.promptOk = false;   /* 有别的输出（命令在跑 / 用户正在输入）就不算停在提示符 */
     }
@@ -5108,15 +5089,6 @@ function serSendText(){
   inp.value = '';
   if(SER.term) SER.term.focus();
 }
-function serAutoClock(){
-  var d = new Date(), p = function(n){ return (n < 10 ? '0' : '') + n; };
-  var s = d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) + ' ' +
-          p(d.getHours()) + ':' + p(d.getMinutes()) + ':' + p(d.getSeconds());
-  SER.clockDone = true; SER.clockArmed = false;
-  /* 板上没有 RTC 也没有网络：和 serial-monitor.ps1 用同一条命令（sudoers 已配 NOPASSWD） */
-  serWrite("sudo -n date -s '" + s + "' >/dev/null 2>&1; sudo -n /usr/local/sbin/fake-hwclock save >/dev/null 2>&1\r");
-  serHint('板子时间已同步为 ' + s + '。');
-}
 function serTick(on){
   if(SER.tick){ clearInterval(SER.tick); SER.tick = null; }
   if(!on) return;
@@ -5135,13 +5107,7 @@ function serTick(on){
       SER.keysOn = true;
       serHint('按键输入已解锁。');
     }
-    /* 只要看到 shell 提示符、且用户 0.6 秒没在打字就同步时间；
-       不再要求“终端静默”，否则 byobu 里另一个 pane 一直重绘就永远等不到 */
-    if(cfg.clock && SER.clockArmed && !SER.clockDone && SER.promptOk &&
-       now - SER.lastKey > 600){
-      serAutoClock();
-    }
-    /* 不自动往 shell 里敲任何尺寸命令 */
+    /* 不自动往 shell 里敲任何命令 */
   }, 500);
 }
 

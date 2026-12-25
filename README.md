@@ -68,8 +68,7 @@
   首次运行依赖：`cd tools\ssh-bridge && npm install`（已安装则忽略）。
 - 默认目标 `root@192.168.31.132:22`，页面可改 SSH 地址 / 端口 / 用户 / 密码；`eth0` 由 DHCP 分配地址
 - **真彩终端**：本地打包 **xterm.js 5.5.0** ＋ WebGL 渲染器（`vendor/xterm/`，MIT）
-- **登录后自动对时**（`date -s` ＋ `fake-hwclock save`）
-- 行尾可选 **CR / LF / CRLF / 无**
+- 行尾可选 **CR / LF / CRLF / 无**（登录后不会自动往 shell 里写对时命令）
 - 离开页面自动断开 SSH；PerfMon 通过 SSH 投放 `npu_perf.py --stream` 并解析 `@PM` JSON
 
 ### 🌗 其它
