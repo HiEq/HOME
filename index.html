@@ -1069,13 +1069,11 @@ html.kbd .dock-item:focus-visible{outline:none;box-shadow:inset 0 0 0 2px var(--
    导致最右一列（btop 的右边框）被挤出可视区 */
 .serial-term > div{width:100%;height:100%}
 .serial-term > #serTerm{position:relative;z-index:1}
-.serial-term .xterm{height:100%;background:transparent !important}
+/* body 全局 letter-spacing:-.01em 会继承进 xterm 的字符测宽元素，导致
+   WidthCache 量出的字宽偏小、DOM 渲染器多加一份字距，右侧列被裁掉且
+   宽字符行错位；在 xterm 根节点恢复正常字距，让 xterm 自己按真实字宽排版。 */
+.serial-term .xterm{height:100%;background:transparent !important;letter-spacing:normal}
 .serial-term .xterm-screen{margin-left:auto;margin-right:auto}
-/* 背景图模式用 DOM 渲染器：xterm 会按 canvas 测宽再补额外 letter-spacing，
-   实际 DOM 字形步进偏大，右边会被 .xterm-screen overflow:hidden 裁掉几列
-   （tmux 右侧时间/边框缺一块）。直接清零字距，列宽回到 cell.width。 */
-.serial-term.has-custom-bg .xterm-rows,
-.serial-term.has-custom-bg .xterm-rows span{letter-spacing:0 !important}
 /* 滚动条不占位也不压字：xterm 自己处理滚轮/翻页，全屏程序另有自己的界面 */
 .serial-term .xterm-viewport{
   background:transparent !important;overflow-y:auto !important;
