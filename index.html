@@ -1563,7 +1563,6 @@ footer .fstats b{color:var(--fg)}
               <button class="btn ghost sm" id="serSendBtn" disabled>发送</button>
             </div>
             <div class="serial-group serial-checks">
-              <label class="serial-chk"><input type="checkbox" id="serBootLock" checked><span>开机期间锁定按键</span></label>
               <label class="serial-chk"><input type="checkbox" id="serFilter" checked><span>过滤终端应答</span></label>
             </div>
             <div class="serial-group serial-acts">
@@ -2235,7 +2234,6 @@ var EN = {
   '选择设备':'Choose device', '串口设备':'Serial device', '波特率':'Baud rate',
   '连接':'Connect', '断开':'Disconnect', '未连接':'Not connected', '已断开 SSH。':'SSH disconnected.',
   '发送':'Send', '回车发送':'Enter to send', '行尾':'Line ending',
-  '开机期间锁定按键':'Lock keys during boot',
   '过滤终端应答':'Filter terminal replies',
   '发送窗口尺寸':'Send window size', '复制选中':'Copy selection', '下载日志':'Download log', '清空':'Clear',
   '全屏':'Full screen', '退出全屏':'Exit full screen', '字号':'Font size', '适配屏幕':'Fit screen', '已按当前窗口适配':'Fitted to the window',  '此页面仅在本机可用':'This page only works on this computer',
@@ -2247,7 +2245,6 @@ var EN = {
   '请用 Chrome / Edge 打开。':'Open this page in Chrome or Edge.',
   '已经连上了，请先断开。':'Already connected — disconnect first.',
   '已断开串口。':'Serial disconnected.',
-  '开机阶段按键已锁定。':'Keys are locked during boot.',
   'SSH 未连接。':'SSH not connected.',
   'SSH 连接已断开':'SSH disconnected',
   'SSH 错误':'SSH error',
@@ -2331,7 +2328,6 @@ var DYN = [
   [/^已保存，之后的改动会直接提交到仓库。$/, 'Saved — future changes are committed to the repo.'],
   [/^已保存，但 Token 或仓库名为空，仍处于本机模式。$/, 'Saved, but token/repo is empty — still in local mode.'],
   /* FPGA 终端：带变量 / 计数的提示 */
-  [/^已连接 (\d+) 8N1。开机阶段按键锁定，见到提示符或输出停下后解锁。$/, 'Connected at $1 8N1. Keys locked until the prompt or a pause in output.'],
   [/^已连接 (\d+) 8N1。$/, 'Connected at $1 8N1.'],
   [/^已收 (.+) · (.+)\/s · 发 (.+)$/, 'RX $1 · $2/s · TX $3'],
   [/^已保存 (.+) 日志。$/, 'Saved $1 log.'],
@@ -4756,7 +4752,7 @@ function serVisible(){
 var SSH_DEFAULT = {host:'192.168.31.132', port:22, user:'root', pass:'root'};
 function serCfg(){
   var d = {host:SSH_DEFAULT.host, port:SSH_DEFAULT.port, user:SSH_DEFAULT.user, pass:SSH_DEFAULT.pass,
-           eol:'cr', bootLock:true, filter:true};
+           eol:'cr', filter:true};
   try{
     var s = JSON.parse(localStorage.getItem(SER_STORE) || 'null');
     if(s && typeof s === 'object'){
@@ -4765,7 +4761,7 @@ function serCfg(){
       if(typeof s.user === 'string' && s.user.trim()) d.user = s.user.trim();
       if(typeof s.pass === 'string') d.pass = s.pass;
       if(SER_EOLS.filter(function(x){ return x.v === s.eol; }).length) d.eol = s.eol;
-      ['bootLock','filter'].forEach(function(k){ if(typeof s[k] === 'boolean') d[k] = s[k]; });
+      ['filter'].forEach(function(k){ if(typeof s[k] === 'boolean') d[k] = s[k]; });
     }
   }catch(e){}
   return d;
@@ -5077,7 +5073,6 @@ function serSyncUI(){
   if(!SER.uiReady) return;
   var cfg = serCfg();
   sshSyncFields();
-  if($('serBootLock')) $('serBootLock').checked = !!cfg.bootLock;
   if($('serFilter')) $('serFilter').checked = !!cfg.filter;
   serSyncEol();
 }
@@ -5130,10 +5125,6 @@ function serEnsureUI(){
   $('serSendBtn').addEventListener('click', serSendText);
   $('serSendText').addEventListener('keydown', function(e){
     if(e.key === 'Enter'){ e.preventDefault(); serSendText(); }
-  });
-  if($('serBootLock')) $('serBootLock').addEventListener('change', function(){
-    serSaveCfg({bootLock:this.checked});
-    if(!this.checked) SER.keysOn = true;
   });
   if($('serFilter')) $('serFilter').addEventListener('change', function(){ serSaveCfg({filter:this.checked}); });
   $('serFontDown').addEventListener('click', function(){ serFontStep(-0.4); });
@@ -5215,10 +5206,21 @@ function serFail(e){
     serHint('SSH 连接失败：' + m, true);
   }
 }
+/* SSH 终端直接连到板子登录后的 shell，没有串口 U-Boot 的“开机阶段”，所以从不锁按键。
+   另外 xterm 会保留上一会话的鼠标上报 / 备用屏 / 应用光标等模式；不在重连时复位的话，
+   鼠标点击会被当成 \x1b[<...M 序列发给新 shell，看起来就像鼠标失灵。 */
+var SER_RESET_MODE = '\x1b[?9l\x1b[?1000l\x1b[?1002l\x1b[?1003l\x1b[?1005l\x1b[?1006l\x1b[?1015l\x1b[?1004l\x1b[?1007l\x1b[?1l\x1b[?2004l\x1b[?1049l\x1b[0m\x1b[?25h';
+function serResetModes(){
+  try{ if(SER.term) SER.term.write(SER_RESET_MODE); }catch(e){}
+  SER.alt = false; SER.promptOk = false; SER.keysOn = true;
+  SER.tail = ''; SER.carry = ''; SER.qcarry = '';
+  SER.hidTail = ''; SER.hidCut = false;
+}
 async function serConnect(){
   if(SER.connected){ serHint('已经连上了，请先断开。', true); return; }
   if(!isBridgeOrigin()){ bridgeGoLocal('ssh', true); return; }
   if(!serSupported()){ serEnter(); return; }
+  serResetModes();
   var cfg = sshReadCfg('ser');
   var btn = $('serConnect');
   if(btn) btn.setAttribute('disabled', '');
@@ -5235,6 +5237,7 @@ async function serConnect(){
         if(SER.closing || SER.ws !== ws) return;
         SER.ws = null; SER.connected = false;
         SER.hidTail = ''; SER.hidCut = false;
+        serResetModes();
         serTick(false); serUI(false);
         var msg = SER.lastSshErr || ev.reason || '';
         serHint('SSH 连接已断开' + (msg ? '：' + msg : '。'), true);
@@ -5250,7 +5253,7 @@ async function serConnect(){
   SER.lastRx = Date.now(); SER.lastKey = 0;
   SER.carry = ''; SER.dec = new TextDecoder('utf-8'); SER.tail = '';
   SER.hidTail = ''; SER.hidCut = false;
-  SER.keysOn = !cfg.bootLock; SER.promptOk = false;
+  SER.keysOn = true; SER.promptOk = false;
   SER.alt = false;
   if(btn) btn.removeAttribute('disabled');
   serUI(true);
@@ -5266,6 +5269,7 @@ async function serDisconnect(quiet){
   SER.ws = null; SER.connected = false;
   try{ if(ws && ws.readyState <= 1) ws.close(); }catch(e){}
   SER.hidTail = ''; SER.hidCut = false;
+  serResetModes();
   serTick(false);
   serUI(false);
   if(!quiet) serHint('已断开 SSH。');
@@ -5353,13 +5357,6 @@ function serTrack(s){
     SER.promptOk = false;
   }
   if(/\x1b\[\?(?:1049|1047|47)l/.test(s)){ SER.alt = false; SER.needTty = true; }
-  /* 板子重启：看到 bootloader / 内核启动的标志就重新锁上，避免打断 U-Boot */
-  if(/\bU-Boot 20\d\d\.\d|Hit any key to stop autoboot|Starting kernel \.\.\.|Freeing unused kernel memory/.test(s)){
-    if(serCfg().bootLock){
-      SER.keysOn = false;
-      SER.promptOk = false;
-    }
-  }
   SER.tail = (SER.tail + s).slice(-600);
   var plain = SER.tail.replace(SER_ANSI_RE, '');
   if(/(login:|Password:)\s*$/.test(plain)){
@@ -5395,10 +5392,6 @@ function serSendKeys(d, binary){
   if(!d) return;
   var cfg = serCfg();
   SER.lastKey = Date.now();
-  if(cfg.bootLock && !SER.keysOn){
-    serHint('开机阶段按键已锁定。', true);
-    return;
-  }
   if(binary){
     var arr = new Uint8Array(d.length);
     for(var i = 0; i < d.length; i++) arr[i] = d.charCodeAt(i) & 0xff;
@@ -5430,12 +5423,6 @@ function serTick(on){
     if(document.hidden) return;   /* 后台不刷 DOM / 不解析配置 */
     var st = $('serStat');
     if(st) serText(st, '已收 ' + serBytes(SER.rx) + ' · ' + serBytes(rate) + '/s · 发 ' + serBytes(SER.tx));
-
-    var cfg = serCfg();
-    if(cfg.bootLock && !SER.keysOn && now - SER.lastRx > 2500){
-      SER.keysOn = true;
-      serHint('按键输入已解锁。');
-    }
     /* 不自动往 shell 里敲任何命令 */
   }, 500);
 }
