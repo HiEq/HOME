@@ -5441,19 +5441,19 @@ function serMakeTerm(){
   if(!box) return;
   var fs0 = 13.2;
   try{ var fsSaved = parseFloat(localStorage.getItem('layout.serialFont') || ''); if(fsSaved >= 9 && fsSaved <= 20) fs0 = fsSaved; }catch(e){}
+  var bgActive = !!SBG.url;
   var term = new window.Terminal({
     allowTransparency:true,
     cursorBlink:true,
     cursorStyle:'block',
     fontFamily:'"Cascadia Mono","JetBrains Mono",Consolas,"DejaVu Sans Mono","Noto Sans Mono CJK SC","Microsoft YaHei",monospace',
     fontSize:fs0,
-    lineHeight:1.28,
+    lineHeight:bgActive ? 1.0 : 1.28,
     scrollback:4000,
     theme:serTermTheme()
   });
   var fit = new window.FitAddon.FitAddon();
   term.loadAddon(fit);
-  var bgActive = !!SBG.url;
   if(!bgActive && window.WebglAddon && window.WebglAddon.WebglAddon){
     try{
       var wg = new window.WebglAddon.WebglAddon();
@@ -5518,19 +5518,28 @@ function serLoadWebGL(){
   }catch(e){ SER.webgl = false; SER.webglAddon = null; }
 }
 function serApplyRenderer(){
-  if(!SER.term || !window.WebglAddon || !window.WebglAddon.WebglAddon) return;
+  if(!SER.term) return;
   var wantDom = !!SBG.url;
-  if(wantDom){
-    if(SER.webglAddon){
-      var wg = SER.webglAddon;
-      SER.webglAddon = null; SER.webgl = false;
-      try{ wg.dispose(); }catch(e){}
-      serFit(); setTimeout(serFit, 60);
+  /* DOM 渲染器不支持 customGlyphs，行距偏大时制表符竖线会断成虚线；
+     背景图模式收紧到 lineHeight 1.0，边框线就能连成一条线。 */
+  var lh = wantDom ? 1.0 : 1.28, changed = false;
+  try{
+    if(SER.term.options.lineHeight !== lh){ SER.term.options.lineHeight = lh; changed = true; }
+  }catch(e){}
+  if(window.WebglAddon && window.WebglAddon.WebglAddon){
+    if(wantDom){
+      if(SER.webglAddon){
+        var wg = SER.webglAddon;
+        SER.webglAddon = null; SER.webgl = false;
+        try{ wg.dispose(); }catch(e){}
+        changed = true;
+      }
+    } else if(!SER.webglAddon){
+      serLoadWebGL();
+      changed = true;
     }
-  } else if(!SER.webglAddon){
-    serLoadWebGL();
-    serFit(); setTimeout(serFit, 60);
   }
+  if(changed){ serFit(); setTimeout(serFit, 60); }
 }
 function serFit(){
   if(!SER.fit || !SER.term || !serVisible()) return;
