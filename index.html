@@ -1118,7 +1118,13 @@ html.kbd .dock-item:focus-visible{outline:none;box-shadow:inset 0 0 0 2px var(--
 .ser-bg-bar{gap:10px 18px}
 .ser-bg-file{flex:1 1 360px}
 .ser-bg-name{max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12.5px;color:var(--fg3)}
-.ser-bg-select{flex:0 0 auto;width:auto;min-width:180px;height:34px;padding:0 12px;border-radius:10px;font-size:13.5px}
+.ser-bg-dd{flex:0 0 auto}
+.ser-bg-dd .dd-menu{
+  top:auto;bottom:calc(100% + 8px);left:0;right:auto;
+  min-width:210px;max-height:min(360px,50vh);overflow-y:auto;
+  transform:scale(.92) translateY(8px);transform-origin:bottom left;
+}
+.ser-bg-dd .dd-menu.is-open{transform:none}
 .ser-bg-range{display:inline-flex;align-items:center;gap:8px;font-size:13px;color:var(--fg2);white-space:nowrap}
 .ser-bg-range input[type=range]{width:118px;margin:0;accent-color:var(--blue)}
 .ser-bg-range output{min-width:38px;color:var(--fg2);font-variant-numeric:tabular-nums}
@@ -1613,24 +1619,45 @@ footer .fstats b{color:var(--fg)}
               <button class="btn ghost sm" id="serBgClear" type="button">清除背景</button>
             </div>
             <div class="serial-group">
-              <label class="serial-label" for="serThemeSel">配色方案</label>
-              <select class="serial-input ser-bg-select" id="serThemeSel">
-                <option value="classic">经典暗色</option>
-                <option value="invert">黑白反色</option>
-                <option value="solarized-dark">Solarized 暗色</option>
-                <option value="solarized-light">Solarized 亮色</option>
-                <option value="dracula">Dracula</option>
-                <option value="nord">Nord</option>
-              </select>
+              <span class="serial-label">配色方案</span>
+              <div class="dd ser-bg-dd" id="serThemeDD">
+                <button class="dd-btn" id="serThemeBtn" type="button" aria-haspopup="true" aria-expanded="false">
+                  <span id="serThemeLabel">经典暗色</span>
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M5 9l7 7 7-7"/></svg>
+                </button>
+                <div class="dd-menu" id="serThemeMenu" role="menu">
+                  <button class="dd-opt" type="button" role="menuitem" data-v="classic">经典暗色</button>
+                  <button class="dd-opt" type="button" role="menuitem" data-v="invert">黑白反色</button>
+                  <button class="dd-opt" type="button" role="menuitem" data-v="solarized-dark">Solarized 暗色</button>
+                  <button class="dd-opt" type="button" role="menuitem" data-v="solarized-light">Solarized 亮色</button>
+                  <button class="dd-opt" type="button" role="menuitem" data-v="dracula">Dracula</button>
+                  <button class="dd-opt" type="button" role="menuitem" data-v="nord">Nord</button>
+                  <button class="dd-opt" type="button" role="menuitem" data-v="one-dark">One Dark</button>
+                  <button class="dd-opt" type="button" role="menuitem" data-v="gruvbox-dark">Gruvbox 暗色</button>
+                  <button class="dd-opt" type="button" role="menuitem" data-v="gruvbox-light">Gruvbox 亮色</button>
+                  <button class="dd-opt" type="button" role="menuitem" data-v="monokai">Monokai</button>
+                  <button class="dd-opt" type="button" role="menuitem" data-v="tokyo-night">Tokyo Night</button>
+                  <button class="dd-opt" type="button" role="menuitem" data-v="catppuccin-mocha">Catppuccin Mocha</button>
+                  <button class="dd-opt" type="button" role="menuitem" data-v="catppuccin-latte">Catppuccin Latte</button>
+                  <button class="dd-opt" type="button" role="menuitem" data-v="github-dark">GitHub Dark</button>
+                  <button class="dd-opt" type="button" role="menuitem" data-v="github-light">GitHub Light</button>
+                </div>
+              </div>
             </div>
             <div class="serial-group">
-              <label class="serial-label" for="serBgFit">缩放</label>
-              <select class="serial-input ser-bg-select" id="serBgFit">
-                <option value="cover">裁剪填满（保持比例）</option>
-                <option value="contain">完整显示（保持比例）</option>
-                <option value="center">原始大小居中</option>
-                <option value="tile">平铺</option>
-              </select>
+              <span class="serial-label">缩放</span>
+              <div class="dd ser-bg-dd" id="serBgFitDD">
+                <button class="dd-btn" id="serBgFitBtn" type="button" aria-haspopup="true" aria-expanded="false">
+                  <span id="serBgFitLabel">裁剪填满（保持比例）</span>
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M5 9l7 7 7-7"/></svg>
+                </button>
+                <div class="dd-menu" id="serBgFitMenu" role="menu">
+                  <button class="dd-opt" type="button" role="menuitem" data-v="cover">裁剪填满（保持比例）</button>
+                  <button class="dd-opt" type="button" role="menuitem" data-v="contain">完整显示（保持比例）</button>
+                  <button class="dd-opt" type="button" role="menuitem" data-v="center">原始大小居中</button>
+                  <button class="dd-opt" type="button" role="menuitem" data-v="tile">平铺</button>
+                </div>
+              </div>
             </div>
             <label class="ser-bg-range">不透明度 <input type="range" id="serBgOpacity" min="0" max="100" step="1" value="40"><output id="serBgOpacityVal">40%</output></label>
             <label class="ser-bg-range">模糊 <input type="range" id="serBgBlur" min="0" max="30" step="1" value="0"><output id="serBgBlurVal">0 px</output></label>
@@ -2301,7 +2328,10 @@ var EN = {
   '原始大小居中':'Original size, centered', '平铺':'Tile', '不透明度':'Opacity', '模糊':'Blur',
   '配色方案':'Color scheme', '经典暗色':'Classic dark', '黑白反色':'Invert B/W',
   'Solarized 暗色':'Solarized dark', 'Solarized 亮色':'Solarized light',
-  'Dracula':'Dracula', 'Nord':'Nord',
+  'Dracula':'Dracula', 'Nord':'Nord', 'One Dark':'One Dark',
+  'Gruvbox 暗色':'Gruvbox dark', 'Gruvbox 亮色':'Gruvbox light', 'Monokai':'Monokai',
+  'Tokyo Night':'Tokyo Night', 'Catppuccin Mocha':'Catppuccin Mocha', 'Catppuccin Latte':'Catppuccin Latte',
+  'GitHub Dark':'GitHub Dark', 'GitHub Light':'GitHub Light',
   '自定义终端外观':'Custom terminal appearance',
   '请选择图片文件。':'Choose an image file.', '图片太大（最大 20 MB）。':'Image is too large (max 20 MB).',
   '终端背景已更新。':'Terminal background updated.', '终端背景已清除。':'Terminal background cleared.',
@@ -4860,7 +4890,9 @@ function serSaveCfg(patch){
 var SER_BG_STORE = 'layout.serialBg';
 var SER_BG_KEY = 'serial:bg';
 var SER_BG_FITS = ['cover', 'contain', 'center', 'tile'];
-var SER_THEME_NAMES = ['classic', 'invert', 'solarized-dark', 'solarized-light', 'dracula', 'nord'];
+var SER_THEME_NAMES = ['classic', 'invert', 'solarized-dark', 'solarized-light', 'dracula', 'nord',
+  'one-dark', 'gruvbox-dark', 'gruvbox-light', 'monokai', 'tokyo-night',
+  'catppuccin-mocha', 'catppuccin-latte', 'github-dark', 'github-light'];
 var SER_THEMES = {
   classic: {
     base: '#0a0a0b',
@@ -4927,6 +4959,105 @@ var SER_THEMES = {
       brightBlack: '#4c566a', brightRed: '#bf616a', brightGreen: '#a3be8c', brightYellow: '#ebcb8b',
       brightBlue: '#81a1c1', brightMagenta: '#b48ead', brightCyan: '#8fbcbb', brightWhite: '#eceff4'
     }
+  },
+  'one-dark': {
+    base: '#282c34',
+    xterm: {
+      background: 'rgba(0,0,0,0)', foreground: '#abb2bf', cursor: '#528bff', cursorAccent: '#282c34',
+      selectionBackground: 'rgba(61,72,89,.8)',
+      black: '#1e2127', red: '#e06c75', green: '#98c379', yellow: '#d19a66',
+      blue: '#61afef', magenta: '#c678dd', cyan: '#56b6c2', white: '#abb2bf',
+      brightBlack: '#5c6370', brightRed: '#e06c75', brightGreen: '#98c379', brightYellow: '#d19a66',
+      brightBlue: '#61afef', brightMagenta: '#c678dd', brightCyan: '#56b6c2', brightWhite: '#ffffff'
+    }
+  },
+  'gruvbox-dark': {
+    base: '#282828',
+    xterm: {
+      background: 'rgba(0,0,0,0)', foreground: '#ebdbb2', cursor: '#fe8019', cursorAccent: '#282828',
+      selectionBackground: 'rgba(80,73,69,.7)',
+      black: '#282828', red: '#cc241d', green: '#98971a', yellow: '#d79921',
+      blue: '#458588', magenta: '#b16286', cyan: '#689d6a', white: '#a89984',
+      brightBlack: '#928374', brightRed: '#fb4934', brightGreen: '#b8bb26', brightYellow: '#fabd2f',
+      brightBlue: '#83a598', brightMagenta: '#d3869b', brightCyan: '#8ec07c', brightWhite: '#ebdbb2'
+    }
+  },
+  'gruvbox-light': {
+    base: '#fbf1c7',
+    xterm: {
+      background: 'rgba(0,0,0,0)', foreground: '#3c3836', cursor: '#af3a03', cursorAccent: '#fbf1c7',
+      selectionBackground: 'rgba(80,73,69,.22)',
+      black: '#3c3836', red: '#cc241d', green: '#98971a', yellow: '#d79921',
+      blue: '#458588', magenta: '#b16286', cyan: '#689d6a', white: '#7c6f64',
+      brightBlack: '#928374', brightRed: '#9d0006', brightGreen: '#79740e', brightYellow: '#b57614',
+      brightBlue: '#076678', brightMagenta: '#8f3f71', brightCyan: '#427b58', brightWhite: '#3c3836'
+    }
+  },
+  monokai: {
+    base: '#272822',
+    xterm: {
+      background: 'rgba(0,0,0,0)', foreground: '#f8f8f2', cursor: '#f8f8f0', cursorAccent: '#272822',
+      selectionBackground: 'rgba(73,72,62,.8)',
+      black: '#272822', red: '#f92672', green: '#a6e22e', yellow: '#f4bf75',
+      blue: '#66d9ef', magenta: '#ae81ff', cyan: '#a1efe4', white: '#f8f8f2',
+      brightBlack: '#75715e', brightRed: '#f92672', brightGreen: '#a6e22e', brightYellow: '#f4bf75',
+      brightBlue: '#66d9ef', brightMagenta: '#ae81ff', brightCyan: '#a1efe4', brightWhite: '#f9f8f5'
+    }
+  },
+  'tokyo-night': {
+    base: '#1a1b26',
+    xterm: {
+      background: 'rgba(0,0,0,0)', foreground: '#c0caf5', cursor: '#c0caf5', cursorAccent: '#1a1b26',
+      selectionBackground: 'rgba(51,70,124,.8)',
+      black: '#15161e', red: '#f7768e', green: '#9ece6a', yellow: '#e0af68',
+      blue: '#7aa2f7', magenta: '#bb9af7', cyan: '#7dcfff', white: '#a9b1d6',
+      brightBlack: '#414868', brightRed: '#f7768e', brightGreen: '#9ece6a', brightYellow: '#e0af68',
+      brightBlue: '#7aa2f7', brightMagenta: '#bb9af7', brightCyan: '#7dcfff', brightWhite: '#c0caf5'
+    }
+  },
+  'catppuccin-mocha': {
+    base: '#1e1e2e',
+    xterm: {
+      background: 'rgba(0,0,0,0)', foreground: '#cdd6f4', cursor: '#f5e0dc', cursorAccent: '#1e1e2e',
+      selectionBackground: 'rgba(88,91,112,.65)',
+      black: '#45475a', red: '#f38ba8', green: '#a6e3a1', yellow: '#f9e2af',
+      blue: '#89b4fa', magenta: '#f5c2e7', cyan: '#94e2d5', white: '#bac2de',
+      brightBlack: '#585b70', brightRed: '#f38ba8', brightGreen: '#a6e3a1', brightYellow: '#f9e2af',
+      brightBlue: '#89b4fa', brightMagenta: '#f5c2e7', brightCyan: '#94e2d5', brightWhite: '#a6adc8'
+    }
+  },
+  'catppuccin-latte': {
+    base: '#eff1f5',
+    xterm: {
+      background: 'rgba(0,0,0,0)', foreground: '#4c4f69', cursor: '#dc8a78', cursorAccent: '#eff1f5',
+      selectionBackground: 'rgba(114,135,253,.30)',
+      black: '#5c5f77', red: '#d20f39', green: '#40a02b', yellow: '#df8e1d',
+      blue: '#1e66f5', magenta: '#ea76cb', cyan: '#179299', white: '#acb0be',
+      brightBlack: '#6c6f85', brightRed: '#d20f39', brightGreen: '#40a02b', brightYellow: '#df8e1d',
+      brightBlue: '#1e66f5', brightMagenta: '#ea76cb', brightCyan: '#179299', brightWhite: '#bcc0cc'
+    }
+  },
+  'github-dark': {
+    base: '#0d1117',
+    xterm: {
+      background: 'rgba(0,0,0,0)', foreground: '#c9d1d9', cursor: '#58a6ff', cursorAccent: '#0d1117',
+      selectionBackground: 'rgba(56,139,253,.40)',
+      black: '#484f58', red: '#ff7b72', green: '#3fb950', yellow: '#d29922',
+      blue: '#58a6ff', magenta: '#bc8cff', cyan: '#39c5cf', white: '#b1bac4',
+      brightBlack: '#6e7681', brightRed: '#ffa198', brightGreen: '#56d364', brightYellow: '#e3b341',
+      brightBlue: '#79c0ff', brightMagenta: '#d2a8ff', brightCyan: '#56d4dd', brightWhite: '#f0f6fc'
+    }
+  },
+  'github-light': {
+    base: '#ffffff',
+    xterm: {
+      background: 'rgba(0,0,0,0)', foreground: '#1f2328', cursor: '#0969da', cursorAccent: '#ffffff',
+      selectionBackground: 'rgba(9,105,218,.20)',
+      black: '#24292f', red: '#cf222e', green: '#116329', yellow: '#4d2d00',
+      blue: '#0969da', magenta: '#8250df', cyan: '#1b7c83', white: '#6e7781',
+      brightBlack: '#57606a', brightRed: '#a40e26', brightGreen: '#1a7f37', brightYellow: '#633c01',
+      brightBlue: '#218bff', brightMagenta: '#a475f9', brightCyan: '#3192aa', brightWhite: '#8c959f'
+    }
   }
 };
 var SBG = { url:null, loaded:false, loading:null };
@@ -4953,6 +5084,24 @@ function serTermTheme(){
   for(var k in def.xterm) if(def.xterm.hasOwnProperty(k)) out[k] = def.xterm[k];
   return out;
 }
+function serDdSync(menuId, labelId, val){
+  var menu = $(menuId), label = $(labelId);
+  if(!menu) return;
+  var hit = null;
+  Array.prototype.forEach.call(menu.querySelectorAll('.dd-opt'), function(o){
+    var on = o.dataset.v === val;
+    o.classList.toggle('is-on', on);
+    if(on) hit = o;
+  });
+  if(label){
+    var zh = '';
+    if(hit){
+      var tn = hit.firstChild;
+      zh = (tn && tn._zh != null) ? tn._zh : hit.textContent;
+    }
+    serText(label, zh);
+  }
+}
 function serApplyTheme(){
   var cfg = serBgCfg(), def = serThemeDef(cfg.theme);
   var wrap = document.querySelector('.serial-term');
@@ -4961,7 +5110,7 @@ function serApplyTheme(){
   if(SER.term){
     try{ SER.term.options.theme = serTermTheme(); }catch(e){}
   }
-  if($('serThemeSel')) $('serThemeSel').value = cfg.theme;
+  serDdSync('serThemeMenu', 'serThemeLabel', cfg.theme);
 }
 function serBgSaveCfg(patch){
   var c = serBgCfg();
@@ -4990,8 +5139,8 @@ function serBgApply(){
 }
 function serBgSyncUI(){
   var cfg = serBgCfg(), has = !!SBG.url;
-  if($('serThemeSel')) $('serThemeSel').value = cfg.theme;
-  if($('serBgFit')) $('serBgFit').value = cfg.fit;
+  serDdSync('serThemeMenu', 'serThemeLabel', cfg.theme);
+  serDdSync('serBgFitMenu', 'serBgFitLabel', cfg.fit);
   if($('serBgOpacity')) $('serBgOpacity').value = String(cfg.opacity);
   if($('serBgOpacityVal')) $('serBgOpacityVal').textContent = cfg.opacity + '%';
   if($('serBgBlur')) $('serBgBlur').value = String(cfg.blur);
@@ -5019,8 +5168,38 @@ function serBgLoad(){
 function serBgBind(){
   var file = $('serBgFile'); if(!file) return;
   var panel = $('serBgPanel'), btn = $('serBgBtn');
+  function closeBgDD(){
+    if(!panel) return;
+    Array.prototype.forEach.call(panel.querySelectorAll('.dd-menu'), function(m){ m.classList.remove('is-open'); });
+    Array.prototype.forEach.call(panel.querySelectorAll('.dd-btn'), function(b){ b.setAttribute('aria-expanded', 'false'); });
+  }
+  function bindDd(btnId, menuId, onPick){
+    var b = $(btnId), m = $(menuId);
+    if(!b || !m) return;
+    b.addEventListener('click', function(e){
+      e.stopPropagation();
+      var open = m.classList.contains('is-open');
+      closeBgDD();
+      if(!open){ m.classList.add('is-open'); b.setAttribute('aria-expanded', 'true'); }
+    });
+    Array.prototype.forEach.call(m.querySelectorAll('.dd-opt'), function(opt){
+      opt.addEventListener('click', function(e){
+        e.stopPropagation();
+        closeBgDD();
+        onPick(opt.dataset.v);
+      });
+    });
+  }
+  document.addEventListener('click', closeBgDD);
+  bindDd('serThemeBtn', 'serThemeMenu', function(v){
+    serBgSaveCfg({theme:v}); serApplyTheme(); serBgSyncUI();
+  });
+  bindDd('serBgFitBtn', 'serBgFitMenu', function(v){
+    serBgSaveCfg({fit:v}); serBgApply(); serBgSyncUI();
+  });
   btn.addEventListener('click', function(){
     var show = panel.classList.contains('hidden');
+    closeBgDD();
     panel.classList.toggle('hidden', !show);
     btn.classList.toggle('is-on', show);
     btn.setAttribute('aria-expanded', show ? 'true' : 'false');
@@ -5056,8 +5235,6 @@ function serBgBind(){
     serBgApply(); serBgSyncUI();
     serHint('终端背景已清除。');
   });
-  $('serThemeSel').addEventListener('change', function(){ serBgSaveCfg({theme:this.value}); serApplyTheme(); });
-  $('serBgFit').addEventListener('change', function(){ serBgSaveCfg({fit:this.value}); serBgApply(); });
   $('serBgOpacity').addEventListener('input', function(){
     var v = Math.max(0, Math.min(100, parseInt(this.value, 10) || 0));
     serBgSaveCfg({opacity:v});
