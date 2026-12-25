@@ -1134,18 +1134,7 @@ html.kbd .dock-item:focus-visible{outline:none;box-shadow:inset 0 0 0 2px var(--
 .ser-bg-dd .dd-scroll::-webkit-scrollbar{width:6px}
 .ser-bg-dd .dd-scroll::-webkit-scrollbar-thumb{background:rgba(128,128,128,.45);border-radius:99px}
 .ser-bg-dd .dd-scroll::-webkit-scrollbar-track{background:transparent}
-#serBgPanel.is-tone-dark .ser-bg-dd .dd-menu[data-liquid-glass="webgl"]::before{
-  background:linear-gradient(180deg, rgba(255,255,255,.10), rgba(255,255,255,0) 44%), rgba(17,19,26,.66);
-}
-#serBgPanel.is-tone-dark .ser-bg-dd .dd-menu[data-liquid-glass="webgl"] .dd-opt{color:#f5f5f7}
-#serBgPanel.is-tone-dark .ser-bg-dd .dd-menu[data-liquid-glass="webgl"] .dd-opt:hover{background:rgba(255,255,255,.12)}
-#serBgPanel.is-tone-dark .ser-bg-dd .dd-menu[data-liquid-glass="webgl"] .dd-opt.is-on{color:#64b5ff}
-#serBgPanel.is-tone-light .ser-bg-dd .dd-menu[data-liquid-glass="webgl"]::before{
-  background:linear-gradient(180deg, rgba(255,255,255,.35), rgba(255,255,255,0) 46%), rgba(255,255,255,.78);
-}
-#serBgPanel.is-tone-light .ser-bg-dd .dd-menu[data-liquid-glass="webgl"] .dd-opt{color:#1d1d1f}
-#serBgPanel.is-tone-light .ser-bg-dd .dd-menu[data-liquid-glass="webgl"] .dd-opt:hover{background:rgba(0,0,0,.06)}
-#serBgPanel.is-tone-light .ser-bg-dd .dd-menu[data-liquid-glass="webgl"] .dd-opt.is-on{color:#0071e3}
+
 .ser-bg-range{display:inline-flex;align-items:center;gap:8px;font-size:13px;color:var(--fg2);white-space:nowrap}
 .ser-bg-range input[type=range]{width:118px;margin:0;accent-color:var(--blue)}
 .ser-bg-range output{min-width:38px;color:var(--fg2);font-variant-numeric:tabular-nums}
@@ -5127,27 +5116,11 @@ function serDdSync(menuId, labelId, val){
     serText(label, zh);
   }
 }
-function serThemeIsLight(name){
-  var base = String(serThemeDef(name).base || '#0a0a0b').replace('#', '');
-  if(base.length === 3) base = base.charAt(0) + base.charAt(0) + base.charAt(1) + base.charAt(1) + base.charAt(2) + base.charAt(2);
-  var r = parseInt(base.slice(0, 2), 16) / 255;
-  var g = parseInt(base.slice(2, 4), 16) / 255;
-  var b = parseInt(base.slice(4, 6), 16) / 255;
-  if(!isFinite(r) || !isFinite(g) || !isFinite(b)) return false;
-  return (0.2126 * r + 0.7152 * g + 0.0722 * b) > 0.55;
-}
 function serApplyTheme(){
   var cfg = serBgCfg(), def = serThemeDef(cfg.theme);
   var wrap = document.querySelector('.serial-term');
   if(wrap) wrap.style.background = def.base;
   var bg = $('serBg'); if(bg) bg.style.background = def.base;
-  var tone = serThemeIsLight(cfg.theme) ? 'light' : 'dark';
-  var panel = $('serBgPanel');
-  if(panel){
-    panel.classList.toggle('is-tone-dark', tone === 'dark');
-    panel.classList.toggle('is-tone-light', tone === 'light');
-    Array.prototype.forEach.call(panel.querySelectorAll('.ser-bg-dd .dd-menu'), function(m){ m.__glassTone = tone; });
-  }
   if(SER.term){
     try{ SER.term.options.theme = serTermTheme(); }catch(e){}
   }
@@ -8377,8 +8350,8 @@ const isTouch = ((navigator.maxTouchPoints || 0) > 0)
   || (typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches);
 const GLASS_SELECTORS = ['.nav', '.toolbar', '.dock', 'footer', '.home-title', '.glass-btn', '.lb-bar',
   '.megamenu', '.l2d-tab', '.l2d-gear', '.l2d-editbar', '.ser-bg-dd .dd-menu'];
-const GLASS_TINT = { '.nav': 0.5, '.toolbar': 0.5, '.dock': 0.5, 'footer': 0.5, '.home-title': 0.5, '.glass-btn': 0.5, '.lb-bar': 0.55, '.megamenu': 0.82, '.ser-bg-dd .dd-menu': 0.62 };
-const GLASS_FROST = { '.nav': 0.16, '.toolbar': 0.16, '.dock': 0.16, 'footer': 0.16, '.lb-bar': 0.1, '.megamenu': 0.26, '.l2d-tab': 0.14, '.l2d-gear': 0.14, '.l2d-editbar': 0.2, '.ser-bg-dd .dd-menu': 0.22 };
+const GLASS_TINT = { '.nav': 0.5, '.toolbar': 0.5, '.dock': 0.5, 'footer': 0.5, '.home-title': 0.5, '.glass-btn': 0.5, '.lb-bar': 0.55, '.megamenu': 0.82 };
+const GLASS_FROST = { '.nav': 0.16, '.toolbar': 0.16, '.dock': 0.16, 'footer': 0.16, '.lb-bar': 0.1, '.megamenu': 0.26, '.l2d-tab': 0.14, '.l2d-gear': 0.14, '.l2d-editbar': 0.2, '.ser-bg-dd .dd-menu': 0.16 };
 /* 按需挂载：这些元素平时是隐藏/收起的，常驻会白白多吃几个 WebGL 上下文
    （iPad 限额很低）。只在真正显示时创建，收起就销毁。 */
 const GLASS_DEMAND = new Set(['.megamenu', '.l2d-tab', '.l2d-gear', '.l2d-editbar', '.ser-bg-dd .dd-menu']);
@@ -8394,7 +8367,6 @@ const glassDefs = new Map();
 let currentAlpha = 0.5;
 let pageGlassPaused = false;
 const glassTone = () => document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light';
-const elementGlassTone = (el, fallback) => (el && el.__glassTone) ? el.__glassTone : fallback;
 const toolbarEl = document.querySelector('.toolbar');
 
 try {
@@ -8458,7 +8430,7 @@ function makeGlass(key, el, base) {
   try {
     inst = new LiquidGlass(el, {
       tint: Math.min(0.95, currentAlpha * (base / 0.5)),
-      tintTone: sel === '.lb-bar' ? 'dark' : elementGlassTone(el, glassTone()),
+      tintTone: sel === '.lb-bar' ? 'dark' : glassTone(),
       frost: GLASS_FROST[sel] ?? 0,
       live: false,
       maxDpr: isTouch ? 1 : 2,
@@ -8545,10 +8517,7 @@ try {
 /* 主题切换时玻璃底色跟着换，避免白字落在浅色玻璃上 */
 new MutationObserver(() => {
   const tone = glassTone();
-  instances.forEach((g, key) => {
-    const t = key === 'merge' ? tone : elementGlassTone(g.element, tone);
-    try { g.update({ tintTone: t }); } catch (e) {}
-  });
+  instances.forEach((g) => { try { g.update({ tintTone: tone }); } catch (e) {} });
 }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
 
 /* ---------- 吸顶融合：整条（顶栏 + 工具条）用同一块玻璃 ----------
@@ -8789,10 +8758,7 @@ window.__pausePageGlass = setPageGlassPaused;
 function refreshGlass() {
   syncRouteGlass();
   const tone = glassTone();
-  instances.forEach((g, key) => {
-    const t = key === 'merge' ? tone : elementGlassTone(g.element, tone);
-    try { g.update({ tintTone: t }); } catch (e) {}
-  });
+  instances.forEach((g) => { try { g.update({ tintTone: tone }); } catch (e) {} });
   try { LiquidGlass.refreshAll(); } catch (e) {
     instances.forEach((g) => { try { g.refresh(); } catch (e) {} });
   }
