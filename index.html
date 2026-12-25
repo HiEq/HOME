@@ -2356,6 +2356,8 @@ var EN = {
   'Tokyo Night':'Tokyo Night', 'Catppuccin Mocha':'Catppuccin Mocha', 'Catppuccin Latte':'Catppuccin Latte',
   'GitHub Dark':'GitHub Dark', 'GitHub Light':'GitHub Light',
   '自定义终端外观':'Custom terminal appearance',
+  'SSH 终端 / TF 卡需在电脑上使用本机桥；手机可查看平台监测。':'SSH/TF need the local bridge on a computer; use Platform Monitor on mobile.',
+  '本机 SSH 实时监测仅支持电脑，手机上可查看上方公网遥测。':'Local SSH monitoring is computer-only; view the public telemetry above on mobile.',
   '请选择图片文件。':'Choose an image file.', '图片太大（最大 20 MB）。':'Image is too large (max 20 MB).',
   '终端背景已更新。':'Terminal background updated.', '终端背景已清除。':'Terminal background cleared.',
   '发送窗口尺寸':'Send window size', '复制选中':'Copy selection', '下载日志':'Download log', '清空':'Clear',
@@ -3078,6 +3080,15 @@ function bridgeGoLocal(route, auto){
   try{ location.replace(u); }catch(e){ location.href = u; }
   return u;
 }
+/* 手机/平板无法访问电脑上的 127.0.0.1 本机桥；FPGA 入口默认进公开的平台监测。 */
+function isMobileDevice(){
+  try{
+    var ua = navigator.userAgent || '';
+    if(/Mobi|Android|iPhone|iPad|iPod|HarmonyOS/i.test(ua)) return true;
+    if(window.matchMedia && matchMedia('(pointer: coarse)').matches && matchMedia('(hover: none)').matches) return true;
+    return false;
+  }catch(e){ return false; }
+}
 /* 本机桥页面只用于需要访问 127.0.0.1 的 FPGA 子页面；离开 FPGA（首页 / Layout / 杂图）
    时跳回线上主站，避免停留在本地页面。 */
 function bridgeGoSite(route){
@@ -3459,8 +3470,14 @@ var thumbObserver = ('IntersectionObserver' in window)
 function route(){
   closeMenu();
   var name = routeNameNow();
-  /* 线上主站 → 自动跳到本机桥页面（同一页面，自动连接），不再需要单独打开本地网址 */
+  /* 线上主站 → 电脑自动跳到本机桥页面（同一页面，自动连接）；
+     手机/平板不能连接电脑的 127.0.0.1，改回公开的平台监测页。 */
   if((name === 'serial' || name === 'tf') && !isBridgeOrigin()){
+    if(isMobileDevice()){
+      try{ toast('SSH 终端 / TF 卡需在电脑上使用本机桥；手机可查看平台监测。'); }catch(e){}
+      try{ location.replace('#/perfmon'); }catch(e){ location.hash = '#/perfmon'; }
+      return;
+    }
     bridgeGoLocal(name === 'serial' ? 'ssh' : name, name !== 'tf');
     return;
   }
@@ -8077,7 +8094,10 @@ async function pmStartStream(){
 
 async function pmConnect(){
   if(PM.connected || PM.connecting) return;
-  if(!isBridgeOrigin()){ bridgeGoLocal('perfmon', true); return; }
+  if(!isBridgeOrigin()){
+    if(isMobileDevice()){ pmHint('本机 SSH 实时监测仅支持电脑，手机上可查看上方公网遥测。', true); return; }
+    bridgeGoLocal('perfmon', true); return;
+  }
   if(!pmSupported()){ pmEnter(); return; }
   PM.connecting = true;
   var cfg = sshReadCfg('pm');
