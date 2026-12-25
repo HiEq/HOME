@@ -75,7 +75,7 @@
     --overlay:rgba(0,0,0,.62);
 }
 *{box-sizing:border-box}
-html{-webkit-text-size-adjust:100%;scrollbar-gutter:stable} /* 预留滚动条位置：灯箱开关不再引发整页重排 */
+html{-webkit-text-size-adjust:100%;scrollbar-gutter:stable both-edges} /* 预留滚动条位置：灯箱开关不再引发整页重排 */
 body{
   margin:0;
   background:var(--bg);
@@ -1030,7 +1030,7 @@ html.kbd .dock-item:focus-visible{outline:none;box-shadow:inset 0 0 0 2px var(--
 }
 
 /* ---------- SSH 终端（#/serial、#/ssh）：本机 SSH 桥 · 真彩终端 ---------- */
-.serial-top{padding:24px 12px 0;max-width:none}
+.serial-top{padding:24px 12px 0;max-width:none;width:100%;margin-left:0;margin-right:0}
 .serial-panel{
   border-radius:20px;background:var(--bg-elev);
   box-shadow:inset 0 0 0 1px var(--hairline), var(--shadow-card);
@@ -1070,6 +1070,12 @@ html.kbd .dock-item:focus-visible{outline:none;box-shadow:inset 0 0 0 2px var(--
 .serial-term > div{width:100%;height:100%}
 .serial-term > #serTerm{position:relative;z-index:1}
 .serial-term .xterm{height:100%;background:transparent !important}
+.serial-term .xterm-screen{margin-left:auto;margin-right:auto}
+/* 背景图模式用 DOM 渲染器：xterm 会按 canvas 测宽再补额外 letter-spacing，
+   实际 DOM 字形步进偏大，右边会被 .xterm-screen overflow:hidden 裁掉几列
+   （tmux 右侧时间/边框缺一块）。直接清零字距，列宽回到 cell.width。 */
+.serial-term.has-custom-bg .xterm-rows,
+.serial-term.has-custom-bg .xterm-rows span{letter-spacing:0 !important}
 /* 滚动条不占位也不压字：xterm 自己处理滚轮/翻页，全屏程序另有自己的界面 */
 .serial-term .xterm-viewport{
   background:transparent !important;overflow-y:auto !important;
@@ -1088,7 +1094,7 @@ html.kbd .dock-item:focus-visible{outline:none;box-shadow:inset 0 0 0 2px var(--
 @media (min-width:721px){
   #view-serial.is-active{display:flex;flex-direction:column}
   #view-serial .serial-top{display:flex;flex-direction:column;flex:1 1 auto;min-height:0}
-  #view-serial .serial-panel{display:flex;flex-direction:column;flex:1 1 auto;min-height:0}
+  #view-serial .serial-panel{display:flex;flex-direction:column;flex:1 1 auto;min-height:0;min-width:0}
   #view-serial #serBody{display:flex;flex-direction:column;flex:1 1 auto;min-height:0}
   #view-serial .serial-term{flex:1 1 auto;height:auto;min-height:280px}
 }
