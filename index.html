@@ -1053,13 +1053,21 @@ html.kbd .dock-item:focus-visible{outline:none;box-shadow:inset 0 0 0 2px var(--
 .serial-dot.is-on{background:#30d158;box-shadow:0 0 0 3px rgba(48,209,88,.18)}
 .serial-term{
   height:min(58vh,600px);margin:0 12px;padding:8px;
-  border-radius:0;background:#0a0a0b;overflow:hidden;
+  border-radius:0;background:#0a0a0b;overflow:hidden;position:relative;isolation:isolate;
   box-shadow:inset 0 0 0 1px rgba(255,255,255,.07);
+}
+/* 自定义终端背景：图片层垫在 xterm 下面，xterm 自身背景透明 */
+.ser-bg{position:absolute;inset:0;z-index:0;overflow:hidden;pointer-events:none;background:#0a0a0b}
+.ser-bg-img{
+  position:absolute;inset:0;pointer-events:none;
+  background-position:center;background-repeat:no-repeat;background-size:cover;
+  opacity:0;filter:blur(0px);will-change:opacity,filter;
 }
 /* 内层不带 padding：fit 量的是 .xterm 的父元素，外层 padding 会被算成可用列宽，
    导致最右一列（btop 的右边框）被挤出可视区 */
 .serial-term > div{width:100%;height:100%}
-.serial-term .xterm{height:100%}
+.serial-term > #serTerm{position:relative;z-index:1}
+.serial-term .xterm{height:100%;background:transparent !important}
 /* 滚动条不占位也不压字：xterm 自己处理滚轮/翻页，全屏程序另有自己的界面 */
 .serial-term .xterm-viewport{
   background:transparent !important;overflow-y:auto !important;
@@ -1103,6 +1111,15 @@ html.kbd .dock-item:focus-visible{outline:none;box-shadow:inset 0 0 0 2px var(--
 .serial-ssh-fields .ssh-pass{flex:0 0 96px;width:96px}
 .serial-chk{display:inline-flex;align-items:center;gap:8px;font-size:13.5px;color:var(--fg2);cursor:pointer;user-select:none}
 .serial-chk input{width:16px;height:16px;margin:0;accent-color:var(--blue)}
+.serial-bar .btn.ghost.is-on{background:rgba(0,113,227,.12);box-shadow:inset 0 0 0 1px rgba(0,113,227,.35)}
+:root[data-theme="dark"] .serial-bar .btn.ghost.is-on{background:rgba(41,151,255,.16)}
+.ser-bg-bar{gap:10px 18px}
+.ser-bg-file{flex:1 1 360px}
+.ser-bg-name{max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12.5px;color:var(--fg3)}
+.ser-bg-select{flex:0 0 auto;width:auto;min-width:180px;height:34px;padding:0 12px;border-radius:10px;font-size:13.5px}
+.ser-bg-range{display:inline-flex;align-items:center;gap:8px;font-size:13px;color:var(--fg2);white-space:nowrap}
+.ser-bg-range input[type=range]{width:118px;margin:0;accent-color:var(--blue)}
+.ser-bg-range output{min-width:38px;color:var(--fg2);font-variant-numeric:tabular-nums}
 .serial-hint{padding:10px 20px 16px;font-size:13px;line-height:1.6;color:var(--fg2);min-height:21px}
 .serial-hint.is-warn{color:#c26a00}
 :root[data-theme="dark"] .serial-hint.is-warn{color:#ffb340}
@@ -1114,6 +1131,10 @@ html.kbd .dock-item:focus-visible{outline:none;box-shadow:inset 0 0 0 2px var(--
   .serial-bar{padding:13px 16px}
   .serial-send,.serial-checks,.serial-acts{flex:1 1 100%;margin-left:0}
   .serial-acts{justify-content:flex-start}
+  .ser-bg-bar{gap:10px 12px}
+  .ser-bg-file{flex:1 1 100%}
+  .ser-bg-range{flex:1 1 100%}
+  .ser-bg-range input[type=range]{flex:1;width:auto}
   .serial-hint{padding:8px 16px 14px}
   .serial-stat{margin-left:0;flex-basis:100%}
   .serial-ssh-fields{flex:1 1 100%}
@@ -1547,7 +1568,10 @@ footer .fstats b{color:var(--fg)}
             <div class="serial-stat"><span class="serial-dot" id="serDot"></span><span id="serStat">未连接</span><span class="serial-dims" id="serDims"></span></div>
           </div>
 
-          <div class="serial-term"><div id="serTerm"></div></div>
+          <div class="serial-term">
+            <div class="ser-bg" id="serBg" aria-hidden="true"><div class="ser-bg-img" id="serBgImg"></div></div>
+            <div id="serTerm"></div>
+          </div>
 
           <div class="serial-bar serial-actions">
             <div class="serial-group serial-send">
@@ -1566,6 +1590,7 @@ footer .fstats b{color:var(--fg)}
               <label class="serial-chk"><input type="checkbox" id="serFilter" checked><span>过滤终端应答</span></label>
             </div>
             <div class="serial-group serial-acts">
+              <button class="btn ghost sm" id="serBgBtn" type="button" title="自定义终端背景" aria-expanded="false">背景</button>
               <button class="btn ghost sm" id="serFontDown" title="缩小字号（列数变多）">A−</button>
               <button class="btn ghost sm" id="serFontUp" title="放大字号（列数变少）">A+</button>
               <button class="btn ghost sm" id="serFitScreen" title="按当前窗口重新适配并重新测量">适配屏幕</button>
@@ -1574,6 +1599,26 @@ footer .fstats b{color:var(--fg)}
               <button class="btn ghost sm" id="serSave">下载日志</button>
               <button class="btn ghost sm" id="serClear">清空</button>
             </div>
+          </div>
+          <div class="serial-bar ser-bg-bar hidden" id="serBgPanel">
+            <div class="serial-group ser-bg-file">
+              <span class="serial-label">终端背景</span>
+              <input type="file" id="serBgFile" accept="image/*" hidden>
+              <button class="btn ghost sm" id="serBgPick" type="button">选择图片</button>
+              <span class="ser-bg-name" id="serBgName">未设置</span>
+              <button class="btn ghost sm" id="serBgClear" type="button">清除背景</button>
+            </div>
+            <div class="serial-group">
+              <label class="serial-label" for="serBgFit">缩放</label>
+              <select class="serial-input ser-bg-select" id="serBgFit">
+                <option value="cover">裁剪填满（保持比例）</option>
+                <option value="contain">完整显示（保持比例）</option>
+                <option value="center">原始大小居中</option>
+                <option value="tile">平铺</option>
+              </select>
+            </div>
+            <label class="ser-bg-range">不透明度 <input type="range" id="serBgOpacity" min="0" max="100" step="1" value="40"><output id="serBgOpacityVal">40%</output></label>
+            <label class="ser-bg-range">模糊 <input type="range" id="serBgBlur" min="0" max="30" step="1" value="0"><output id="serBgBlurVal">0 px</output></label>
           </div>
           <div class="serial-hint" id="serHint">进入页面后自动经本机 SSH 桥连接开发板。</div>
         </div>
@@ -2235,6 +2280,13 @@ var EN = {
   '连接':'Connect', '断开':'Disconnect', '未连接':'Not connected', '已断开 SSH。':'SSH disconnected.',
   '发送':'Send', '回车发送':'Enter to send', '行尾':'Line ending',
   '过滤终端应答':'Filter terminal replies',
+  '背景':'Background', '终端背景':'Terminal background', '选择图片':'Choose image', '清除背景':'Clear background',
+  '未设置':'Not set', '自定义背景':'Custom background', '缩放':'Scale',
+  '裁剪填满（保持比例）':'Fill (keep aspect)', '完整显示（保持比例）':'Fit (keep aspect)',
+  '原始大小居中':'Original size, centered', '平铺':'Tile', '不透明度':'Opacity', '模糊':'Blur',
+  '自定义终端背景':'Custom terminal background',
+  '请选择图片文件。':'Choose an image file.', '图片太大（最大 20 MB）。':'Image is too large (max 20 MB).',
+  '终端背景已更新。':'Terminal background updated.', '终端背景已清除。':'Terminal background cleared.',
   '发送窗口尺寸':'Send window size', '复制选中':'Copy selection', '下载日志':'Download log', '清空':'Clear',
   '全屏':'Full screen', '退出全屏':'Exit full screen', '字号':'Font size', '适配屏幕':'Fit screen', '已按当前窗口适配':'Fitted to the window',  '此页面仅在本机可用':'This page only works on this computer',
   '点击「连接」经本机 SSH 桥连接开发板。':'Click Connect to start an SSH session through the local bridge.',
@@ -2502,6 +2554,7 @@ function setLang(l){
   route();
   l2dSyncUI();          /* 动态文案（位置 / 表情）随语言重绘 */
   if(typeof SER !== 'undefined' && SER.uiReady && SER.lastHint) serHint(SER.lastHint, SER.lastWarn);  /* 串口提示按新语言重绘 */
+  if(typeof serBgSyncUI === 'function') serBgSyncUI();
 }
 function uid(){ return 'i' + Date.now().toString(36) + Math.random().toString(36).slice(2,7); }
 /* 标签 → 文件夹名（与 tools/import-dieshot.js 的 slug 规则一致：Apple Silicon → apple-silicon） */
@@ -4785,6 +4838,131 @@ function serSaveCfg(patch){
   try{ localStorage.setItem(SER_STORE, JSON.stringify(c)); }catch(e){}
   return c;
 }
+/* ---------- 终端自定义背景：图片存 IndexedDB，显示参数存 localStorage ---------- */
+var SER_BG_STORE = 'layout.serialBg';
+var SER_BG_KEY = 'serial:bg';
+var SER_BG_FITS = ['cover', 'contain', 'center', 'tile'];
+var SBG = { url:null, loaded:false, loading:null };
+function serBgCfg(){
+  var d = {fit:'cover', opacity:40, blur:0, mime:'', name:''};
+  try{
+    var s = JSON.parse(localStorage.getItem(SER_BG_STORE) || 'null');
+    if(s && typeof s === 'object'){
+      if(SER_BG_FITS.indexOf(s.fit) >= 0) d.fit = s.fit;
+      var op = Number(s.opacity); if(isFinite(op)) d.opacity = Math.max(0, Math.min(100, Math.round(op)));
+      var bl = Number(s.blur); if(isFinite(bl)) d.blur = Math.max(0, Math.min(30, Math.round(bl)));
+      if(typeof s.mime === 'string') d.mime = s.mime;
+      if(typeof s.name === 'string') d.name = s.name.slice(0, 200);
+    }
+  }catch(e){}
+  return d;
+}
+function serBgSaveCfg(patch){
+  var c = serBgCfg();
+  if(patch) for(var k in patch) if(patch.hasOwnProperty(k)) c[k] = patch[k];
+  try{ localStorage.setItem(SER_BG_STORE, JSON.stringify(c)); }catch(e){}
+  return c;
+}
+function serBgApply(){
+  var img = $('serBgImg'); if(!img) return;
+  var cfg = serBgCfg(), has = !!SBG.url;
+  img.style.backgroundImage = has ? 'url("' + SBG.url.replace(/"/g, '%22') + '")' : 'none';
+  img.style.opacity = has ? String(cfg.opacity / 100) : '0';
+  var blur = has ? cfg.blur : 0;
+  img.style.filter = blur > 0 ? 'blur(' + blur + 'px)' : 'none';
+  var pad = blur > 0 ? Math.ceil(blur * 2) : 0;
+  img.style.left = img.style.top = img.style.right = img.style.bottom = (-pad) + 'px';
+  var size = 'cover', repeat = 'no-repeat', pos = 'center center';
+  if(cfg.fit === 'contain'){ size = 'contain'; }
+  else if(cfg.fit === 'center'){ size = 'auto'; }
+  else if(cfg.fit === 'tile'){ size = 'auto'; repeat = 'repeat'; pos = (-pad) + 'px ' + (-pad) + 'px'; }
+  img.style.backgroundSize = size;
+  img.style.backgroundRepeat = repeat;
+  img.style.backgroundPosition = pos;
+  var wrap = document.querySelector('.serial-term');
+  if(wrap) wrap.classList.toggle('has-custom-bg', has);
+}
+function serBgSyncUI(){
+  var cfg = serBgCfg(), has = !!SBG.url;
+  if($('serBgFit')) $('serBgFit').value = cfg.fit;
+  if($('serBgOpacity')) $('serBgOpacity').value = String(cfg.opacity);
+  if($('serBgOpacityVal')) $('serBgOpacityVal').textContent = cfg.opacity + '%';
+  if($('serBgBlur')) $('serBgBlur').value = String(cfg.blur);
+  if($('serBgBlurVal')) $('serBgBlurVal').textContent = cfg.blur + ' px';
+  if($('serBgName')) serText($('serBgName'), has ? (cfg.name || '自定义背景') : '未设置');
+  if($('serBgClear')) $('serBgClear').disabled = !has;
+}
+function serBgLoad(){
+  if(SBG.loaded) return Promise.resolve();
+  if(SBG.loading) return SBG.loading;
+  SBG.loading = IDB.get(SER_BG_KEY).then(function(b){
+    if(!b){ SBG.loaded = true; serBgApply(); serBgSyncUI(); return; }
+    var cfg = serBgCfg(), blob;
+    try{ blob = (b instanceof Blob) ? b : new Blob([b], {type: cfg.mime || 'image/png'}); }
+    catch(e){ SBG.loaded = true; return; }
+    if(SBG.url){ try{ URL.revokeObjectURL(SBG.url); }catch(e){} }
+    SBG.url = URL.createObjectURL(blob);
+    SBG.loaded = true;
+    serBgApply(); serBgSyncUI();
+  }).catch(function(){
+    SBG.loaded = true; serBgApply(); serBgSyncUI();
+  }).then(function(){ SBG.loading = null; });
+  return SBG.loading;
+}
+function serBgBind(){
+  var file = $('serBgFile'); if(!file) return;
+  var panel = $('serBgPanel'), btn = $('serBgBtn');
+  btn.addEventListener('click', function(){
+    var show = panel.classList.contains('hidden');
+    panel.classList.toggle('hidden', !show);
+    btn.classList.toggle('is-on', show);
+    btn.setAttribute('aria-expanded', show ? 'true' : 'false');
+    if(show) serBgLoad();
+    serBgSyncUI();
+    serFit(); setTimeout(serFit, 60);
+  });
+  $('serBgPick').addEventListener('click', function(){ try{ file.click(); }catch(e){} });
+  file.addEventListener('change', async function(){
+    var f = file.files && file.files[0];
+    try{ file.value = ''; }catch(e){}
+    if(!f) return;
+    if(!/^image\//i.test(f.type || '')){ serHint('请选择图片文件。', true); return; }
+    if(f.size > 20 * 1024 * 1024){ serHint('图片太大（最大 20 MB）。', true); return; }
+    try{
+      var buf = await f.arrayBuffer();
+      await IDB.put(SER_BG_KEY, buf);
+      serBgSaveCfg({mime:f.type || 'image/png', name:f.name || ''});
+      if(SBG.url){ try{ URL.revokeObjectURL(SBG.url); }catch(e){} }
+      SBG.url = URL.createObjectURL(f);
+      SBG.loaded = true;
+      serBgApply(); serBgSyncUI();
+      serHint('终端背景已更新。');
+    }catch(e){
+      serHint('终端背景保存失败：' + ((e && e.message) || e), true);
+    }
+  });
+  $('serBgClear').addEventListener('click', function(){
+    try{ IDB.del(SER_BG_KEY).catch(function(){}); }catch(e){}
+    if(SBG.url){ try{ URL.revokeObjectURL(SBG.url); }catch(e){} }
+    SBG.url = null; SBG.loaded = true;
+    serBgSaveCfg({mime:'', name:''});
+    serBgApply(); serBgSyncUI();
+    serHint('终端背景已清除。');
+  });
+  $('serBgFit').addEventListener('change', function(){ serBgSaveCfg({fit:this.value}); serBgApply(); });
+  $('serBgOpacity').addEventListener('input', function(){
+    var v = Math.max(0, Math.min(100, parseInt(this.value, 10) || 0));
+    serBgSaveCfg({opacity:v});
+    if($('serBgOpacityVal')) $('serBgOpacityVal').textContent = v + '%';
+    serBgApply();
+  });
+  $('serBgBlur').addEventListener('input', function(){
+    var v = Math.max(0, Math.min(30, parseInt(this.value, 10) || 0));
+    serBgSaveCfg({blur:v});
+    if($('serBgBlurVal')) $('serBgBlurVal').textContent = v + ' px';
+    serBgApply();
+  });
+}
 function sshBridgeHost(){
   if(isBridgeOrigin()) return location.host;
   return '127.0.0.1:8765';
@@ -4925,6 +5103,7 @@ function serMakeTerm(){
   var fs0 = 13.2;
   try{ var fsSaved = parseFloat(localStorage.getItem('layout.serialFont') || ''); if(fsSaved >= 9 && fsSaved <= 20) fs0 = fsSaved; }catch(e){}
   var term = new window.Terminal({
+    allowTransparency:true,
     cursorBlink:true,
     cursorStyle:'block',
     fontFamily:'"Cascadia Mono","JetBrains Mono",Consolas,"DejaVu Sans Mono","Noto Sans Mono CJK SC","Microsoft YaHei",monospace',
@@ -4932,7 +5111,7 @@ function serMakeTerm(){
     lineHeight:1.28,
     scrollback:4000,
     theme:{
-      background:'#0a0a0b', foreground:'#e8e8ea', cursor:'#0a84ff', cursorAccent:'#0a0a0b',
+      background:'rgba(0,0,0,0)', foreground:'#e8e8ea', cursor:'#0a84ff', cursorAccent:'#0a0a0b',
       selectionBackground:'rgba(56,139,253,.35)',
       /* 经典 xterm / MobaXterm 风格：明度区分明显，红绿黄蓝一眼可辨 */
       black:'#000000', red:'#cd0000', green:'#00cd00', yellow:'#cdcd00',
@@ -5154,6 +5333,9 @@ function serEnsureUI(){
   $('serCopy').addEventListener('click', serCopy);
   $('serSave').addEventListener('click', serSaveLog);
   $('serClear').addEventListener('click', serClear);
+  serBgBind();
+  serBgApply();
+  serBgSyncUI();
 
   serSyncUI();
 }
@@ -5169,6 +5351,7 @@ function serEnter(allowAuto){
     return;
   }
   serEnsureUI();
+  serBgLoad();
   $('serLock').classList.add('hidden');
   $('serBody').classList.remove('hidden');
   serLoadLibs().then(function(){
