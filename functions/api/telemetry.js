@@ -32,6 +32,16 @@ function json(data, status, cors) {
 function getDb(env) {
   return (env && (env.DB || env.STATS_DB || env.TELEMETRY_DB)) || null;
 }
+const EDGE_UPSERT = "INSERT INTO edge_traffic_minute(bucket,hits,views,presence,bots,telemetry) VALUES(?,?,?,?,?,?) ON CONFLICT(bucket) DO UPDATE SET hits=hits+excluded.hits, views=views+excluded.views, presence=presence+excluded.presence, bots=bots+excluded.bots, telemetry=telemetry+excluded.telemetry";
+let edgeSchemaReady = false;
+async function ensureEdgeSchema(db) {
+  if (edgeSchemaReady) return true;
+  try {
+    await db.prepare("CREATE TABLE IF NOT EXISTS edge_traffic_minute (bucket INTEGER PRIMARY KEY, hits INTEGER NOT NULL DEFAULT 0, views INTEGER NOT NULL DEFAULT 0, presence INTEGER NOT NULL DEFAULT 0, bots INTEGER NOT NULL DEFAULT 0, telemetry INTEGER NOT NULL DEFAULT 0)").run();
+    edgeSchemaReady = true;
+    return true;
+  } catch (e) { return false; }
+}
 function timingSafeEqual(a, b) {
   const x = enc.encode(String(a)), y = enc.encode(String(b));
   const len = Math.max(x.length, y.length);
@@ -108,6 +118,12 @@ export async function onRequestPost({ env, request }) {
   try {
     await db.prepare('INSERT OR REPLACE INTO telemetry(ts, data) VALUES(?, ?)')
       .bind(now, JSON.stringify(data)).run();
+    try {
+      if (await ensureEdgeSchema(db)) {
+        const bucket = now - (now % 60);
+        await db.prepare(EDGE_UPSERT).bind(bucket, 0, 0, 0, 0, 1).run();
+      }
+    } catch (e) {}
     /* 偶尔清理 7 天前的历史，避免无限增长（约每 300 次推送清理一次） */
     if (Math.random() < 0.0035) {
       await db.prepare('DELETE FROM telemetry WHERE ts < ?').bind(now - 7 * 86400).run();

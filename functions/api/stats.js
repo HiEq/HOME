@@ -14,6 +14,20 @@
    切换到 D1 后新库从 0 开始，这里把历史值加回去，避免页脚总数看起来倒退；
    D1 里只累计新版上线之后的访问。 */
 const LEGACY_VIEWS = 27473;
+
+/* 低频网站流量摘要（按分钟聚合），供板端 /api/edge/summary 拉取做异常推理。
+   不保存 IP / UA / 路径等原始访问信息，只累计计数。 */
+const EDGE_UPSERT = "INSERT INTO edge_traffic_minute(bucket,hits,views,presence,bots,telemetry) VALUES(?,?,?,?,?,?) ON CONFLICT(bucket) DO UPDATE SET hits=hits+excluded.hits, views=views+excluded.views, presence=presence+excluded.presence, bots=bots+excluded.bots, telemetry=telemetry+excluded.telemetry";
+let edgeSchemaReady = false;
+async function ensureEdgeSchema(db) {
+  if (edgeSchemaReady) return true;
+  try {
+    await db.prepare("CREATE TABLE IF NOT EXISTS edge_traffic_minute (bucket INTEGER PRIMARY KEY, hits INTEGER NOT NULL DEFAULT 0, views INTEGER NOT NULL DEFAULT 0, presence INTEGER NOT NULL DEFAULT 0, bots INTEGER NOT NULL DEFAULT 0, telemetry INTEGER NOT NULL DEFAULT 0)").run();
+    edgeSchemaReady = true;
+    return true;
+  } catch (e) { return false; }
+}
+
 const CORS = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
@@ -84,9 +98,17 @@ export async function onRequestPost({ env, request }) {
   if (!/^[A-Za-z0-9_-]{8,80}$/.test(visitor)) return json({ ok: false, error: 'bad visitor' }, 400);
   const presence = body && body.presence === true;
   const now = Math.floor(Date.now() / 1000);
+  const bucket = now - (now % 60);
 
   try {
-    if (isCrawler(request)) {
+    const crawler = isCrawler(request);
+    const edgeOk = await ensureEdgeSchema(db);
+    if (crawler) {
+      if (edgeOk) {
+        try {
+          await db.prepare(EDGE_UPSERT).bind(bucket, 1, 0, 0, 1, 0).run();
+        } catch (e) {}
+      }
       const counts = await readCounts(db, now);
       return json({ ok: true, views: counts.views, online: counts.online, skipped: true });
     }
@@ -97,6 +119,12 @@ export async function onRequestPost({ env, request }) {
       stmts.push(db.prepare("INSERT INTO site_stats(key,value) VALUES('views',1) ON CONFLICT(key) DO UPDATE SET value=value+1"));
     }
     stmts.push(db.prepare('INSERT INTO site_visitors(id,last_seen) VALUES(?,?) ON CONFLICT(id) DO UPDATE SET last_seen=excluded.last_seen').bind(visitor, now));
+    if (edgeOk) {
+      stmts.push(db.prepare(EDGE_UPSERT).bind(bucket, 1, countView ? 1 : 0, presence ? 1 : 0, 0, 0));
+      if (Math.random() < 0.002) {
+        stmts.push(db.prepare('DELETE FROM edge_traffic_minute WHERE bucket < ?').bind(now - 30 * 86400));
+      }
+    }
     if (stmts.length) await db.batch(stmts);
     if (Math.random() < 0.01) {
       await db.prepare('DELETE FROM site_visitors WHERE last_seen < ?').bind(now - 86400).run();
