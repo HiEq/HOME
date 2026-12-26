@@ -13,13 +13,17 @@
  * file body) to inspect /mnt/tf and stream uploads to the board over SFTP.
  * SSH and TF APIs only accept loopback Origin headers (local pages + CLI).
  *
- * Env defaults: BRIDGE_PORT=8765, BRIDGE_HOST=127.0.0.1,
- *               BOARD_HOST=192.168.31.132, BOARD_PORT=22,
- *               BOARD_USER=root, BOARD_PASS=root
+ * Credentials are not hardcoded. Optional local config is read from
+ * $HIEQ_BRIDGE_CONFIG or ~/.hieq/ssh-bridge.json (host, port, user, key).
+ * The SSH private key defaults to ~/.ssh/hieq_board_ed25519 and can be
+ * overridden with BOARD_KEY. Empty request fields fall back to this local
+ * config. Env: BRIDGE_PORT=8765, BRIDGE_HOST=127.0.0.1, BOARD_HOST,
+ * BOARD_PORT, BOARD_USER, BOARD_KEY.
  */
 'use strict';
 const http = require('http');
 const fs = require('fs');
+const os = require('os');
 const path = require('path');
 const url = require('url');
 const { WebSocketServer } = require('ws');
@@ -28,10 +32,36 @@ const { Client } = require('ssh2');
 const ROOT = path.resolve(__dirname, '..', '..');
 const LISTEN_HOST = process.env.BRIDGE_HOST || '127.0.0.1';
 const LISTEN_PORT = parseInt(process.env.BRIDGE_PORT || process.argv[2] || '8765', 10) || 8765;
-const DEF_HOST = process.env.BOARD_HOST || '192.168.31.132';
-const DEF_PORT = parseInt(process.env.BOARD_PORT || '22', 10) || 22;
-const DEF_USER = process.env.BOARD_USER || 'root';
-const DEF_PASS = process.env.BOARD_PASS || 'root';
+function loadBridgeConfig() {
+  const files = [];
+  if (process.env.HIEQ_BRIDGE_CONFIG) files.push(process.env.HIEQ_BRIDGE_CONFIG);
+  files.push(path.join(os.homedir(), '.hieq', 'ssh-bridge.json'));
+  for (const fp of files) {
+    try {
+      if (!fs.existsSync(fp)) continue;
+      const obj = JSON.parse(fs.readFileSync(fp, 'utf8'));
+      if (obj && typeof obj === 'object') return obj;
+    } catch (e) {
+      console.error('[bridge] config read failed:', fp, e.message);
+    }
+  }
+  return {};
+}
+const LOCAL_CFG = loadBridgeConfig();
+const DEF_HOST = String(process.env.BOARD_HOST || LOCAL_CFG.host || '').trim();
+const DEF_PORT = parseInt(process.env.BOARD_PORT || LOCAL_CFG.port || '22', 10) || 22;
+const DEF_USER = String(process.env.BOARD_USER || LOCAL_CFG.user || '').trim();
+const DEF_PASS = process.env.BOARD_PASS != null
+  ? String(process.env.BOARD_PASS)
+  : (LOCAL_CFG.pass != null ? String(LOCAL_CFG.pass) : '');
+const KEY_FILE = String(process.env.BOARD_KEY || LOCAL_CFG.key || LOCAL_CFG.privateKey ||
+  path.join(os.homedir(), '.ssh', 'hieq_board_ed25519')).trim();
+let BOARD_KEY = null;
+try {
+  if (KEY_FILE && fs.existsSync(KEY_FILE)) BOARD_KEY = fs.readFileSync(KEY_FILE);
+} catch (e) {
+  console.error('[bridge] SSH key read failed:', KEY_FILE, e.message);
+}
 const posix = path.posix;
 const TF_BASE = '/mnt/tf';
 const FAT32_MAX_SIZE = 4 * 1024 * 1024 * 1024 - 1;
@@ -87,21 +117,36 @@ function enrichSshError(err, cfg) {
   e.cause = err;
   return e;
 }
+function firstNonEmpty() {
+  for (let i = 0; i < arguments.length; i++) {
+    const v = arguments[i];
+    if (v != null && String(v).trim() !== '') return String(v).trim();
+  }
+  return '';
+}
 function sshCfgFrom(src) {
   const o = src || {};
-  const host = String(o.host || DEF_HOST).trim() || DEF_HOST;
+  const password = (o.pass != null && String(o.pass) !== '') ? String(o.pass)
+    : ((o.password != null && String(o.password) !== '') ? String(o.password) : DEF_PASS);
   return {
-    host,
+    host: firstNonEmpty(o.host, DEF_HOST),
     port: clampInt(o.port, DEF_PORT, 1, 65535),
-    username: String(o.user || o.username || DEF_USER).trim() || DEF_USER,
-    password: (o.pass != null ? String(o.pass) : (o.password != null ? String(o.password) : DEF_PASS))
+    username: firstNonEmpty(o.user, o.username, DEF_USER),
+    password,
+    privateKey: BOARD_KEY || undefined
   };
+}
+function assertSshCfg(cfg) {
+  if (!cfg.host) throw new Error('未配置 SSH 地址（请在 ~/.hieq/ssh-bridge.json 配置）');
+  if (!cfg.username) throw new Error('未配置 SSH 用户（请在 ~/.hieq/ssh-bridge.json 配置）');
+  if (!cfg.privateKey && !cfg.password) throw new Error('未配置 SSH 密钥或密码');
 }
 function openBoard(cfg) {
   return new Promise((resolve, reject) => {
     const conn = new Client();
     let settled = false;
     const fail = (err) => { if (settled) return; settled = true; reject(enrichSshError(err, cfg)); };
+    try { assertSshCfg(cfg); } catch (e) { fail(e); return; }
     conn.on('ready', () => {
       if (settled) return;
       settled = true;
@@ -112,10 +157,13 @@ function openBoard(cfg) {
     });
     conn.on('error', (err) => { fail(err); });
     try {
-      conn.connect({
-        host: cfg.host, port: cfg.port, username: cfg.username, password: cfg.password,
+      const opts = {
+        host: cfg.host, port: cfg.port, username: cfg.username,
         tryKeyboard: true, readyTimeout: 10000, keepaliveInterval: 15000, keepaliveCountMax: 3
-      });
+      };
+      if (cfg.privateKey) opts.privateKey = cfg.privateKey;
+      if (cfg.password) opts.password = cfg.password;
+      conn.connect(opts);
     } catch (e) { fail(e); }
   });
 }
@@ -464,7 +512,7 @@ const MIME = {
 function serveStatic(req, res) {
   if (req.url === '/health' || req.url === '/api/bridge-health') {
     res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
-    res.end(JSON.stringify({ ok: true, service: 'hieq-ssh-bridge', board: `${DEF_HOST}:${DEF_PORT}` }));
+    res.end(JSON.stringify({ ok: true, service: 'hieq-ssh-bridge' }));
     return;
   }
   if (req.method !== 'GET' && req.method !== 'HEAD') {
@@ -532,10 +580,12 @@ function clampInt(v, def, lo, hi) {
 }
 
 function handleSsh(ws, q) {
-  const host = String(q.host || DEF_HOST).trim() || DEF_HOST;
-  const port = clampInt(q.port, DEF_PORT, 1, 65535);
-  const username = String(q.user || DEF_USER).trim() || DEF_USER;
-  const password = q.pass != null ? String(q.pass) : DEF_PASS;
+  const cfg = sshCfgFrom(q);
+  const host = cfg.host;
+  const port = cfg.port;
+  const username = cfg.username;
+  const password = cfg.password;
+  const privateKey = cfg.privateKey;
   let cols = clampInt(q.cols, 100, 20, 300);
   let rows = clampInt(q.rows, 30, 5, 120);
 
@@ -553,6 +603,8 @@ function handleSsh(ws, q) {
     try { conn.end(); } catch (e) {}
     try { if (ws.readyState === 0 || ws.readyState === 1) ws.close(); } catch (e) {}
   };
+  try { assertSshCfg(cfg); }
+  catch (e) { sendJson({ t: 'error', message: (e && e.message) || String(e) }); setTimeout(cleanup, 80); return; }
 
   const handleMessage = (data, isBinary) => {
     if (isBinary) { try { stream.write(data); } catch (e) {} return; }
@@ -601,7 +653,7 @@ function handleSsh(ws, q) {
   });
   conn.on('error', (err) => {
     let msg = (err && err.message) || String(err);
-    if (/All configured authentication methods failed/i.test(msg)) msg = 'SSH 认证失败（用户名或密码错误）';
+    if (/All configured authentication methods failed/i.test(msg)) msg = 'SSH 认证失败（用户或密钥不正确）';
     else if (/ECONNREFUSED|ETIMEDOUT|EHOSTUNREACH|ENETUNREACH|Timed out|timed out/i.test(msg)) msg = '无法连接板子 SSH（' + host + ':' + port + '）：' + msg;
     sendJson({ t: 'error', message: msg });
     setTimeout(cleanup, 80);
@@ -609,13 +661,13 @@ function handleSsh(ws, q) {
   conn.on('close', () => { setTimeout(cleanup, 60); });
 
   try {
-    conn.connect({
-      host, port, username, password,
-      tryKeyboard: true,
-      readyTimeout: 10000,
-      keepaliveInterval: 15000,
-      keepaliveCountMax: 3
-    });
+    const opts = {
+      host, port, username, tryKeyboard: true,
+      readyTimeout: 10000, keepaliveInterval: 15000, keepaliveCountMax: 3
+    };
+    if (privateKey) opts.privateKey = privateKey;
+    if (password) opts.password = password;
+    conn.connect(opts);
   } catch (e) {
     sendJson({ t: 'error', message: 'SSH 连接失败：' + ((e && e.message) || e) });
     cleanup();
@@ -630,6 +682,6 @@ server.listen(LISTEN_PORT, LISTEN_HOST, () => {
   console.log('HiEQ SSH bridge listening:');
   console.log(`  page : http://${LISTEN_HOST}:${LISTEN_PORT}/`);
   console.log(`  ws   : ws://${LISTEN_HOST}:${LISTEN_PORT}/ssh`);
-  console.log(`  board: ${DEF_USER}@${DEF_HOST}:${DEF_PORT}`);
+  console.log(`  board: ${DEF_HOST && DEF_USER ? DEF_HOST + ':' + DEF_PORT : 'not configured'}${BOARD_KEY ? ' (key auth)' : ''}`);
   console.log('Keep this window open while using the FPGA terminal / NPU pages.');
 });

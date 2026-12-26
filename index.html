@@ -1579,13 +1579,13 @@ footer .fstats b{color:var(--fg)}
           <div class="serial-bar">
             <div class="serial-group serial-ssh-fields">
               <span class="serial-label">SSH 地址</span>
-              <input class="serial-input ssh-host" id="serSshHost" type="text" placeholder="192.168.31.132" autocomplete="off" spellcheck="false">
+              <input class="serial-input ssh-host" id="serSshHost" type="text" autocomplete="off" spellcheck="false">
               <span class="serial-label">端口</span>
               <input class="serial-input ssh-port" id="serSshPort" type="text" inputmode="numeric" placeholder="22" autocomplete="off">
               <span class="serial-label">用户</span>
-              <input class="serial-input ssh-user" id="serSshUser" type="text" placeholder="root" autocomplete="off" spellcheck="false">
+              <input class="serial-input ssh-user" id="serSshUser" type="text" autocomplete="off" spellcheck="false">
               <span class="serial-label">密码</span>
-              <input class="serial-input ssh-pass" id="serSshPass" type="password" placeholder="root" autocomplete="off">
+              <input class="serial-input ssh-pass" id="serSshPass" type="password" autocomplete="off">
             </div>
             <div class="serial-group">
               <button class="btn tint sm" id="serConnect">连接</button>
@@ -1761,13 +1761,13 @@ footer .fstats b{color:var(--fg)}
           <div class="pm-bar">
             <div class="serial-group serial-ssh-fields">
               <span class="serial-label">SSH 地址</span>
-              <input class="serial-input ssh-host" id="pmSshHost" type="text" placeholder="192.168.31.132" autocomplete="off" spellcheck="false">
+              <input class="serial-input ssh-host" id="pmSshHost" type="text" autocomplete="off" spellcheck="false">
               <span class="serial-label">端口</span>
               <input class="serial-input ssh-port" id="pmSshPort" type="text" inputmode="numeric" placeholder="22" autocomplete="off">
               <span class="serial-label">用户</span>
-              <input class="serial-input ssh-user" id="pmSshUser" type="text" placeholder="root" autocomplete="off" spellcheck="false">
+              <input class="serial-input ssh-user" id="pmSshUser" type="text" autocomplete="off" spellcheck="false">
               <span class="serial-label">密码</span>
-              <input class="serial-input ssh-pass" id="pmSshPass" type="password" placeholder="root" autocomplete="off">
+              <input class="serial-input ssh-pass" id="pmSshPass" type="password" autocomplete="off">
             </div>
             <div class="serial-group">
               <button class="btn tint sm" id="pmConnect">连接并监测</button>
@@ -1888,13 +1888,13 @@ footer .fstats b{color:var(--fg)}
         <div class="serial-bar">
           <div class="serial-group serial-ssh-fields">
             <span class="serial-label">SSH 地址</span>
-            <input class="serial-input ssh-host" id="tfSshHost" type="text" placeholder="192.168.31.132" autocomplete="off" spellcheck="false">
+            <input class="serial-input ssh-host" id="tfSshHost" type="text" autocomplete="off" spellcheck="false">
             <span class="serial-label">端口</span>
             <input class="serial-input ssh-port" id="tfSshPort" type="text" inputmode="numeric" placeholder="22" autocomplete="off">
             <span class="serial-label">用户</span>
-            <input class="serial-input ssh-user" id="tfSshUser" type="text" placeholder="root" autocomplete="off" spellcheck="false">
+            <input class="serial-input ssh-user" id="tfSshUser" type="text" autocomplete="off" spellcheck="false">
             <span class="serial-label">密码</span>
-            <input class="serial-input ssh-pass" id="tfSshPass" type="password" placeholder="root" autocomplete="off">
+            <input class="serial-input ssh-pass" id="tfSshPass" type="password" autocomplete="off">
           </div>
           <div class="serial-group">
             <button class="btn ghost sm" id="tfRefresh" type="button">刷新</button>
@@ -4903,28 +4903,55 @@ function serVisible(){
   var v = document.getElementById('view-serial');
   return !!(v && v.classList.contains('is-active'));
 }
-var SSH_DEFAULT = {host:'192.168.31.132', port:22, user:'root', pass:'root'};
+var SSH_DEFAULT = {host:'', port:22, user:'', pass:''};
+var SER_STORE_VERSION = 2;
+function serLoadStore(){
+  try{
+    var s = JSON.parse(localStorage.getItem(SER_STORE) || 'null');
+    if(!s || typeof s !== 'object') return {};
+    if(s.v !== SER_STORE_VERSION){
+      /* 迁移旧版网页自动保存的默认主机/用户/密码：只保留非敏感偏好 */
+      var keep = {v:SER_STORE_VERSION};
+      if(s.port) keep.port = s.port;
+      if(SER_EOLS.filter(function(x){ return x.v === s.eol; }).length) keep.eol = s.eol;
+      if(typeof s.filter === 'boolean') keep.filter = s.filter;
+      try{ localStorage.setItem(SER_STORE, JSON.stringify(keep)); }catch(e){}
+      return keep;
+    }
+    return s;
+  }catch(e){ return {}; }
+}
 function serCfg(){
   var d = {host:SSH_DEFAULT.host, port:SSH_DEFAULT.port, user:SSH_DEFAULT.user, pass:SSH_DEFAULT.pass,
            eol:'cr', filter:true};
-  try{
-    var s = JSON.parse(localStorage.getItem(SER_STORE) || 'null');
-    if(s && typeof s === 'object'){
-      if(typeof s.host === 'string' && s.host.trim()) d.host = s.host.trim();
-      if(s.port) d.port = Math.max(1, Math.min(65535, parseInt(s.port, 10) || d.port));
-      if(typeof s.user === 'string' && s.user.trim()) d.user = s.user.trim();
-      if(typeof s.pass === 'string') d.pass = s.pass;
-      if(SER_EOLS.filter(function(x){ return x.v === s.eol; }).length) d.eol = s.eol;
-      ['filter'].forEach(function(k){ if(typeof s[k] === 'boolean') d[k] = s[k]; });
-    }
-  }catch(e){}
+  var s = serLoadStore();
+  if(typeof s.host === 'string') d.host = s.host.trim();
+  if(s.port) d.port = Math.max(1, Math.min(65535, parseInt(s.port, 10) || d.port));
+  if(typeof s.user === 'string') d.user = s.user.trim();
+  if(SER_EOLS.filter(function(x){ return x.v === s.eol; }).length) d.eol = s.eol;
+  ['filter'].forEach(function(k){ if(typeof s[k] === 'boolean') d[k] = s[k]; });
   return d;
 }
 function serSaveCfg(patch){
   var c = serCfg();
-  if(patch) for(var k in patch) if(patch.hasOwnProperty(k)) c[k] = patch[k];
-  try{ localStorage.setItem(SER_STORE, JSON.stringify(c)); }catch(e){}
-  return c;
+  var next = {v:SER_STORE_VERSION, port:c.port, eol:c.eol, filter:c.filter};
+  if(c.host) next.host = c.host;
+  if(c.user) next.user = c.user;
+  if(patch) for(var k in patch) if(patch.hasOwnProperty(k)){
+    if(k === 'host' || k === 'user'){
+      var sv = (typeof patch[k] === 'string') ? patch[k].trim() : '';
+      if(sv) next[k] = sv; else delete next[k];
+    } else if(k === 'port'){
+      next.port = Math.max(1, Math.min(65535, parseInt(patch[k], 10) || c.port || 22));
+    } else if(k === 'eol'){
+      if(SER_EOLS.filter(function(x){ return x.v === patch[k]; }).length) next.eol = patch[k];
+    } else if(k === 'filter'){
+      if(typeof patch[k] === 'boolean') next.filter = patch[k];
+    }
+    /* 密码不写入 localStorage */
+  }
+  try{ localStorage.setItem(SER_STORE, JSON.stringify(next)); }catch(e){}
+  return serCfg();
 }
 /* ---------- 终端自定义背景与配色：图片存 IndexedDB，显示参数存 localStorage ---------- */
 var SER_BG_STORE = 'layout.serialBg';
@@ -5340,12 +5367,16 @@ function sshBridgeUrl(cfg, cols, rows){
 function sshReadCfg(prefix){
   var cfg = serCfg();
   var h = $(prefix + 'SshHost'), p = $(prefix + 'SshPort'), u = $(prefix + 'SshUser'), w = $(prefix + 'SshPass');
-  if(h) cfg.host = h.value.trim() || cfg.host;
+  if(h) cfg.host = h.value.trim();
   if(p) cfg.port = Math.max(1, Math.min(65535, parseInt(p.value, 10) || cfg.port || 22));
-  if(u) cfg.user = u.value.trim() || cfg.user;
+  if(u) cfg.user = u.value.trim();
   if(w) cfg.pass = w.value;
-  serSaveCfg({host:cfg.host, port:cfg.port, user:cfg.user, pass:cfg.pass});
+  serSaveCfg({host:cfg.host, port:cfg.port, user:cfg.user});
   return cfg;
+}
+function sshTargetText(cfg){
+  if(!cfg.host && !cfg.user) return '本机桥默认 SSH';
+  return (cfg.user || '默认用户') + '@' + (cfg.host || '本机桥默认地址') + ':' + cfg.port;
 }
 function sshSyncFields(){
   var cfg = serCfg();
@@ -5355,7 +5386,6 @@ function sshSyncFields(){
     if($(ids[0])) $(ids[0]).value = cfg.host;
     if($(ids[1])) $(ids[1]).value = String(cfg.port);
     if($(ids[2])) $(ids[2]).value = cfg.user;
-    if($(ids[3])) $(ids[3]).value = cfg.pass;
   });
 }
 function sshOpenSocket(cfg, cols, rows, handlers){
@@ -5835,7 +5865,7 @@ async function serConnect(){
   var cfg = sshReadCfg('ser');
   var btn = $('serConnect');
   if(btn) btn.setAttribute('disabled', '');
-  serHint('正在通过 SSH 连接 ' + cfg.user + '@' + cfg.host + ':' + cfg.port + '…');
+  serHint('正在通过 SSH 连接 ' + sshTargetText(cfg) + '…');
   var cols = SER.term ? serOutCols() : 100;
   var rows = SER.term ? SER.term.rows : 30;
   SER.lastSshErr = '';
@@ -5869,7 +5899,7 @@ async function serConnect(){
   if(btn) btn.removeAttribute('disabled');
   serUI(true);
   serTick(true);
-  serHint('已连接 SSH ' + cfg.user + '@' + cfg.host + ':' + cfg.port + '。');
+  serHint('已连接 SSH ' + sshTargetText(cfg) + '。');
   if(SER.term) SER.term.focus();
   sshPushResize();
 }
