@@ -1,0 +1,15 @@
+[Unit]
+Description=HiEQ edge watch (NPU array + MicroBlaze -> TF card log)
+After=local-fs.target
+ConditionPathExists=/usr/local/bin/npu_perf.py
+
+[Service]
+Type=simple
+EnvironmentFile=-/etc/hieq-edge.env
+ExecStart=/usr/bin/python3 -u /usr/local/bin/hieq-edge-watch
+Restart=always
+RestartSec=10
+Nice=10
+
+[Install]
+WantedBy=multi-user.target
