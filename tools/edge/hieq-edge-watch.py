@@ -38,7 +38,7 @@ SUMMARY_URL = (os.environ.get('EDGE_SUMMARY_URL') or
                'https://hieq-home404.pages.dev/api/edge/summary')
 MODEL_DIR = (os.environ.get('EDGE_MODEL_DIR') or
              '/home/hieq/hieq-edge').rstrip('/')
-INFER_BIN = os.environ.get('EDGE_INFER_BIN') or os.path.join(MODEL_DIR, 'hieq_edge_infer')
+INFER_BIN = os.environ.get('EDGE_INFER_BIN') or '/usr/local/bin/hieq_edge_infer'
 MODEL_BIN = os.environ.get('EDGE_MODEL_BIN') or os.path.join(MODEL_DIR, 'risk_model.bin')
 META_JSON = os.environ.get('EDGE_MODEL_META') or os.path.join(MODEL_DIR, 'risk_model_meta.json')
 MAX_PENDING = 5000
