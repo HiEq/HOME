@@ -5300,7 +5300,7 @@ function serMakeTerm(){
     cursorStyle:'block',
     fontFamily:'"Cascadia Mono","JetBrains Mono",Consolas,"DejaVu Sans Mono","Noto Sans Mono CJK SC","Microsoft YaHei",monospace',
     fontSize:fs0,
-    lineHeight:1.28,
+    lineHeight:1.0,
     scrollback:4000,
     theme:serTermTheme()
   });
@@ -5400,7 +5400,7 @@ function serLoadWebGL(){
 function serApplyRenderer(){
   if(!SER.term) return;
   try{
-    if(SER.term.options.lineHeight !== 1.28) SER.term.options.lineHeight = 1.28;
+    if(SER.term.options.lineHeight !== 1.0) SER.term.options.lineHeight = 1.0;
   }catch(e){}
   if(!SER.webglAddon) serLoadWebGL();
 }
