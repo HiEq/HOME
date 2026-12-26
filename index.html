@@ -5250,12 +5250,20 @@ function serLoadLibs(){
       var f = document.createElement('script');
       f.src = 'vendor/xterm/addon-fit.js'; f.async = true;
       f.onload = function(){
+        /* 图片协议（SIXEL / iTerm IIP / 部分 Kitty）加载完后再 resolve */
+        var loadImage = function(){
+          var im = document.createElement('script');
+          im.src = 'vendor/xterm/addon-image.js'; im.async = true;
+          im.onload = function(){ SER.libs = true; resolve(); };
+          im.onerror = function(){ SER.libs = true; resolve(); };
+          document.head.appendChild(im);
+        };
         /* WebGL 渲染器：和原生终端一样按整数像素画格子，线更连贯；加载失败就退回 DOM */
         var loadWebgl = function(){
           var w = document.createElement('script');
           w.src = 'vendor/xterm/addon-webgl.js'; w.async = true;
-          w.onload = function(){ SER.libs = true; resolve(); };
-          w.onerror = function(){ SER.libs = true; resolve(); };
+          w.onload = loadImage;
+          w.onerror = loadImage;
           document.head.appendChild(w);
         };
         /* Unicode 11 宽度表 + 自定义 VS16 emoji 宽度，令 ☀️ 等和 tmux 一样占 2 格 */
@@ -5302,6 +5310,26 @@ function serMakeTerm(){
     try{
       term.loadAddon(new window.Unicode11Addon.Unicode11Addon());
       term.loadAddon(new window.HieqUnicodeAddon());
+    }catch(e){}
+  }
+  /* 终端图片：支持 SIXEL、iTerm2 IIP，以及部分 Kitty graphics 协议。
+     关闭 addon 自带尺寸应答，避免和上面手工处理 ESC[18t 重复回复。 */
+  if(window.ImageAddon && window.ImageAddon.ImageAddon){
+    try{
+      term.loadAddon(new window.ImageAddon.ImageAddon({
+        enableSizeReports: false,
+        pixelLimit: 8388608,
+        sixelSupport: true,
+        sixelScrolling: true,
+        sixelPaletteLimit: 256,
+        sixelSizeLimit: 16777216,
+        storageLimit: 64,
+        showPlaceholder: true,
+        iipSupport: true,
+        iipSizeLimit: 16777216,
+        kittySupport: true,
+        kittySizeLimit: 16777216
+      }));
     }catch(e){}
   }
   if(window.WebglAddon && window.WebglAddon.WebglAddon){
