@@ -5472,7 +5472,8 @@ function serMakeTerm(){
   if(!box) return;
   var fs0 = 13.2;
   try{ var fsSaved = parseFloat(localStorage.getItem('layout.serialFont') || ''); if(fsSaved >= 9 && fsSaved <= 20) fs0 = fsSaved; }catch(e){}
-  var bgActive = !!SBG.url;
+  /* 始终用 DOM 渲染器：xterm.js WebGL 渲染器在相邻单元格背景色不同时会出现
+     色块缺失/串块（Crush 等全屏 TUI 很明显），DOM 行渲染没有这个问题。 */
   var term = new window.Terminal({
     allowProposedApi:true,
     allowTransparency:true,
@@ -5480,7 +5481,7 @@ function serMakeTerm(){
     cursorStyle:'block',
     fontFamily:'"Cascadia Mono","JetBrains Mono",Consolas,"DejaVu Sans Mono","Noto Sans Mono CJK SC","Microsoft YaHei",monospace',
     fontSize:fs0,
-    lineHeight:bgActive ? 1.0 : 1.28,
+    lineHeight:1.0,
     scrollback:4000,
     theme:serTermTheme()
   });
@@ -5491,15 +5492,6 @@ function serMakeTerm(){
       term.loadAddon(new window.Unicode11Addon.Unicode11Addon());
       term.loadAddon(new window.HieqUnicodeAddon());
     }catch(e){}
-  }
-  if(!bgActive && window.WebglAddon && window.WebglAddon.WebglAddon){
-    try{
-      var wg = new window.WebglAddon.WebglAddon();
-      wg.onContextLoss(function(){ SER.webgl = false; try{ wg.dispose(); }catch(e){} if(SER.webglAddon === wg) SER.webglAddon = null; });
-      term.loadAddon(wg);
-      SER.webgl = true;
-      SER.webglAddon = wg;
-    }catch(e){ SER.webgl = false; SER.webglAddon = null; }
   }
   term.open(box);
   serApplyTheme();
@@ -5557,10 +5549,10 @@ function serLoadWebGL(){
 }
 function serApplyRenderer(){
   if(!SER.term) return;
-  var wantDom = !!SBG.url;
+  var wantDom = true;
   /* DOM 渲染器不支持 customGlyphs，行距偏大时制表符竖线会断成虚线；
-     背景图模式收紧到 lineHeight 1.0，边框线就能连成一条线。 */
-  var lh = wantDom ? 1.0 : 1.28, changed = false;
+     收紧到 lineHeight 1.0，边框线就能连成一条线。 */
+  var lh = 1.0, changed = false;
   try{
     if(SER.term.options.lineHeight !== lh){ SER.term.options.lineHeight = lh; changed = true; }
   }catch(e){}
