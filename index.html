@@ -1065,9 +1065,6 @@ html.kbd .dock-item:focus-visible{outline:none;box-shadow:inset 0 0 0 2px var(--
   background-position:center;background-repeat:no-repeat;background-size:cover;
   opacity:0;filter:blur(0px);will-change:opacity,filter;
 }
-/* 开启终端背景图时，给默认背景单元格垫一层深色半透明底，避免全屏 TUI
-   （Crush 等）清屏/滚动区域透出亮色壁纸，看起来像色块缺失。 */
-.serial-term.has-custom-bg .xterm-screen{background:rgba(10,10,11,.82)}
 /* 内层不带 padding：fit 量的是 .xterm 的父元素，外层 padding 会被算成可用列宽，
    导致最右一列（btop 的右边框）被挤出可视区 */
 .serial-term > div{width:100%;height:100%}
@@ -1588,7 +1585,6 @@ footer .fstats b{color:var(--fg)}
           </div>
 
           <div class="serial-term">
-            <div class="ser-bg" id="serBg" aria-hidden="true"><div class="ser-bg-img" id="serBgImg"></div></div>
             <div id="serTerm"></div>
           </div>
 
@@ -1609,7 +1605,6 @@ footer .fstats b{color:var(--fg)}
               <label class="serial-chk"><input type="checkbox" id="serFilter" checked><span>过滤终端应答</span></label>
             </div>
             <div class="serial-group serial-acts">
-              <button class="btn ghost sm" id="serBgBtn" type="button" title="自定义终端外观" aria-expanded="false">外观</button>
               <button class="btn ghost sm" id="serFontDown" title="缩小字号（列数变多）">A−</button>
               <button class="btn ghost sm" id="serFontUp" title="放大字号（列数变少）">A+</button>
               <button class="btn ghost sm" id="serFitScreen" title="按当前窗口重新适配并重新测量">适配屏幕</button>
@@ -1618,64 +1613,6 @@ footer .fstats b{color:var(--fg)}
               <button class="btn ghost sm" id="serSave">下载日志</button>
               <button class="btn ghost sm" id="serClear">清空</button>
             </div>
-          </div>
-          <div class="serial-bar ser-bg-bar hidden" id="serBgPanel">
-            <div class="serial-group ser-bg-file">
-              <span class="serial-label">终端外观</span>
-              <input type="file" id="serBgFile" accept="image/*" hidden>
-              <button class="btn ghost sm" id="serBgPick" type="button">选择图片</button>
-              <span class="ser-bg-name" id="serBgName">未设置</span>
-              <button class="btn ghost sm" id="serBgClear" type="button">清除背景</button>
-            </div>
-            <div class="serial-group">
-              <span class="serial-label">配色方案</span>
-              <div class="dd ser-bg-dd" id="serThemeDD">
-                <button class="dd-btn" id="serThemeBtn" type="button" aria-haspopup="true" aria-expanded="false">
-                  <span id="serThemeLabel">经典暗色</span>
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M5 9l7 7 7-7"/></svg>
-                </button>
-                <div class="dd-menu" id="serThemeMenu" role="menu">
-                  <div class="dd-scroll">
-                    <button class="dd-opt" type="button" role="menuitem" data-v="classic">经典暗色</button>
-                    <button class="dd-opt" type="button" role="menuitem" data-v="invert">黑白反色</button>
-                    <button class="dd-opt" type="button" role="menuitem" data-v="solarized-dark">Solarized 暗色</button>
-                    <button class="dd-opt" type="button" role="menuitem" data-v="solarized-light">Solarized 亮色</button>
-                    <button class="dd-opt" type="button" role="menuitem" data-v="dracula">Dracula</button>
-                    <button class="dd-opt" type="button" role="menuitem" data-v="nord">Nord</button>
-                    <button class="dd-opt" type="button" role="menuitem" data-v="one-dark">One Dark</button>
-                    <button class="dd-opt" type="button" role="menuitem" data-v="gruvbox-dark">Gruvbox 暗色</button>
-                    <button class="dd-opt" type="button" role="menuitem" data-v="gruvbox-light">Gruvbox 亮色</button>
-                    <button class="dd-opt" type="button" role="menuitem" data-v="monokai">Monokai</button>
-                    <button class="dd-opt" type="button" role="menuitem" data-v="tokyo-night">Tokyo Night</button>
-                    <button class="dd-opt" type="button" role="menuitem" data-v="catppuccin-mocha">Catppuccin Mocha</button>
-                    <button class="dd-opt" type="button" role="menuitem" data-v="catppuccin-latte">Catppuccin Latte</button>
-                    <button class="dd-opt" type="button" role="menuitem" data-v="github-dark">GitHub Dark</button>
-                    <button class="dd-opt" type="button" role="menuitem" data-v="github-light">GitHub Light</button>
-                  </div>
-                </div>
-              </div>
-            </div>
-            <div class="serial-group">
-              <span class="serial-label">缩放</span>
-              <div class="dd ser-bg-dd" id="serBgFitDD">
-                <button class="dd-btn" id="serBgFitBtn" type="button" aria-haspopup="true" aria-expanded="false">
-                  <span id="serBgFitLabel">裁剪填满（保持比例）</span>
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M5 9l7 7 7-7"/></svg>
-                </button>
-                <div class="dd-menu" id="serBgFitMenu" role="menu">
-                  <div class="dd-scroll">
-                    <button class="dd-opt" type="button" role="menuitem" data-v="cover">裁剪填满（保持比例）</button>
-                    <button class="dd-opt" type="button" role="menuitem" data-v="contain">完整显示（保持比例）</button>
-                    <button class="dd-opt" type="button" role="menuitem" data-v="center">原始大小居中</button>
-                    <button class="dd-opt" type="button" role="menuitem" data-v="tile">平铺</button>
-                  </div>
-                </div>
-              </div>
-            </div>
-            <label class="ser-bg-range">不透明度 <input type="range" id="serBgOpacity" min="0" max="100" step="1" value="40"><output id="serBgOpacityVal">40%</output></label>
-            <label class="ser-bg-range">模糊 <input type="range" id="serBgBlur" min="0" max="30" step="1" value="0"><output id="serBgBlurVal">0 px</output></label>
-            <label class="ser-bg-range">水平位置 <input type="range" id="serBgPosX" min="0" max="100" step="1" value="50"><output id="serBgPosXVal">50%</output></label>
-            <label class="ser-bg-range">垂直位置 <input type="range" id="serBgPosY" min="0" max="100" step="1" value="50"><output id="serBgPosYVal">50%</output></label>
           </div>
           <div class="serial-hint" id="serHint">进入页面后自动经本机 SSH 桥连接开发板。</div>
         </div>
@@ -2600,7 +2537,6 @@ function setLang(l){
   route();
   l2dSyncUI();          /* 动态文案（位置 / 表情）随语言重绘 */
   if(typeof SER !== 'undefined' && SER.uiReady && SER.lastHint) serHint(SER.lastHint, SER.lastWarn);  /* 串口提示按新语言重绘 */
-  if(typeof serBgSyncUI === 'function') serBgSyncUI();
 }
 function uid(){ return 'i' + Date.now().toString(36) + Math.random().toString(36).slice(2,7); }
 /* 标签 → 文件夹名（与 tools/import-dieshot.js 的 slug 规则一致：Apple Silicon → apple-silicon） */
@@ -4926,402 +4862,22 @@ function serSaveCfg(patch){
   try{ localStorage.setItem(SER_STORE, JSON.stringify(next)); }catch(e){}
   return serCfg();
 }
-/* ---------- 终端自定义背景与配色：图片存 IndexedDB，显示参数存 localStorage ---------- */
-var SER_BG_STORE = 'layout.serialBg';
-var SER_BG_KEY = 'serial:bg';
-var SER_BG_FITS = ['cover', 'contain', 'center', 'tile'];
-var SER_THEME_NAMES = ['classic', 'invert', 'solarized-dark', 'solarized-light', 'dracula', 'nord',
-  'one-dark', 'gruvbox-dark', 'gruvbox-light', 'monokai', 'tokyo-night',
-  'catppuccin-mocha', 'catppuccin-latte', 'github-dark', 'github-light'];
-var SER_THEMES = {
-  classic: {
-    base: '#0a0a0b',
-    xterm: {
-      background: 'rgba(0,0,0,0)', foreground: '#e8e8ea', cursor: '#0a84ff', cursorAccent: '#0a0a0b',
-      selectionBackground: 'rgba(56,139,253,.35)',
-      black: '#000000', red: '#cd0000', green: '#00cd00', yellow: '#cdcd00',
-      blue: '#0000ee', magenta: '#cd00cd', cyan: '#00cdcd', white: '#e5e5e5',
-      brightBlack: '#7f7f7f', brightRed: '#ff0000', brightGreen: '#00ff00', brightYellow: '#ffff00',
-      brightBlue: '#5c5cff', brightMagenta: '#ff00ff', brightCyan: '#00ffff', brightWhite: '#ffffff'
-    }
-  },
-  invert: {
-    base: '#ffffff',
-    xterm: {
-      background: 'rgba(0,0,0,0)', foreground: '#111111', cursor: '#0071e3', cursorAccent: '#ffffff',
-      selectionBackground: 'rgba(0,113,227,.22)',
-      black: '#000000', red: '#cd3131', green: '#007400', yellow: '#8a6d00',
-      blue: '#0451a5', magenta: '#bc05bc', cyan: '#0598bc', white: '#555555',
-      brightBlack: '#6e6e73', brightRed: '#cd3131', brightGreen: '#14a814', brightYellow: '#a38f00',
-      brightBlue: '#0451a5', brightMagenta: '#bc05bc', brightCyan: '#0598bc', brightWhite: '#a5a5a5'
-    }
-  },
-  'solarized-dark': {
-    base: '#002b36',
-    xterm: {
-      background: 'rgba(0,0,0,0)', foreground: '#839496', cursor: '#93a1a1', cursorAccent: '#002b36',
-      selectionBackground: 'rgba(147,161,161,.30)',
-      black: '#073642', red: '#dc322f', green: '#859900', yellow: '#b58900',
-      blue: '#268bd2', magenta: '#d33682', cyan: '#2aa198', white: '#eee8d5',
-      brightBlack: '#586e75', brightRed: '#cb4b16', brightGreen: '#859900', brightYellow: '#b58900',
-      brightBlue: '#268bd2', brightMagenta: '#6c71c4', brightCyan: '#2aa198', brightWhite: '#fdf6e3'
-    }
-  },
-  'solarized-light': {
-    base: '#fdf6e3',
-    xterm: {
-      background: 'rgba(0,0,0,0)', foreground: '#657b83', cursor: '#586e75', cursorAccent: '#fdf6e3',
-      selectionBackground: 'rgba(88,110,117,.22)',
-      black: '#073642', red: '#dc322f', green: '#859900', yellow: '#b58900',
-      blue: '#268bd2', magenta: '#d33682', cyan: '#2aa198', white: '#93a1a1',
-      brightBlack: '#586e75', brightRed: '#cb4b16', brightGreen: '#859900', brightYellow: '#b58900',
-      brightBlue: '#268bd2', brightMagenta: '#6c71c4', brightCyan: '#2aa198', brightWhite: '#586e75'
-    }
-  },
-  dracula: {
-    base: '#282a36',
-    xterm: {
-      background: 'rgba(0,0,0,0)', foreground: '#f8f8f2', cursor: '#f8f8f2', cursorAccent: '#282a36',
-      selectionBackground: 'rgba(68,71,90,.75)',
-      black: '#21222c', red: '#ff5555', green: '#50fa7b', yellow: '#f1fa8c',
-      blue: '#bd93f9', magenta: '#ff79c6', cyan: '#8be9fd', white: '#f8f8f2',
-      brightBlack: '#6272a4', brightRed: '#ff6e6e', brightGreen: '#69ff94', brightYellow: '#ffffa5',
-      brightBlue: '#d6acff', brightMagenta: '#ff92df', brightCyan: '#a4ffff', brightWhite: '#ffffff'
-    }
-  },
-  nord: {
-    base: '#2e3440',
-    xterm: {
-      background: 'rgba(0,0,0,0)', foreground: '#d8dee9', cursor: '#d8dee9', cursorAccent: '#2e3440',
-      selectionBackground: 'rgba(136,192,208,.28)',
-      black: '#3b4252', red: '#bf616a', green: '#a3be8c', yellow: '#ebcb8b',
-      blue: '#81a1c1', magenta: '#b48ead', cyan: '#88c0d0', white: '#e5e9f0',
-      brightBlack: '#4c566a', brightRed: '#bf616a', brightGreen: '#a3be8c', brightYellow: '#ebcb8b',
-      brightBlue: '#81a1c1', brightMagenta: '#b48ead', brightCyan: '#8fbcbb', brightWhite: '#eceff4'
-    }
-  },
-  'one-dark': {
-    base: '#282c34',
-    xterm: {
-      background: 'rgba(0,0,0,0)', foreground: '#abb2bf', cursor: '#528bff', cursorAccent: '#282c34',
-      selectionBackground: 'rgba(61,72,89,.8)',
-      black: '#1e2127', red: '#e06c75', green: '#98c379', yellow: '#d19a66',
-      blue: '#61afef', magenta: '#c678dd', cyan: '#56b6c2', white: '#abb2bf',
-      brightBlack: '#5c6370', brightRed: '#e06c75', brightGreen: '#98c379', brightYellow: '#d19a66',
-      brightBlue: '#61afef', brightMagenta: '#c678dd', brightCyan: '#56b6c2', brightWhite: '#ffffff'
-    }
-  },
-  'gruvbox-dark': {
-    base: '#282828',
-    xterm: {
-      background: 'rgba(0,0,0,0)', foreground: '#ebdbb2', cursor: '#fe8019', cursorAccent: '#282828',
-      selectionBackground: 'rgba(80,73,69,.7)',
-      black: '#282828', red: '#cc241d', green: '#98971a', yellow: '#d79921',
-      blue: '#458588', magenta: '#b16286', cyan: '#689d6a', white: '#a89984',
-      brightBlack: '#928374', brightRed: '#fb4934', brightGreen: '#b8bb26', brightYellow: '#fabd2f',
-      brightBlue: '#83a598', brightMagenta: '#d3869b', brightCyan: '#8ec07c', brightWhite: '#ebdbb2'
-    }
-  },
-  'gruvbox-light': {
-    base: '#fbf1c7',
-    xterm: {
-      background: 'rgba(0,0,0,0)', foreground: '#3c3836', cursor: '#af3a03', cursorAccent: '#fbf1c7',
-      selectionBackground: 'rgba(80,73,69,.22)',
-      black: '#3c3836', red: '#cc241d', green: '#98971a', yellow: '#d79921',
-      blue: '#458588', magenta: '#b16286', cyan: '#689d6a', white: '#7c6f64',
-      brightBlack: '#928374', brightRed: '#9d0006', brightGreen: '#79740e', brightYellow: '#b57614',
-      brightBlue: '#076678', brightMagenta: '#8f3f71', brightCyan: '#427b58', brightWhite: '#3c3836'
-    }
-  },
-  monokai: {
-    base: '#272822',
-    xterm: {
-      background: 'rgba(0,0,0,0)', foreground: '#f8f8f2', cursor: '#f8f8f0', cursorAccent: '#272822',
-      selectionBackground: 'rgba(73,72,62,.8)',
-      black: '#272822', red: '#f92672', green: '#a6e22e', yellow: '#f4bf75',
-      blue: '#66d9ef', magenta: '#ae81ff', cyan: '#a1efe4', white: '#f8f8f2',
-      brightBlack: '#75715e', brightRed: '#f92672', brightGreen: '#a6e22e', brightYellow: '#f4bf75',
-      brightBlue: '#66d9ef', brightMagenta: '#ae81ff', brightCyan: '#a1efe4', brightWhite: '#f9f8f5'
-    }
-  },
-  'tokyo-night': {
-    base: '#1a1b26',
-    xterm: {
-      background: 'rgba(0,0,0,0)', foreground: '#c0caf5', cursor: '#c0caf5', cursorAccent: '#1a1b26',
-      selectionBackground: 'rgba(51,70,124,.8)',
-      black: '#15161e', red: '#f7768e', green: '#9ece6a', yellow: '#e0af68',
-      blue: '#7aa2f7', magenta: '#bb9af7', cyan: '#7dcfff', white: '#a9b1d6',
-      brightBlack: '#414868', brightRed: '#f7768e', brightGreen: '#9ece6a', brightYellow: '#e0af68',
-      brightBlue: '#7aa2f7', brightMagenta: '#bb9af7', brightCyan: '#7dcfff', brightWhite: '#c0caf5'
-    }
-  },
-  'catppuccin-mocha': {
-    base: '#1e1e2e',
-    xterm: {
-      background: 'rgba(0,0,0,0)', foreground: '#cdd6f4', cursor: '#f5e0dc', cursorAccent: '#1e1e2e',
-      selectionBackground: 'rgba(88,91,112,.65)',
-      black: '#45475a', red: '#f38ba8', green: '#a6e3a1', yellow: '#f9e2af',
-      blue: '#89b4fa', magenta: '#f5c2e7', cyan: '#94e2d5', white: '#bac2de',
-      brightBlack: '#585b70', brightRed: '#f38ba8', brightGreen: '#a6e3a1', brightYellow: '#f9e2af',
-      brightBlue: '#89b4fa', brightMagenta: '#f5c2e7', brightCyan: '#94e2d5', brightWhite: '#a6adc8'
-    }
-  },
-  'catppuccin-latte': {
-    base: '#eff1f5',
-    xterm: {
-      background: 'rgba(0,0,0,0)', foreground: '#4c4f69', cursor: '#dc8a78', cursorAccent: '#eff1f5',
-      selectionBackground: 'rgba(114,135,253,.30)',
-      black: '#5c5f77', red: '#d20f39', green: '#40a02b', yellow: '#df8e1d',
-      blue: '#1e66f5', magenta: '#ea76cb', cyan: '#179299', white: '#acb0be',
-      brightBlack: '#6c6f85', brightRed: '#d20f39', brightGreen: '#40a02b', brightYellow: '#df8e1d',
-      brightBlue: '#1e66f5', brightMagenta: '#ea76cb', brightCyan: '#179299', brightWhite: '#bcc0cc'
-    }
-  },
-  'github-dark': {
-    base: '#0d1117',
-    xterm: {
-      background: 'rgba(0,0,0,0)', foreground: '#c9d1d9', cursor: '#58a6ff', cursorAccent: '#0d1117',
-      selectionBackground: 'rgba(56,139,253,.40)',
-      black: '#484f58', red: '#ff7b72', green: '#3fb950', yellow: '#d29922',
-      blue: '#58a6ff', magenta: '#bc8cff', cyan: '#39c5cf', white: '#b1bac4',
-      brightBlack: '#6e7681', brightRed: '#ffa198', brightGreen: '#56d364', brightYellow: '#e3b341',
-      brightBlue: '#79c0ff', brightMagenta: '#d2a8ff', brightCyan: '#56d4dd', brightWhite: '#f0f6fc'
-    }
-  },
-  'github-light': {
-    base: '#ffffff',
-    xterm: {
-      background: 'rgba(0,0,0,0)', foreground: '#1f2328', cursor: '#0969da', cursorAccent: '#ffffff',
-      selectionBackground: 'rgba(9,105,218,.20)',
-      black: '#24292f', red: '#cf222e', green: '#116329', yellow: '#4d2d00',
-      blue: '#0969da', magenta: '#8250df', cyan: '#1b7c83', white: '#6e7781',
-      brightBlack: '#57606a', brightRed: '#a40e26', brightGreen: '#1a7f37', brightYellow: '#633c01',
-      brightBlue: '#218bff', brightMagenta: '#a475f9', brightCyan: '#3192aa', brightWhite: '#8c959f'
-    }
-  }
+/* 终端固定深色配色；自定义背景图片功能已移除。 */
+var SER_TERM_THEME = {
+  background: '#0a0a0b', foreground: '#e8e8ea', cursor: '#0a84ff', cursorAccent: '#0a0a0b',
+  selectionBackground: 'rgba(56,139,253,.35)',
+  black: '#000000', red: '#cd0000', green: '#00cd00', yellow: '#cdcd00',
+  blue: '#0000ee', magenta: '#cd00cd', cyan: '#00cdcd', white: '#e5e5e5',
+  brightBlack: '#7f7f7f', brightRed: '#ff0000', brightGreen: '#00ff00', brightYellow: '#ffff00',
+  brightBlue: '#5c5cff', brightMagenta: '#ff00ff', brightCyan: '#00ffff', brightWhite: '#ffffff'
 };
-var SBG = { url:null, loaded:false, loading:null };
-function serBgCfg(){
-  var d = {fit:'cover', opacity:40, blur:0, posX:50, posY:50, theme:'classic', mime:'', name:''};
-  try{
-    var s = JSON.parse(localStorage.getItem(SER_BG_STORE) || 'null');
-    if(s && typeof s === 'object'){
-      if(SER_BG_FITS.indexOf(s.fit) >= 0) d.fit = s.fit;
-      if(SER_THEME_NAMES.indexOf(s.theme) >= 0) d.theme = s.theme;
-      var op = Number(s.opacity); if(isFinite(op)) d.opacity = Math.max(0, Math.min(100, Math.round(op)));
-      var bl = Number(s.blur); if(isFinite(bl)) d.blur = Math.max(0, Math.min(30, Math.round(bl)));
-      var px = Number(s.posX); if(isFinite(px)) d.posX = Math.max(0, Math.min(100, Math.round(px)));
-      var py = Number(s.posY); if(isFinite(py)) d.posY = Math.max(0, Math.min(100, Math.round(py)));
-      if(typeof s.mime === 'string') d.mime = s.mime;
-      if(typeof s.name === 'string') d.name = s.name.slice(0, 200);
-    }
-  }catch(e){}
-  return d;
-}
-function serThemeDef(name){
-  return SER_THEMES[name] || SER_THEMES.classic;
-}
-function serTermTheme(){
-  var def = serThemeDef(serBgCfg().theme), out = {};
-  for(var k in def.xterm) if(def.xterm.hasOwnProperty(k)) out[k] = def.xterm[k];
-  return out;
-}
-function serDdSync(menuId, labelId, val){
-  var menu = $(menuId), label = $(labelId);
-  if(!menu) return;
-  var hit = null;
-  Array.prototype.forEach.call(menu.querySelectorAll('.dd-opt'), function(o){
-    var on = o.dataset.v === val;
-    o.classList.toggle('is-on', on);
-    if(on) hit = o;
-  });
-  if(label){
-    var zh = '';
-    if(hit){
-      var tn = hit.firstChild;
-      zh = (tn && tn._zh != null) ? tn._zh : hit.textContent;
-    }
-    serText(label, zh);
-  }
-}
+function serTermTheme(){ return SER_TERM_THEME; }
 function serApplyTheme(){
-  var cfg = serBgCfg(), def = serThemeDef(cfg.theme);
   var wrap = document.querySelector('.serial-term');
-  if(wrap) wrap.style.background = def.base;
-  var bg = $('serBg'); if(bg) bg.style.background = def.base;
+  if(wrap) wrap.style.background = '#0a0a0b';
   if(SER.term){
     try{ SER.term.options.theme = serTermTheme(); }catch(e){}
   }
-  serDdSync('serThemeMenu', 'serThemeLabel', cfg.theme);
-}
-function serBgSaveCfg(patch){
-  var c = serBgCfg();
-  if(patch) for(var k in patch) if(patch.hasOwnProperty(k)) c[k] = patch[k];
-  try{ localStorage.setItem(SER_BG_STORE, JSON.stringify(c)); }catch(e){}
-  return c;
-}
-function serBgApply(){
-  var img = $('serBgImg'); if(!img) return;
-  var cfg = serBgCfg(), has = !!SBG.url;
-  img.style.backgroundImage = has ? 'url("' + SBG.url.replace(/"/g, '%22') + '")' : 'none';
-  img.style.opacity = has ? String(cfg.opacity / 100) : '0';
-  var blur = has ? cfg.blur : 0;
-  img.style.filter = blur > 0 ? 'blur(' + blur + 'px)' : 'none';
-  var pad = blur > 0 ? Math.ceil(blur * 2) : 0;
-  img.style.left = img.style.top = img.style.right = img.style.bottom = (-pad) + 'px';
-  var size = 'cover', repeat = 'no-repeat';
-  if(cfg.fit === 'contain'){ size = 'contain'; }
-  else if(cfg.fit === 'center'){ size = 'auto'; }
-  else if(cfg.fit === 'tile'){ size = 'auto'; repeat = 'repeat'; }
-  img.style.backgroundSize = size;
-  img.style.backgroundRepeat = repeat;
-  img.style.backgroundPosition = cfg.posX + '% ' + cfg.posY + '%';
-  var wrap = document.querySelector('.serial-term');
-  if(wrap) wrap.classList.toggle('has-custom-bg', has);
-  serApplyRenderer();
-}
-function serBgSyncUI(){
-  var cfg = serBgCfg(), has = !!SBG.url;
-  serDdSync('serThemeMenu', 'serThemeLabel', cfg.theme);
-  serDdSync('serBgFitMenu', 'serBgFitLabel', cfg.fit);
-  if($('serBgOpacity')) $('serBgOpacity').value = String(cfg.opacity);
-  if($('serBgOpacityVal')) $('serBgOpacityVal').textContent = cfg.opacity + '%';
-  if($('serBgBlur')) $('serBgBlur').value = String(cfg.blur);
-  if($('serBgBlurVal')) $('serBgBlurVal').textContent = cfg.blur + ' px';
-  if($('serBgPosX')) $('serBgPosX').value = String(cfg.posX);
-  if($('serBgPosXVal')) $('serBgPosXVal').textContent = cfg.posX + '%';
-  if($('serBgPosY')) $('serBgPosY').value = String(cfg.posY);
-  if($('serBgPosYVal')) $('serBgPosYVal').textContent = cfg.posY + '%';
-  if($('serBgName')) serText($('serBgName'), has ? (cfg.name || '自定义背景') : '未设置');
-  if($('serBgClear')) $('serBgClear').disabled = !has;
-}
-function serBgLoad(){
-  if(SBG.loaded) return Promise.resolve();
-  if(SBG.loading) return SBG.loading;
-  SBG.loading = IDB.get(SER_BG_KEY).then(function(b){
-    if(!b){ SBG.loaded = true; serBgApply(); serBgSyncUI(); return; }
-    var cfg = serBgCfg(), blob;
-    try{ blob = (b instanceof Blob) ? b : new Blob([b], {type: cfg.mime || 'image/png'}); }
-    catch(e){ SBG.loaded = true; return; }
-    if(SBG.url){ try{ URL.revokeObjectURL(SBG.url); }catch(e){} }
-    SBG.url = URL.createObjectURL(blob);
-    SBG.loaded = true;
-    serBgApply(); serBgSyncUI();
-  }).catch(function(){
-    SBG.loaded = true; serBgApply(); serBgSyncUI();
-  }).then(function(){ SBG.loading = null; });
-  return SBG.loading;
-}
-function serBgMenuGlass(menu, on){
-  try{
-    if(!menu || !window.__wantGlass) return;
-    var list = document.querySelectorAll('.ser-bg-dd .dd-menu');
-    var idx = Array.prototype.indexOf.call(list, menu);
-    if(idx >= 0) window.__wantGlass('.ser-bg-dd .dd-menu#' + idx, !!on);
-  }catch(e){}
-}
-function serBgCloseAllMenus(){
-  var panel = $('serBgPanel'); if(!panel) return;
-  Array.prototype.forEach.call(panel.querySelectorAll('.dd-menu'), function(m){
-    m.classList.remove('is-open');
-    serBgMenuGlass(m, false);
-  });
-  Array.prototype.forEach.call(panel.querySelectorAll('.dd-btn'), function(b){ b.setAttribute('aria-expanded', 'false'); });
-}
-function serBgBind(){
-  var file = $('serBgFile'); if(!file) return;
-  var panel = $('serBgPanel'), btn = $('serBgBtn');
-  function closeBgDD(){ serBgCloseAllMenus(); }
-  function bindDd(btnId, menuId, onPick){
-    var b = $(btnId), m = $(menuId);
-    if(!b || !m) return;
-    b.addEventListener('click', function(e){
-      e.stopPropagation();
-      var open = m.classList.contains('is-open');
-      closeBgDD();
-      if(!open){
-        m.classList.add('is-open');
-        b.setAttribute('aria-expanded', 'true');
-        serBgMenuGlass(m, true);
-      }
-    });
-    Array.prototype.forEach.call(m.querySelectorAll('.dd-opt'), function(opt){
-      opt.addEventListener('click', function(e){
-        e.stopPropagation();
-        closeBgDD();
-        onPick(opt.dataset.v);
-      });
-    });
-  }
-  document.addEventListener('click', closeBgDD);
-  bindDd('serThemeBtn', 'serThemeMenu', function(v){
-    serBgSaveCfg({theme:v}); serApplyTheme(); serBgSyncUI();
-  });
-  bindDd('serBgFitBtn', 'serBgFitMenu', function(v){
-    serBgSaveCfg({fit:v}); serBgApply(); serBgSyncUI();
-  });
-  btn.addEventListener('click', function(){
-    var show = panel.classList.contains('hidden');
-    closeBgDD();
-    panel.classList.toggle('hidden', !show);
-    btn.classList.toggle('is-on', show);
-    btn.setAttribute('aria-expanded', show ? 'true' : 'false');
-    if(show) serBgLoad();
-    serBgSyncUI();
-    serFit(); setTimeout(serFit, 60);
-  });
-  $('serBgPick').addEventListener('click', function(){ try{ file.click(); }catch(e){} });
-  file.addEventListener('change', async function(){
-    var f = file.files && file.files[0];
-    try{ file.value = ''; }catch(e){}
-    if(!f) return;
-    if(!/^image\//i.test(f.type || '')){ serHint('请选择图片文件。', true); return; }
-    if(f.size > 20 * 1024 * 1024){ serHint('图片太大（最大 20 MB）。', true); return; }
-    try{
-      var buf = await f.arrayBuffer();
-      await IDB.put(SER_BG_KEY, buf);
-      serBgSaveCfg({mime:f.type || 'image/png', name:f.name || ''});
-      if(SBG.url){ try{ URL.revokeObjectURL(SBG.url); }catch(e){} }
-      SBG.url = URL.createObjectURL(f);
-      SBG.loaded = true;
-      serBgApply(); serBgSyncUI();
-      serHint('终端背景已更新。');
-    }catch(e){
-      serHint('终端背景保存失败：' + ((e && e.message) || e), true);
-    }
-  });
-  $('serBgClear').addEventListener('click', function(){
-    try{ IDB.del(SER_BG_KEY).catch(function(){}); }catch(e){}
-    if(SBG.url){ try{ URL.revokeObjectURL(SBG.url); }catch(e){} }
-    SBG.url = null; SBG.loaded = true;
-    serBgSaveCfg({mime:'', name:''});
-    serBgApply(); serBgSyncUI();
-    serHint('终端背景已清除。');
-  });
-  $('serBgOpacity').addEventListener('input', function(){
-    var v = Math.max(0, Math.min(100, parseInt(this.value, 10) || 0));
-    serBgSaveCfg({opacity:v});
-    if($('serBgOpacityVal')) $('serBgOpacityVal').textContent = v + '%';
-    serBgApply();
-  });
-  $('serBgBlur').addEventListener('input', function(){
-    var v = Math.max(0, Math.min(30, parseInt(this.value, 10) || 0));
-    serBgSaveCfg({blur:v});
-    if($('serBgBlurVal')) $('serBgBlurVal').textContent = v + ' px';
-    serBgApply();
-  });
-  $('serBgPosX').addEventListener('input', function(){
-    var v = Math.max(0, Math.min(100, parseInt(this.value, 10) || 0));
-    serBgSaveCfg({posX:v});
-    if($('serBgPosXVal')) $('serBgPosXVal').textContent = v + '%';
-    serBgApply();
-  });
-  $('serBgPosY').addEventListener('input', function(){
-    var v = Math.max(0, Math.min(100, parseInt(this.value, 10) || 0));
-    serBgSaveCfg({posY:v});
-    if($('serBgPosYVal')) $('serBgPosYVal').textContent = v + '%';
-    serBgApply();
-  });
 }
 function sshBridgeHost(){
   if(isBridgeOrigin()) return location.host;
@@ -5475,15 +5031,14 @@ function serMakeTerm(){
   if(!box) return;
   var fs0 = 13.2;
   try{ var fsSaved = parseFloat(localStorage.getItem('layout.serialFont') || ''); if(fsSaved >= 9 && fsSaved <= 20) fs0 = fsSaved; }catch(e){}
-  var bgActive = !!SBG.url;
   var term = new window.Terminal({
     allowProposedApi:true,
-    allowTransparency:true,
+    allowTransparency:false,
     cursorBlink:true,
     cursorStyle:'block',
     fontFamily:'"Cascadia Mono","JetBrains Mono",Consolas,"DejaVu Sans Mono","Noto Sans Mono CJK SC","Microsoft YaHei",monospace',
     fontSize:fs0,
-    lineHeight:bgActive ? 1.0 : 1.28,
+    lineHeight:1.28,
     scrollback:4000,
     theme:serTermTheme()
   });
@@ -5495,7 +5050,7 @@ function serMakeTerm(){
       term.loadAddon(new window.HieqUnicodeAddon());
     }catch(e){}
   }
-  if(!bgActive && window.WebglAddon && window.WebglAddon.WebglAddon){
+  if(window.WebglAddon && window.WebglAddon.WebglAddon){
     try{
       var wg = new window.WebglAddon.WebglAddon();
       wg.onContextLoss(function(){ SER.webgl = false; try{ wg.dispose(); }catch(e){} if(SER.webglAddon === wg) SER.webglAddon = null; });
@@ -5505,6 +5060,8 @@ function serMakeTerm(){
     }catch(e){ SER.webgl = false; SER.webglAddon = null; }
   }
   term.open(box);
+  try{ localStorage.removeItem('layout.serialBg'); }catch(e){}
+  try{ if(typeof IDB !== 'undefined' && IDB && IDB.del) IDB.del('serial:bg').catch(function(){}); }catch(e){}
   serApplyTheme();
   term.onData(function(d){ serSendKeys(d); });
   term.onBinary(function(d){ serSendKeys(d, true); });
@@ -5560,27 +5117,10 @@ function serLoadWebGL(){
 }
 function serApplyRenderer(){
   if(!SER.term) return;
-  var wantDom = !!SBG.url;
-  /* DOM 渲染器不支持 customGlyphs，行距偏大时制表符竖线会断成虚线；
-     背景图模式收紧到 lineHeight 1.0，边框线就能连成一条线。 */
-  var lh = wantDom ? 1.0 : 1.28, changed = false;
   try{
-    if(SER.term.options.lineHeight !== lh){ SER.term.options.lineHeight = lh; changed = true; }
+    if(SER.term.options.lineHeight !== 1.28) SER.term.options.lineHeight = 1.28;
   }catch(e){}
-  if(window.WebglAddon && window.WebglAddon.WebglAddon){
-    if(wantDom){
-      if(SER.webglAddon){
-        var wg = SER.webglAddon;
-        SER.webglAddon = null; SER.webgl = false;
-        try{ wg.dispose(); }catch(e){}
-        changed = true;
-      }
-    } else if(!SER.webglAddon){
-      serLoadWebGL();
-      changed = true;
-    }
-  }
-  if(changed){ serFit(); setTimeout(serFit, 60); }
+  if(!SER.webglAddon) serLoadWebGL();
 }
 function serFit(){
   if(!SER.fit || !SER.term || !serVisible()) return;
@@ -5745,10 +5285,7 @@ function serEnsureUI(){
   $('serCopy').addEventListener('click', serCopy);
   $('serSave').addEventListener('click', serSaveLog);
   $('serClear').addEventListener('click', serClear);
-  serBgBind();
-  serBgApply();
   serApplyTheme();
-  serBgSyncUI();
 
   serSyncUI();
 }
@@ -5764,7 +5301,6 @@ function serEnter(allowAuto){
     return;
   }
   serEnsureUI();
-  serBgLoad();
   $('serLock').classList.add('hidden');
   $('serBody').classList.remove('hidden');
   serLoadLibs().then(function(){
@@ -5795,7 +5331,6 @@ function serToggleFocus(on){
 }
 function serLeave(){
   SER.hidTail = ''; SER.hidCut = false;
-  if(typeof serBgCloseAllMenus === 'function') serBgCloseAllMenus();
   if(SER.connected || SER.ws) serDisconnect(true);
   var p = document.querySelector('.serial-panel');
   if(p && p.classList.contains('is-focus')){
