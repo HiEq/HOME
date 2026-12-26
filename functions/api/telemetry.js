@@ -13,10 +13,13 @@
    ============================================================ */
 const CORS_GET = { 'Access-Control-Allow-Origin': '*' };
 const NUM_FIELDS = [
-  'leg', 'pl', 'nu', 'to', 'mo', 'mu', 'mh', 'mf', 'cpu', 'cpuf',
-  'mem', 'memu', 'memt', 'temp', 'up', 'st', 'ws', 'mst',
-  'vint', 'vaux', 'vbram', 'l1', 'l5', 'l15',
-  'kst', 'stall', 'wc', 'mjobs', 'mprog'
+  'hw', 'leg',
+  'pl', 'nu', 'to', 'st', 'ws', 'kst', 'stall', 'run', 'op', 'cyc', 'mac', 'wc',
+  'mo', 'mf', 'mu', 'mh', 'mst', 'mprog', 'mhead', 'mtail', 'mack', 'mlast',
+  'mjobs', 'mbcy', 'mtcy',
+  'f0', 'f1', 'thr1', 'pll', 'iopll',
+  'cpu', 'cpuf', 'mem', 'memu', 'memt', 'temp', 'up',
+  'vint', 'vaux', 'vbram', 'l1', 'l5', 'l15'
 ];
 const enc = new TextEncoder();
 

@@ -23,6 +23,8 @@
 
 #define NPU_BASE 0x43C00000UL
 #define MBX_BASE 0x43C10000UL
+#define SLCR_BASE 0xF8000000UL
+#define DEFAULT_MODEL "/home/hieq/hieq-edge/risk_model.bin"
 #define NPU_ID_EXPECT 0x4E505531u
 #define MB_MAGIC 0x4D420003u
 #define MODEL_MAGIC 0x48454731u
@@ -71,6 +73,7 @@
 
 static volatile uint32_t *npu;
 static volatile uint32_t *mbx;
+static volatile uint32_t *slcr;
 
 static inline uint32_t nrd(uint32_t off) { return npu[off / 4]; }
 static inline void nwr(uint32_t off, uint32_t v) { npu[off / 4] = v; }
@@ -254,9 +257,56 @@ static uint32_t fnv1a32(const uint8_t *p, size_t n)
     return h;
 }
 
+static int map_devmem(void)
+{
+    int fd = open("/dev/mem", O_RDWR | O_SYNC);
+    if (fd < 0) return -1;
+    npu = (volatile uint32_t *)mmap(NULL, 4096, PROT_READ | PROT_WRITE, MAP_SHARED, fd, NPU_BASE);
+    mbx = (volatile uint32_t *)mmap(NULL, 4096, PROT_READ | PROT_WRITE, MAP_SHARED, fd, MBX_BASE);
+    slcr = (volatile uint32_t *)mmap(NULL, 4096, PROT_READ | PROT_WRITE, MAP_SHARED, fd, SLCR_BASE);
+    close(fd);
+    if (npu == MAP_FAILED || mbx == MAP_FAILED || slcr == MAP_FAILED) return -2;
+    return 0;
+}
+
+/* Raw NPU/MB/SLCR snapshot for the hieq telemetry agent (setuid helper). */
+static int print_status(void)
+{
+    if (map_devmem() != 0) {
+        printf("{\"ok\":false,\"error\":\"mmap NPU/MBX/SLCR failed\"}\n");
+        return 1;
+    }
+    printf("{\"ok\":true,"
+           "\"npu\":{\"id\":%u,\"status\":%u,\"k\":%u,\"kstep\":%u,\"stall\":%u,"
+           "\"run\":%u,\"wc\":%u,\"perf_cycle\":%u,\"perf_mac\":%u,"
+           "\"perf_op_lo\":%u,\"perf_op_hi\":%u,\"legacy_cyc\":%u,"
+           "\"legacy_mac\":%u,\"legacy_op_lo\":%u,\"legacy_op_hi\":%u},"
+           "\"mb\":{\"ack\":%u,\"hb\":%u,\"tel\":%u,\"prog\":%u,\"last\":%u,"
+           "\"magic\":%u,\"npuid\":%u,\"head\":%u,\"tail\":%u,\"status\":%u,"
+           "\"busy\":%u,\"total\":%u,\"jobs\":%u,\"layers\":%u,\"mon\":%u},"
+           "\"slcr\":{\"f0\":%u,\"f1\":%u,\"thr1\":%u,\"pll\":%u,\"iopll\":%u}}\n",
+           nrd(R_ID), nrd(0x008u), nrd(0x00Cu), nrd(0x014u), nrd(0x018u),
+           nrd(0x034u), nrd(0x064u), nrd(R_PERF_CYCLE), nrd(R_PERF_MAC),
+           nrd(R_PERF_OP_LO), nrd(R_PERF_OP_HI), nrd(0x028u), nrd(0x024u),
+           nrd(0x01Cu), nrd(0x020u),
+           mrd(1u), mrd(2u), mrd(3u), mrd(4u), mrd(5u), mrd(6u), mrd(7u),
+           mrd(8u), mrd(9u), mrd(10u), mrd(11u), mrd(12u), mrd(13u),
+           mrd(14u), mrd(15u),
+           slcr[0x170u / 4], slcr[0x180u / 4], slcr[0x188u / 4],
+           slcr[0x10Cu / 4], slcr[0x108u / 4]);
+    fflush(stdout);
+    return 0;
+}
+
 int main(int argc, char **argv)
 {
-    const char *model_path = (argc > 1) ? argv[1] : "risk_model.bin";
+    if (argc > 1 && strcmp(argv[1], "--status") == 0)
+        return print_status();
+    const char *model_path = (argc > 1) ? argv[1] : DEFAULT_MODEL;
+    if (strncmp(model_path, "/home/hieq/", 11) != 0) {
+        printf("{\"ok\":false,\"error\":\"model path must be under /home/hieq/\"}\n");
+        return 1;
+    }
     int verbose = (argc > 2 && strcmp(argv[2], "--verbose") == 0);
     char err[160] = {0};
 
@@ -274,13 +324,8 @@ int main(int argc, char **argv)
         return 1;
     }
 
-    int fd = open("/dev/mem", O_RDWR | O_SYNC);
-    if (fd < 0) { printf("{\"ok\":false,\"error\":\"open /dev/mem\"}\n"); return 1; }
-    npu = (volatile uint32_t *)mmap(NULL, 4096, PROT_READ | PROT_WRITE, MAP_SHARED, fd, NPU_BASE);
-    mbx = (volatile uint32_t *)mmap(NULL, 4096, PROT_READ | PROT_WRITE, MAP_SHARED, fd, MBX_BASE);
-    close(fd);
-    if (npu == MAP_FAILED || mbx == MAP_FAILED) {
-        printf("{\"ok\":false,\"error\":\"mmap NPU/MBX\"}\n");
+    if (map_devmem() != 0) {
+        printf("{\"ok\":false,\"error\":\"mmap NPU/MBX/SLCR failed\"}\n");
         return 1;
     }
     uint32_t npu_id = nrd(R_ID);

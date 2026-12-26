@@ -37,7 +37,7 @@ REQUIRE_MOUNT = os.environ.get('EDGE_REQUIRE_MOUNT', '1') not in ('0', 'false', 
 SUMMARY_URL = (os.environ.get('EDGE_SUMMARY_URL') or
                'https://hieq-home404.pages.dev/api/edge/summary')
 MODEL_DIR = (os.environ.get('EDGE_MODEL_DIR') or
-             '/opt/npu_randk_stress/hieq-edge').rstrip('/')
+             '/home/hieq/hieq-edge').rstrip('/')
 INFER_BIN = os.environ.get('EDGE_INFER_BIN') or os.path.join(MODEL_DIR, 'hieq_edge_infer')
 MODEL_BIN = os.environ.get('EDGE_MODEL_BIN') or os.path.join(MODEL_DIR, 'risk_model.bin')
 META_JSON = os.environ.get('EDGE_MODEL_META') or os.path.join(MODEL_DIR, 'risk_model_meta.json')
@@ -70,7 +70,7 @@ STOP = False
 LAST_NOTE = [0.0, '']
 
 
-def note(msg, every=120):
+def note(msg, every=300):
     now = time.time()
     if msg != LAST_NOTE[1] or now - LAST_NOTE[0] >= every:
         sys.stderr.write(time.strftime('%Y-%m-%d %H:%M:%S ') + msg + '\n')
@@ -102,7 +102,8 @@ def load_token():
     tok = (os.environ.get('TELEMETRY_TOKEN') or os.environ.get('EDGE_TOKEN') or '').strip()
     if tok:
         return tok
-    for path in ('/etc/hieq-telemetry.env', '/etc/hieq-edge.env'):
+    for path in ('/home/hieq/hieq-telemetry.env', '/home/hieq/hieq-edge/hieq-edge.env',
+                 '/etc/hieq-telemetry.env', '/etc/hieq-edge.env'):
         tok = _read_env_value(path, ('TELEMETRY_TOKEN', 'EDGE_TOKEN'))
         if tok:
             return tok
@@ -482,13 +483,9 @@ def main():
                     rec = infer_record(cur_bucket, raw, feats)
                     LAST_INFER_BUCKET = cur_bucket
                     if 'err' in rec:
-                        note('infer error t=%d: %s' % (cur_bucket, rec['err']), every=60)
-                    else:
-                        note('infer t=%d cls=%s conf=%s tot=%s' %
-                             (cur_bucket, rec.get('name'), rec.get('conf'), rec.get('traffic')),
-                             every=1200)
+                        note('infer error t=%d: %s' % (cur_bucket, rec['err']), every=300)
             except Exception as e:
-                note('poll error: %s' % e, every=60)
+                note('poll error: %s' % e, every=300)
             next_poll = time.time() + POLL_S
         time.sleep(0.5)
         nowt = time.time()

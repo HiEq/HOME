@@ -1,12 +1,15 @@
 [Unit]
-Description=HiEQ board telemetry uploader
+Description=HiEQ board telemetry uploader (hieq, NPU/MB status via setuid helper)
 After=network-online.target
 Wants=network-online.target
 
 [Service]
 Type=simple
-EnvironmentFile=-/etc/hieq-telemetry.env
-ExecStart=/usr/bin/python3 /usr/local/bin/hieq-telemetry
+User=hieq
+Group=hieq
+WorkingDirectory=/home/hieq/hieq-telemetry
+EnvironmentFile=-/home/hieq/hieq-telemetry.env
+ExecStart=/usr/bin/python3 -u /home/hieq/hieq-telemetry/agent.py
 Restart=always
 RestartSec=15
 Nice=5

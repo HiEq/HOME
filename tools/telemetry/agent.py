@@ -16,8 +16,12 @@ import urllib.error
 import urllib.request
 
 FIELDS = [
-    'leg', 'pl', 'nu', 'to', 'mo', 'mu', 'mh', 'mf', 'cpu', 'cpuf',
-    'mem', 'memu', 'memt', 'temp', 'up', 'st', 'ws', 'mst',
+    'hw', 'leg',
+    'pl', 'nu', 'to', 'st', 'ws', 'kst', 'stall', 'run', 'op', 'cyc', 'mac', 'wc',
+    'mo', 'mf', 'mu', 'mh', 'mst', 'mprog', 'mhead', 'mtail', 'mack', 'mlast',
+    'mjobs', 'mbcy', 'mtcy',
+    'f0', 'f1', 'thr1', 'pll', 'iopll',
+    'cpu', 'cpuf', 'mem', 'memu', 'memt', 'temp', 'up',
     'vint', 'vaux', 'vbram', 'l1', 'l5', 'l15'
 ]
 URL = os.environ.get('TELEMETRY_URL', 'https://hieq-home404.pages.dev/api/telemetry').strip()

@@ -43,26 +43,32 @@ mailbox 调度，结果只在 TF 卡上低频落盘。**不发告警、不改网
 - `train_risk_model.py`：PyTorch 合成数据训练 + INT8 量化 + 导出模型/自测向量。
 - `risk_model.bin` / `risk_model_meta.json`：部署模型与量化/类别元数据。
 - `risk_selftest.json`：PC 与板端硬件逐位比对用测试向量。
-- `hieq_edge_infer.c`：板端 NPU+MB 推理助手（源码；板上 `gcc -O2 -o hieq_edge_infer`）。
+- `hieq_edge_infer.c`：板端 NPU+MB 推理/状态助手（setuid root；`--status` 供遥测读取 NPU/MB/SLCR）。
 - `hieq-edge-watch.py`：板端常驻监测服务（systemd `hieq-edge-watch.service`）。
 - `hieq-edge.env.example`：板端 `/etc/hieq-edge.env` 示例（token 复用 `/etc/hieq-telemetry.env`）。
 
-## 板端部署（root）
+## 板端部署（默认 hieq 账户）
+
+软件、模型、配置和运行服务都在 `hieq` 下；只有读 `/dev/mem` 的硬件助手
+`/usr/local/bin/hieq_edge_infer` 是 root 所有并带 setuid 位（仅映射 NPU/MBX/SLCR
+固定页，支持 `--status` 读取硬件状态和默认 INT8 推理）。
 
 ```sh
-mkdir -p /opt/npu_randk_stress/hieq-edge
-# 上传 risk_features.py / risk_model.bin / risk_model_meta.json / hieq_edge_infer.c
-cd /opt/npu_randk_stress/hieq-edge
-gcc -O2 -Wall -Wextra -o hieq_edge_infer hieq_edge_infer.c
-install -m 755 hieq-edge-watch.py /usr/local/bin/hieq-edge-watch
+# 由 root 执行的一次性安装
+install -d -o hieq -g hieq /home/hieq/hieq-edge /home/hieq/hieq-telemetry
+# 源码/模型/脚本放到 /home/hieq/hieq-edge，chown -R hieq:hieq
+cd /home/hieq/hieq-edge
+gcc -O2 -Wall -Wextra -o /usr/local/bin/hieq_edge_infer hieq_edge_infer.c
+chown root:root /usr/local/bin/hieq_edge_infer
+chmod 4755 /usr/local/bin/hieq_edge_infer
 install -m 644 hieq-edge-watch.service /etc/systemd/system/hieq-edge-watch.service
-install -m 644 hieq-edge.env.example /etc/hieq-edge.env
+install -o hieq -g hieq -m 600 hieq-edge.env.example /home/hieq/hieq-edge/hieq-edge.env
 systemctl daemon-reload
 systemctl restart hieq-edge-watch
 ```
 
-需要 `/etc/hieq-telemetry.env` 中已有 `TELEMETRY_TOKEN`（与网站 `/api/telemetry` 共用）。
-`hieq-edge-watch.service` 同时加载 `/etc/hieq-telemetry.env` 和 `/etc/hieq-edge.env`。
+Token 放在 `/home/hieq/hieq-telemetry.env`（`TELEMETRY_TOKEN`，与网站 `/api/telemetry` 共用）。
+`hieq-edge-watch.service` 以 `User=hieq` 运行，并加载 telemetry env。
 
 ## TF 日志格式
 
