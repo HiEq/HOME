@@ -1,10 +1,13 @@
 [Unit]
-Description=HiEQ edge watch (NPU array + MicroBlaze -> TF card log)
-After=local-fs.target
-ConditionPathExists=/usr/local/bin/npu_perf.py
+Description=HiEQ edge traffic-risk monitor (NPU array + MicroBlaze -> TF card log)
+After=local-fs.target network-online.target
+Wants=network-online.target
+ConditionPathExists=/usr/local/bin/hieq-edge-watch
+ConditionPathExists=/opt/npu_randk_stress/hieq-edge/hieq_edge_infer
 
 [Service]
 Type=simple
+EnvironmentFile=-/etc/hieq-telemetry.env
 EnvironmentFile=-/etc/hieq-edge.env
 ExecStart=/usr/bin/python3 -u /usr/local/bin/hieq-edge-watch
 Restart=always
