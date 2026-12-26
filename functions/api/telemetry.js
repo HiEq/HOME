@@ -12,6 +12,7 @@
    只保存白名单里的数值字段，不保存 IP、主机名、SSH 凭据等隐私信息。
    ============================================================ */
 const CORS_GET = { 'Access-Control-Allow-Origin': '*' };
+/* 设备遥测白名单：包含完整 NPU/MB 硬件状态（计数器、队列、ACK、busy/total 等）。 */
 const NUM_FIELDS = [
   'hw', 'leg',
   'pl', 'nu', 'to', 'st', 'ws', 'kst', 'stall', 'run', 'op', 'cyc', 'mac', 'wc',
