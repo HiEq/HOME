@@ -1577,16 +1577,6 @@ footer .fstats b{color:var(--fg)}
         </div>
         <div id="serBody">
           <div class="serial-bar">
-            <div class="serial-group serial-ssh-fields">
-              <span class="serial-label">SSH 地址</span>
-              <input class="serial-input ssh-host" id="serSshHost" type="text" autocomplete="off" spellcheck="false">
-              <span class="serial-label">端口</span>
-              <input class="serial-input ssh-port" id="serSshPort" type="text" inputmode="numeric" placeholder="22" autocomplete="off">
-              <span class="serial-label">用户</span>
-              <input class="serial-input ssh-user" id="serSshUser" type="text" autocomplete="off" spellcheck="false">
-              <span class="serial-label">密码</span>
-              <input class="serial-input ssh-pass" id="serSshPass" type="password" autocomplete="off">
-            </div>
             <div class="serial-group">
               <button class="btn tint sm" id="serConnect">连接</button>
               <button class="btn ghost sm hidden" id="serDisconnect">断开</button>
@@ -1759,16 +1749,6 @@ footer .fstats b{color:var(--fg)}
         </div>
         <div id="pmBody">
           <div class="pm-bar">
-            <div class="serial-group serial-ssh-fields">
-              <span class="serial-label">SSH 地址</span>
-              <input class="serial-input ssh-host" id="pmSshHost" type="text" autocomplete="off" spellcheck="false">
-              <span class="serial-label">端口</span>
-              <input class="serial-input ssh-port" id="pmSshPort" type="text" inputmode="numeric" placeholder="22" autocomplete="off">
-              <span class="serial-label">用户</span>
-              <input class="serial-input ssh-user" id="pmSshUser" type="text" autocomplete="off" spellcheck="false">
-              <span class="serial-label">密码</span>
-              <input class="serial-input ssh-pass" id="pmSshPass" type="password" autocomplete="off">
-            </div>
             <div class="serial-group">
               <button class="btn tint sm" id="pmConnect">连接并监测</button>
               <button class="btn ghost sm hidden" id="pmDisconnect">断开</button>
@@ -1886,16 +1866,6 @@ footer .fstats b{color:var(--fg)}
       </div>
       <div class="tf-panel">
         <div class="serial-bar">
-          <div class="serial-group serial-ssh-fields">
-            <span class="serial-label">SSH 地址</span>
-            <input class="serial-input ssh-host" id="tfSshHost" type="text" autocomplete="off" spellcheck="false">
-            <span class="serial-label">端口</span>
-            <input class="serial-input ssh-port" id="tfSshPort" type="text" inputmode="numeric" placeholder="22" autocomplete="off">
-            <span class="serial-label">用户</span>
-            <input class="serial-input ssh-user" id="tfSshUser" type="text" autocomplete="off" spellcheck="false">
-            <span class="serial-label">密码</span>
-            <input class="serial-input ssh-pass" id="tfSshPass" type="password" autocomplete="off">
-          </div>
           <div class="serial-group">
             <button class="btn ghost sm" id="tfRefresh" type="button">刷新</button>
           </div>
@@ -5355,11 +5325,7 @@ function sshBridgeHost(){
   return '127.0.0.1:8765';
 }
 function sshBridgeUrl(cfg, cols, rows){
-  var q = 'host=' + encodeURIComponent(cfg.host) +
-          '&port=' + encodeURIComponent(cfg.port) +
-          '&user=' + encodeURIComponent(cfg.user) +
-          '&pass=' + encodeURIComponent(cfg.pass) +
-          '&cols=' + encodeURIComponent(cols || 100) +
+  var q = 'cols=' + encodeURIComponent(cols || 100) +
           '&rows=' + encodeURIComponent(rows || 30);
   var proto = (location.protocol === 'https:' && isBridgeOrigin()) ? 'wss://' : 'ws://';
   return proto + sshBridgeHost() + '/ssh?' + q;
@@ -6272,7 +6238,7 @@ async function tfRefreshStatus(){
     var r = await fetch('/api/tf/status', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ host: cfg.host, port: cfg.port, user: cfg.user, pass: cfg.pass, dir: tfGetDir() })
+      body: JSON.stringify({ dir: tfGetDir() })
     });
     var data = null; try{ data = await r.json(); }catch(e){}
     if(seq !== TF.seq) return;
@@ -6353,8 +6319,9 @@ function tfUploadOne(item){
     var cfg = sshReadCfg('tf');
     var ow = !!($('tfOverwrite') && $('tfOverwrite').checked);
     var q = new URLSearchParams();
-    q.set('host', cfg.host); q.set('port', String(cfg.port)); q.set('user', cfg.user); q.set('pass', cfg.pass);
-    q.set('dir', item.dir || ''); q.set('name', item.name); q.set('overwrite', ow ? '1' : '0');
+    q.set('dir', item.dir || '');
+    q.set('name', item.name);
+    q.set('overwrite', ow ? '1' : '0');
     var xhr = new XMLHttpRequest();
     item.xhr = xhr;
     var lastLoaded = 0, lastAt = Date.now();
