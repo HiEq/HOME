@@ -1065,6 +1065,9 @@ html.kbd .dock-item:focus-visible{outline:none;box-shadow:inset 0 0 0 2px var(--
   background-position:center;background-repeat:no-repeat;background-size:cover;
   opacity:0;filter:blur(0px);will-change:opacity,filter;
 }
+/* 开启终端背景图时，给默认背景单元格垫一层深色半透明底，避免全屏 TUI
+   （Crush 等）清屏/滚动区域透出亮色壁纸，看起来像色块缺失。 */
+.serial-term.has-custom-bg .xterm-screen{background:rgba(10,10,11,.82)}
 /* 内层不带 padding：fit 量的是 .xterm 的父元素，外层 padding 会被算成可用列宽，
    导致最右一列（btop 的右边框）被挤出可视区 */
 .serial-term > div{width:100%;height:100%}
