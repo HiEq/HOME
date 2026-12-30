@@ -1693,7 +1693,7 @@ footer .fstats b{color:var(--fg)}
               <div class="tp-s">内存 <span id="tpMem">--%</span></div>
             </div>
             <div class="tp-card green">
-              <div class="tp-k">MicroBlaze</div>
+              <div class="tp-k">VPU</div>
               <div class="tp-v"><span id="tpMb">--</span><small>%</small></div>
               <div class="tp-s" id="tpMbSub">--</div>
             </div>
@@ -1706,7 +1706,7 @@ footer .fstats b{color:var(--fg)}
           <div class="pm-chart-wrap">
             <div class="pm-chart-head">
               <span>公网遥测历史 · 最近 20 分钟（约每 10 秒上报）</span>
-              <span class="pm-legend"><span><i></i>NPU</span><span><i class="g"></i>MicroBlaze</span><span><i class="o"></i>CPU</span></span>
+              <span class="pm-legend"><span><i></i>NPU</span><span><i class="g"></i>VPU</span><span><i class="o"></i>CPU</span></span>
             </div>
             <canvas id="tpChart" class="pm-canvas"></canvas>
           </div>
@@ -1765,7 +1765,7 @@ footer .fstats b{color:var(--fg)}
                 <div class="pm-card-top">
                   <div class="pm-name">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><rect x="4" y="5" width="16" height="14" rx="3"/><path d="M8 10h2v4H8zM11 10h2v4h-2zM14 10h2v4h-2z"/><path d="M8 2v3M12 2v3M16 2v3M8 19v3M12 19v3M16 19v3"/></svg>
-                    MicroBlaze · 协处理器
+                    VPU · 协处理器
                     <span class="pm-pill" id="pmMbState">离线</span>
                   </div>
                   <div class="pm-freq"><b id="pmMbFreq">-- MHz</b>FCLK0 实测</div>
@@ -1773,17 +1773,17 @@ footer .fstats b{color:var(--fg)}
                 <div class="pm-big">
                   <div class="pm-pct"><span id="pmMbUtil">--</span><small>%</small></div>
                 </div>
-                <div class="pm-desc" id="pmMbDesc">任务占用率（忙周期 / 总周期）</div>
+                <div class="pm-desc" id="pmMbDesc">VPU 在线（per-tile 流式后处理，无占用率计数）</div>
                 <div class="pm-track"><div class="pm-fill" id="pmMbFill"></div></div>
                 <div class="pm-kv">
-                  <div><span>心跳速率</span><b id="pmMbHb">--</b></div>
-                  <div><span>当前层 / 队列尾</span><b id="pmMbProg">--</b></div>
+                  <div><span>VPU 标识</span><b id="pmMbHb">--</b></div>
+                  <div><span>VPU ID</span><b id="pmMbProg">--</b></div>
                   <div><span>队列头 / 尾</span><b id="pmMbQueue">--</b></div>
                   <div><span>完成作业</span><b id="pmMbJobs">--</b></div>
                   <div><span>累计忙周期</span><b id="pmMbBusy">--</b></div>
                   <div><span>累计总周期</span><b id="pmMbTotal">--</b></div>
                   <div><span>ACK</span><b id="pmMbAck">--</b></div>
-                  <div><span>Mailbox 状态字</span><b id="pmMbMst">--</b></div>
+                  <div><span>状态字</span><b id="pmMbMst">--</b></div>
                 </div>
               </div>
               <div class="pm-card sys" id="pmSysCard">
@@ -1817,7 +1817,7 @@ footer .fstats b{color:var(--fg)}
             <div class="pm-chart-wrap">
               <div class="pm-chart-head">
                 <span>利用率历史 · 最近 60 秒</span>
-                <span class="pm-legend"><span><i></i>NPU</span><span><i class="g"></i>MicroBlaze</span><span><i class="o"></i>CPU</span></span>
+                <span class="pm-legend"><span><i></i>NPU</span><span><i class="g"></i>VPU</span><span><i class="o"></i>CPU</span></span>
               </div>
               <canvas id="pmChart" class="pm-canvas"></canvas>
             </div>
@@ -2278,7 +2278,7 @@ var EN = {
   '平台实时遥测':'Live platform telemetry', '在线':'Online', '离线':'Offline', '不可用':'Unavailable',
   '等待数据':'Waiting for data', '等待数据…':'Waiting for data…', '刷新':'Refresh',
   'NPU 利用率':'NPU usage', '有效算力':'Effective compute', 'XADC 温度':'XADC temperature',
-  'PS CPU':'PS CPU', 'MicroBlaze':'MicroBlaze', '板卡运行':'Board uptime',
+  'PS CPU':'PS CPU', 'VPU':'VPU', '板卡运行':'Board uptime',
   '公网遥测历史 · 最近 20 分钟（约每 10 秒上报）':'Public telemetry history · last 20 min (≈10 s interval)',
   'SSH 地址':'SSH host', '端口':'Port', '用户':'User', '密码':'Password',
   '选择设备':'Choose device', '串口设备':'Serial device', '波特率':'Baud rate',
@@ -2437,7 +2437,7 @@ Object.assign(EN, {
   '上次运行': 'Last run',
   '权重缓存': 'W cache',
   '累计 MAC 操作': 'MAC ops',
-  'MicroBlaze · 协处理器': 'MicroBlaze · Coprocessor',
+  'VPU · 协处理器': 'VPU · Coprocessor',
   '心跳速率': 'Heartbeat',
   '当前层 / 队列尾': 'Layer / tail',
   '队列头 / 尾': 'Head / tail',
@@ -2494,10 +2494,10 @@ Object.assign(EN, {
     'Legacy V4.2: single-GEMM instantaneous MAC/run-cycle ratio (not continuous)',
   '忙周期计数不可用（V4.2 无 0x140 计数器）':
     'Busy-cycle counter unavailable (no 0x140 counter on V4.2)',
-  'MicroBlaze 离线（占用率按 0% 计入曲线）':
-    'MicroBlaze offline (utilization plotted as 0%)',
-  'MicroBlaze 固件未加载（mailbox magic 不匹配）':
-    'MicroBlaze firmware not loaded (mailbox magic mismatch)',
+  'VPU 离线（占用率按 0% 计入曲线）':
+    'VPU offline (utilization plotted as 0%)',
+  'VPU 固件未加载（mailbox magic 不匹配）':
+    'VPU firmware not loaded (mailbox magic mismatch)',
   '已连接 · 等待 shell': 'Connected · waiting for shell',
   '已连接 · 等待数据': 'Connected · waiting for data',
   '已连接 · 上传中': 'Connected · uploading',
@@ -2510,8 +2510,8 @@ Object.assign(EN, {
   'USB 串口已断开。': 'USB serial disconnected.',
   '已断开串口。': 'Serial disconnected.',
   ' · V4.2 旧位流': ' · V4.2 legacy bitstream',
-  '当前用户不是 root：仅显示系统与温度数据；NPU/MicroBlaze 需要 root 权限。':
-    'Current user is not root: only system and temperature data is shown; NPU/MicroBlaze need root.'
+  '当前用户不是 root：仅显示系统与温度数据；NPU/VPU 需要 root 权限。':
+    'Current user is not root: only system and temperature data is shown; NPU/VPU need root.'
 });
 function tr(msg){
   if(LANG !== 'en') return msg;
@@ -7633,7 +7633,7 @@ function tpUpdate(data){
   var temp = (latest.temp !== null && latest.temp !== undefined && isFinite(Number(latest.temp))) ? Number(latest.temp) : null;
   var cpu = Math.max(0, Math.min(100, Number(latest.cpu) || 0));
   var mem = Math.max(0, Math.min(100, Number(latest.mem) || 0));
-  var mb = Number(latest.mo) ? Math.max(0, Math.min(100, Number(latest.mu) || 0)) : null;
+  var mb = Number(latest.mo) ? Number(latest.mu) : null;
   tpSet('tpNu', nu.toFixed(1));
   tpSet('tpPl', '频率 ' + pl.toFixed(2) + ' MHz');
   tpSet('tpTo', to.toFixed(3));
@@ -7641,11 +7641,10 @@ function tpUpdate(data){
   tpSet('tpTempSub', temp === null ? '等待数据' : (temp >= 95 ? '过热' : (temp >= 80 ? '偏热' : '正常')));
   tpSet('tpCpu', cpu.toFixed(1));
   tpSet('tpMem', mem.toFixed(1) + '%');
-  tpSet('tpMb', mb === null ? '--' : mb.toFixed(1));
+  tpSet('tpMb', mb !== null && mb >= 0 && isFinite(mb) ? Math.max(0, Math.min(100, mb)).toFixed(1) : '--');
   var mbSt = '离线';
   if(Number(latest.mo)){
-    mbSt = (Number(latest.mst) & 2) ? '错误' : ((Number(latest.mst) & 1) ? '运行中' : '就绪');
-    mbSt += ' · 心跳 ' + (Number(latest.mh) || 0).toFixed(0) + '/s';
+    mbSt = '在线 · 0x' + ('00000000' + (Number(latest.mprog) || 0).toString(16)).slice(-8);
   }
   tpSet('tpMbSub', mbSt);
   tpSet('tpUp', tpUptime(latest.up));
@@ -8066,28 +8065,22 @@ function pmApply(d){
   pmSet('pmNpuOp', pmFmt(d.op));
 
   var mo = !!d.mo;
-  var mu = Number(d.mu);
-  var mbOn = mo && (d.mst & 1);
-  var mbBad = mo && (d.mst & 2);
+  var vpuId = Number(d.mprog) || 0;
   var msEl = $('pmMbState');
-  msEl.textContent = tr(!mo ? '离线' : (mbBad ? '错误' : (mbOn ? '运行中' : '就绪')));
-  msEl.classList.toggle('is-on', mo && !mbBad);
-  msEl.classList.toggle('is-bad', !!mbBad);
-  pmSet('pmMbFreq', (leg || (Number(d.mf) || 0) <= 0) ? '-- MHz' : (Number(d.mf) || 0).toFixed(2) + ' MHz');
-  /* 离线 / 计数不可用时按 0 继续上报，统计栏不空白、曲线不断线 */
-  var mbHasUtil = mo && mu >= 0 && isFinite(mu);
-  var mbVal = mbHasUtil ? pmClamp(mu, 0, 100) : 0;
-  pmSet('pmMbUtil', mbVal.toFixed(1));
-  $('pmMbFill').style.width = mbVal.toFixed(1) + '%';
-  pmSet('pmMbDesc', tr(!mo ? 'MicroBlaze 离线（占用率按 0% 计入曲线）' :
-        (mbHasUtil ? '任务占用率（忙周期 / 总周期）' : '忙周期计数不可用（V4.2 无 0x140 计数器）')));
-  pmSet('pmMbHb', mo ? (Number(d.mh) || 0).toFixed(0) + ' /s' : '0 /s');
-  pmSet('pmMbProg', mo ? pmFmt(d.mprog) + ' / ' + pmFmt(d.mtail) : '0 / 0');
-  pmSet('pmMbQueue', mo ? pmFmt(d.mhead) + ' / ' + pmFmt(d.mtail) : '0 / 0');
-  pmSet('pmMbJobs', mo ? pmFmt(d.mjobs) : '0');
-  pmSet('pmMbBusy', mo ? pmFmt(d.mbcy) : '0');
-  pmSet('pmMbTotal', mo ? pmFmt(d.mtcy) : '0');
-  pmSet('pmMbAck', mo ? pmHex(d.mack) : '0x00000000');
+  msEl.textContent = tr(!mo ? '离线' : '在线');
+  msEl.classList.toggle('is-on', mo);
+  msEl.classList.toggle('is-bad', false);
+  pmSet('pmMbFreq', '200 MHz');
+  pmSet('pmMbUtil', mo ? '--' : '0');
+  $('pmMbFill').style.width = '0%';
+  pmSet('pmMbDesc', tr(mo ? 'VPU 在线（per-tile 流式后处理，无占用率计数）' : 'VPU 离线'));
+  pmSet('pmMbHb', mo ? 'VPU ID' : '--');
+  pmSet('pmMbProg', mo ? pmHex(vpuId) : '--');
+  pmSet('pmMbQueue', '--');
+  pmSet('pmMbJobs', '--');
+  pmSet('pmMbBusy', '--');
+  pmSet('pmMbTotal', '--');
+  pmSet('pmMbAck', '--');
   pmSet('pmMbMst', mo ? pmHex(d.mst) : '0x00000000');
 
   var cpu = pmClamp(d.cpu, 0, 100);
@@ -8120,7 +8113,7 @@ function pmApply(d){
   var now = new Date(), p = function(n){ return (n < 10 ? '0' : '') + n; };
   pmSet('pmSub', '0.5 s · ' + p(now.getHours()) + ':' + p(now.getMinutes()) + ':' + p(now.getSeconds()) + tr(leg ? ' · V4.2 旧位流' : ''));
   if(Number(d.hw) === 0){
-    pmHint(tr('当前用户不是 root：仅显示系统与温度数据；NPU/MicroBlaze 需要 root 权限。'), true);
+    pmHint(tr('当前用户不是 root：仅显示系统与温度数据；NPU/VPU 需要 root 权限。'), true);
   }else if(PM.hint) pmHint('');
 }
 
