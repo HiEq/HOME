@@ -1,14 +1,14 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""HiEQ edge traffic-risk monitor: website summary -> INT8 model on NPU array + MB -> TF.
+"""HiEQ edge traffic-risk monitor: website summary -> INT8 model on NPU2 array -> TF.
 
 Every EDGE_POLL_SECONDS (default 60 s):
   1. Pull /api/edge/summary (Bearer TELEMETRY_TOKEN) from the site; merge the
      per-minute counters into a 60-minute rolling window in RAM.
   2. Build the fixed 48-feature vector (website views/bots/presence/telemetry
      plus local SSH-failure/TCP counts) with risk_features.py.
-  3. Run hieq_edge_infer (INT8 48->48->4 MLP on the NPU array, scheduled via
-     the MicroBlaze v4 mailbox; weights resident in W cache).
+  3. Run hieq_edge_infer (INT8 48->48->4 MLP on the P2 NPU2 32x64 array via
+     HDMA/descriptors; PS performs the tiny per-channel requant + ReLU).
   4. Append one compact JSON result line to RAM and flush completed lines to
      /mnt/tf/hieq-edge/traffic-YYYYMMDD.jsonl only every EDGE_FLUSH_SECONDS
      (default 1200 s) so the TF card is not written often.
@@ -301,11 +301,10 @@ def infer_record(end_bucket, raw, features):
         rec['logits'] = logits
         if conf is not None:
             rec['conf'] = round(conf, 3)
-        hw = inf.get('hw') if isinstance(inf.get('hw'), dict) else None
         rec['hw'] = {
             'ms': inf.get('ms'),
             'npu': inf.get('npu'),
-            'mb': inf.get('mb'),
+            'dma': inf.get('dma'),
             'hh': inf.get('hh'),
         }
     except Exception as e:

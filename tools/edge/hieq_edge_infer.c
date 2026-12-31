@@ -1,17 +1,18 @@
-/* hieq_edge_infer.c -- INT8 traffic-risk MLP on the V4.3 NPU array + MicroBlaze.
+/* hieq_edge_infer_p2.c -- INT8 traffic-risk MLP on the P2 NPU2 (32x64).
  *
- * Run on the board (needs /dev/mem, i.e. root):
- *   printf '<48 raw int8 feature bytes>' | ./hieq_edge_infer risk_model.bin
+ * Drop-in replacement for the old V4.3 hieq_edge_infer helper:
+ *   printf '<48 raw int8 feature bytes>' | ./hieq_edge_infer_p2 risk_model.bin
+ *   ./hieq_edge_infer_p2 --status
  *
- * Pipeline (all orchestration goes through the QSPI-baked MB v4 mailbox):
- *   PS writes W1/W2 into the NPU W cache and the 48-byte input row into A page 0.
- *   Doorbell 1: MB programs per-channel requant table (mode=0 staging), runs
- *               HOST_GEMM K=48 on A page 0, NPU outputs int8 hidden (ReLU).
- *   PS reads hidden[48] from C and loads it into A page 1.
- *   Doorbell 2: MB sets QCTRL=0 and runs HOST_GEMM K=48 on A page 1 with W2,
- *               NPU outputs raw int32 logits (4 classes padded to 48 cols).
- * Prints one JSON line with pred/logits/NPU perf counters/MB jobs+ACK.
+ * Model: 48 -> 48 (ReLU, per-channel requant) -> 4 classes (padded to 64 cols).
+ * P2 NPU2 is a 32x64 INT8 GEMM array fed by 64-byte descriptors + HDMA; the
+ * old MicroBlaze mailbox and V4.3 hardware requant are not used.  Both layers
+ * use one descriptor each (M=32, N=64, K=48); the small integer requant and
+ * ReLU are done on the PS host exactly matching train_risk_model.py.
  */
+#define _GNU_SOURCE
+#include "qwen3_common.h"
+
 #include <fcntl.h>
 #include <stdint.h>
 #include <stdio.h>
@@ -21,65 +22,42 @@
 #include <time.h>
 #include <unistd.h>
 
-#define NPU_BASE 0x43C00000UL
-#define MBX_BASE 0x43C10000UL
-#define SLCR_BASE 0xF8000000UL
 #define DEFAULT_MODEL "/home/hieq/hieq-edge/risk_model.bin"
-#define NPU_ID_EXPECT 0x4E505531u
-#define MB_MAGIC 0x4D420003u
+#define NPU_ID_EXPECT 0x4E505532u
+#define VPU_ID_EXPECT 0x56505531u
+#define DMA_ID_EXPECT 0x48444D41u
 #define MODEL_MAGIC 0x48454731u
 #define MODEL_VER 1u
 #define QSH 22
 #define K_DIM 48
 #define HIDDEN 48
 #define CLASSES 4
+#define NPU_BASE 0x43C20000u
+#define DMA_BASE 0x43C30000u
 
-/* NPU registers */
-#define R_ID 0x000u
-#define R_STATUS 0x008u
-#define R_QCTRL 0x038u
-#define R_CPOST 0x060u
-#define R_W_CACHE 0x064u
-#define R_W_BASE 0x05Cu
-#define R_A_BANK 0x100u
-#define R_A_WOFF 0x104u
-#define R_A_LO 0x108u
-#define R_A_HI 0x10Cu
-#define R_A_PAGE 0x110u
-#define R_W_K 0x114u
-#define R_W_OFF 0x118u
-#define R_W_LO 0x11Cu
-#define R_W_HI 0x120u
-#define R_C_OFF 0x124u
-#define R_C_AUTO 0x12Cu
-#define R_PERF_CYCLE 0x140u
-#define R_PERF_MAC 0x144u
-#define R_PERF_OP_LO 0x148u
-#define R_PERF_OP_HI 0x14Cu
+#define PL_A     0x28020000u
+#define PL_W     0x28100000u
+#define PL_C     0x28400000u
 
-/* MB mailbox words */
-#define MBX_DOORBELL 0u
-#define MBX_ACK 1u
-#define MBX_STATUS 10u
-#define MBX_JOBS 13u
-#define MBX_LAYERS 14u
-#define MBX_MAGIC_W 6u
-#define MBX_HEAD 8u
-#define MBX_TAIL 9u
-#define MBX_DESC_BASE 16u
-#define MBX_LAYER_TBL 912u
-#define MBX_QTBL_STAGE 928u
-#define DBT_RUN 0x00010001u
+/* Device layer from the current Qwen3 runtime (sw/qwen3_core_opt5.c). */
+int  q3_dev_open(void *dev);
+int  q3_pl_write(void *dev, uint32_t pl_addr, const void *src, uint32_t len);
+int  q3_pl_read(void *dev, uint32_t pl_addr, void *dst, uint32_t len);
+int  q3_npu_run_desc(void *dev, const void *desc, double timeout_s);
+void q3_make_gemm_desc(void *desc, uint32_t tag, uint32_t m_pad, uint32_t k_pad,
+                       uint32_t a_addr, uint32_t w_addr, uint32_t c_addr);
 
-static volatile uint32_t *npu;
-static volatile uint32_t *mbx;
-static volatile uint32_t *slcr;
+struct model {
+    int32_t mul1[HIDDEN];
+    int32_t add1[HIDDEN];
+    int8_t w1[K_DIM * HIDDEN];
+    int8_t w2[HIDDEN * 48];
+};
 
-static inline uint32_t nrd(uint32_t off) { return npu[off / 4]; }
-static inline void nwr(uint32_t off, uint32_t v) { npu[off / 4] = v; }
-static inline uint32_t mrd(unsigned i) { return mbx[i]; }
-static inline void mwr(unsigned i, uint32_t v) { mbx[i] = v; }
-static inline void barrier(void) { __sync_synchronize(); }
+struct hwreg {
+    volatile uint32_t *npu;
+    volatile uint32_t *dma;
+};
 
 static double now_ms(void)
 {
@@ -99,23 +77,54 @@ static int32_t i32_le(const uint8_t *p)
     return (int32_t)u32_le(p);
 }
 
-static uint64_t perf_op(void)
+static uint32_t fnv1a32(const uint8_t *p, size_t n)
 {
-    uint32_t h0, h1, l;
-    do {
-        h0 = nrd(R_PERF_OP_HI);
-        l = nrd(R_PERF_OP_LO);
-        h1 = nrd(R_PERF_OP_HI);
-    } while (h0 != h1);
-    return ((uint64_t)h1 << 32) | (uint64_t)l;
+    uint32_t h = 2166136261u;
+    for (size_t i = 0; i < n; i++) {
+        h ^= p[i];
+        h *= 16777619u;
+    }
+    return h;
 }
 
-struct model {
-    int32_t mul1[HIDDEN];
-    int32_t add1[HIDDEN];
-    int8_t w1[K_DIM * HIDDEN];
-    int8_t w2[HIDDEN * 48];
-};
+static int map_hw(struct hwreg *h, int *out_fd)
+{
+    int fd = open("/dev/mem", O_RDWR | O_SYNC);
+    if (fd < 0)
+        return -1;
+    h->npu = (volatile uint32_t *)mmap(NULL, 4096, PROT_READ | PROT_WRITE,
+                                       MAP_SHARED, fd, NPU_BASE);
+    h->dma = (volatile uint32_t *)mmap(NULL, 4096, PROT_READ | PROT_WRITE,
+                                       MAP_SHARED, fd, DMA_BASE);
+    if (h->npu == MAP_FAILED || h->dma == MAP_FAILED) {
+        close(fd);
+        return -2;
+    }
+    *out_fd = fd;
+    return 0;
+}
+
+static int print_status(void)
+{
+    struct hwreg h;
+    int fd = -1;
+    if (map_hw(&h, &fd) != 0) {
+        printf("{\"ok\":false,\"error\":\"mmap NPU/DMA failed\"}\n");
+        return 1;
+    }
+    uint32_t npu_id = h.npu[0x000 / 4];
+    uint32_t st = h.npu[0x00C / 4];
+    uint32_t err = h.npu[0x018 / 4];
+    uint32_t vid = h.npu[0x800 / 4];
+    uint32_t vst = h.npu[0x808 / 4];
+    uint32_t did = h.dma[0x000 / 4];
+    uint32_t dgs = h.dma[0x00C / 4];
+    printf("{\"ok\":true,\"npu_id\":%u,\"vpu_id\":%u,\"status\":%u,\"err\":%u,"
+           "\"vpu_status\":%u,\"dma_id\":%u,\"dma_gstatus\":%u}\n",
+           npu_id, vid, st, err, vst, did, dgs);
+    close(fd);
+    return 0;
+}
 
 static int load_model(const char *path, struct model *m, char *err, size_t errlen)
 {
@@ -160,141 +169,42 @@ static int load_model(const char *path, struct model *m, char *err, size_t errle
     return 0;
 }
 
-static void load_wcache(const int8_t *w, uint32_t ksteps, uint32_t base)
+/* One 48x48 -> 64-column NPU2 GEMM: A row0 [48] int8, W [48][48] int8 padded
+ * to 64 columns.  Returns row0 first 48 raw int32 accumulators. */
+static int npu_gemm_48(void *dev, const struct hwreg *hw,
+                       const int8_t *a48, const int8_t *w48,
+                       int32_t *out48, uint32_t *cyc_out, double *ms_out)
 {
-    nwr(R_W_BASE, base);
-    nwr(R_W_K, 0);
-    nwr(R_W_OFF, 0);
-    for (uint32_t k = 0; k < ksteps; k++) {
-        const uint8_t *row = (const uint8_t *)(w + (size_t)k * 48u);
-        for (int j = 0; j < 6; j++) {
-            uint64_t v = 0;
-            for (int b = 0; b < 8; b++)
-                v |= (uint64_t)row[j * 8 + b] << (8 * b);
-            nwr(R_W_LO, (uint32_t)v);
-            nwr(R_W_HI, (uint32_t)(v >> 32));
-        }
-    }
-    barrier();
-}
+    static int8_t a_tile[16384];
+    static int8_t w_tile[K_DIM * 64];
+    memset(a_tile, 0, sizeof(a_tile));
+    /* P2 A tile: 32 rows x K, beat = 4 rows x 8 k-bytes.  Row 0 lane 0. */
+    for (int j = 0; j < K_DIM / 8; j++)
+        memcpy(a_tile + (size_t)j * 256u, a48 + j * 8, 8);
+    memset(w_tile, 0, sizeof(w_tile));
+    for (int k = 0; k < K_DIM; k++)
+        for (int n = 0; n < HIDDEN; n++)
+            w_tile[k * 64 + n] = w48[k * HIDDEN + n];
 
-static void load_a_row(uint32_t page, const int8_t *vec)
-{
-    nwr(R_A_BANK, 0);
-    nwr(R_A_PAGE, page);
-    nwr(R_A_WOFF, 0);
-    for (uint32_t woff = 0; woff < K_DIM / 8; woff++) {
-        uint64_t v = 0;
-        for (int b = 0; b < 8; b++)
-            v |= (uint64_t)(uint8_t)vec[woff * 8 + b] << (8 * b);
-        nwr(R_A_LO, (uint32_t)v);
-        nwr(R_A_HI, (uint32_t)(v >> 32));
-    }
-    barrier();
-}
+    int rc = q3_pl_write(dev, PL_A, a_tile, (uint32_t)sizeof(a_tile));
+    if (!rc) rc = q3_pl_write(dev, PL_W, w_tile, (uint32_t)sizeof(w_tile));
+    if (rc) return rc;
 
-static void set_desc(unsigned idx, uint32_t d0, uint32_t d1, uint32_t d2,
-                     uint32_t d3, uint32_t d4, uint32_t d5, uint32_t d6,
-                     uint32_t d7)
-{
-    unsigned base = MBX_DESC_BASE + 8u * idx;
-    mwr(base + 0, d0);
-    mwr(base + 1, d1);
-    mwr(base + 2, d2);
-    mwr(base + 3, d3);
-    mwr(base + 4, d4);
-    mwr(base + 5, d5);
-    mwr(base + 6, d6);
-    mwr(base + 7, d7);
-}
-
-/* Ring one doorbell for a 2-descriptor layer (0=SET_QTBL, 1=HOST_GEMM). */
-static int mb_run_layer(uint32_t layer_id, uint32_t *ack_out,
-                        uint32_t *status_out, uint32_t *jobs_out)
-{
-    for (int i = 0; i < 2000; i++) {
-        if (mrd(MBX_DOORBELL) == 0u) break;
-        usleep(100);
-    }
-    uint32_t j0 = mrd(MBX_JOBS);
-    mwr(MBX_LAYER_TBL, (0u) | (2u << 8) | ((layer_id & 0xFFFFu) << 16));
-    mwr(MBX_LAYERS, 1u);
-    mwr(MBX_TAIL, 2u);
-    mwr(MBX_HEAD, 0u);
-    mwr(MBX_ACK, 0u);
-    mwr(MBX_STATUS, 0u);
-    barrier();
-    mwr(MBX_DOORBELL, DBT_RUN);
-    barrier();
+    q3_desc_t desc;
+    q3_make_gemm_desc(&desc, 0x3000u, 32u, K_DIM, PL_A, PL_W, PL_C);
+    uint32_t c0 = hw->npu[0x030 / 4];
     double t0 = now_ms();
-    for (;;) {
-        uint32_t cmd = mrd(MBX_DOORBELL);
-        uint32_t st = mrd(MBX_STATUS);
-        uint32_t jobs = mrd(MBX_JOBS);
-        if (cmd == 0u && jobs != j0) {
-            *ack_out = mrd(MBX_ACK);
-            *status_out = st;
-            *jobs_out = jobs;
-            return 0;
-        }
-        if (now_ms() - t0 > 3000.0) {
-            *ack_out = mrd(MBX_ACK);
-            *status_out = st;
-            *jobs_out = jobs;
-            return -2;
-        }
-        usleep(100);
-    }
-}
+    rc = q3_npu_run_desc(dev, &desc, 5.0);
+    double t1 = now_ms();
+    if (rc) return rc;
+    uint32_t c1 = hw->npu[0x030 / 4];
 
-static uint32_t fnv1a32(const uint8_t *p, size_t n)
-{
-    uint32_t h = 2166136261u;
-    for (size_t i = 0; i < n; i++) {
-        h ^= p[i];
-        h *= 16777619u;
-    }
-    return h;
-}
-
-static int map_devmem(void)
-{
-    int fd = open("/dev/mem", O_RDWR | O_SYNC);
-    if (fd < 0) return -1;
-    npu = (volatile uint32_t *)mmap(NULL, 4096, PROT_READ | PROT_WRITE, MAP_SHARED, fd, NPU_BASE);
-    mbx = (volatile uint32_t *)mmap(NULL, 4096, PROT_READ | PROT_WRITE, MAP_SHARED, fd, MBX_BASE);
-    slcr = (volatile uint32_t *)mmap(NULL, 4096, PROT_READ | PROT_WRITE, MAP_SHARED, fd, SLCR_BASE);
-    close(fd);
-    if (npu == MAP_FAILED || mbx == MAP_FAILED || slcr == MAP_FAILED) return -2;
-    return 0;
-}
-
-/* Raw NPU/MB/SLCR snapshot for the hieq telemetry agent (setuid helper). */
-static int print_status(void)
-{
-    if (map_devmem() != 0) {
-        printf("{\"ok\":false,\"error\":\"mmap NPU/MBX/SLCR failed\"}\n");
-        return 1;
-    }
-    printf("{\"ok\":true,"
-           "\"npu\":{\"id\":%u,\"status\":%u,\"k\":%u,\"kstep\":%u,\"stall\":%u,"
-           "\"run\":%u,\"wc\":%u,\"perf_cycle\":%u,\"perf_mac\":%u,"
-           "\"perf_op_lo\":%u,\"perf_op_hi\":%u,\"legacy_cyc\":%u,"
-           "\"legacy_mac\":%u,\"legacy_op_lo\":%u,\"legacy_op_hi\":%u},"
-           "\"mb\":{\"ack\":%u,\"hb\":%u,\"tel\":%u,\"prog\":%u,\"last\":%u,"
-           "\"magic\":%u,\"npuid\":%u,\"head\":%u,\"tail\":%u,\"status\":%u,"
-           "\"busy\":%u,\"total\":%u,\"jobs\":%u,\"layers\":%u,\"mon\":%u},"
-           "\"slcr\":{\"f0\":%u,\"f1\":%u,\"thr1\":%u,\"pll\":%u,\"iopll\":%u}}\n",
-           nrd(R_ID), nrd(0x008u), nrd(0x00Cu), nrd(0x014u), nrd(0x018u),
-           nrd(0x034u), nrd(0x064u), nrd(R_PERF_CYCLE), nrd(R_PERF_MAC),
-           nrd(R_PERF_OP_LO), nrd(R_PERF_OP_HI), nrd(0x028u), nrd(0x024u),
-           nrd(0x01Cu), nrd(0x020u),
-           mrd(1u), mrd(2u), mrd(3u), mrd(4u), mrd(5u), mrd(6u), mrd(7u),
-           mrd(8u), mrd(9u), mrd(10u), mrd(11u), mrd(12u), mrd(13u),
-           mrd(14u), mrd(15u),
-           slcr[0x170u / 4], slcr[0x180u / 4], slcr[0x188u / 4],
-           slcr[0x10Cu / 4], slcr[0x108u / 4]);
-    fflush(stdout);
+    int32_t row0[64];
+    rc = q3_pl_read(dev, PL_C, row0, (uint32_t)sizeof(row0));
+    if (rc) return rc;
+    for (int n = 0; n < HIDDEN; n++) out48[n] = row0[n];
+    if (cyc_out) *cyc_out = c1;   /* stat_cycles = last job cycles */
+    if (ms_out) *ms_out = t1 - t0;
     return 0;
 }
 
@@ -314,124 +224,93 @@ int main(int argc, char **argv)
     if (!m) { printf("{\"ok\":false,\"error\":\"oom\"}\n"); return 1; }
     if (load_model(model_path, m, err, sizeof(err)) != 0) {
         printf("{\"ok\":false,\"error\":\"%s\"}\n", err);
+        free(m);
         return 1;
     }
 
     int8_t x[K_DIM];
-    size_t got = fread(x, 1, K_DIM, stdin);
-    if (got != K_DIM) {
+    if (fread(x, 1, K_DIM, stdin) != K_DIM) {
         printf("{\"ok\":false,\"error\":\"need 48 input bytes\"}\n");
+        free(m);
         return 1;
     }
 
-    if (map_devmem() != 0) {
-        printf("{\"ok\":false,\"error\":\"mmap NPU/MBX/SLCR failed\"}\n");
+    struct hwreg hw;
+    int fd = -1;
+    if (map_hw(&hw, &fd) != 0) {
+        printf("{\"ok\":false,\"error\":\"mmap NPU/DMA failed\"}\n");
+        free(m);
         return 1;
     }
-    uint32_t npu_id = nrd(R_ID);
+    uint32_t npu_id = hw.npu[0x000 / 4];
     if (npu_id != NPU_ID_EXPECT) {
         printf("{\"ok\":false,\"error\":\"npu id 0x%08x\"}\n", npu_id);
+        close(fd); free(m);
         return 1;
     }
-    uint32_t mb_magic = mrd(MBX_MAGIC_W);
-    if (mb_magic != MB_MAGIC) {
-        printf("{\"ok\":false,\"error\":\"mb magic 0x%08x\"}\n", mb_magic);
+    void *dev = calloc(1, 4096);
+    if (!dev || q3_dev_open(dev) != 0) {
+        printf("{\"ok\":false,\"error\":\"open NPU device layer failed\"}\n");
+        close(fd); free(dev); free(m);
         return 1;
-    }
-    for (int i = 0; i < 5000; i++) {
-        if ((nrd(R_STATUS) & 1u) == 0u) break;
-        usleep(100);
     }
 
     double t0 = now_ms();
-
-    /* PS preload: W1 at step 0 (48 steps), W2 at step 48 (48 steps). */
-    load_wcache(m->w1, K_DIM, 0u);
-    load_wcache(m->w2, HIDDEN, K_DIM);
-
-    /* Input row -> A page 0. */
-    load_a_row(0u, x);
-
-    /* Descriptor set 0..1: SET_QTBL(mode=0 per-channel) + HOST_GEMM(page0,wbase0). */
-    for (unsigned n = 0; n < HIDDEN; n++) {
-        mwr(MBX_QTBL_STAGE + 2u * n, (uint32_t)m->mul1[n]);
-        mwr(MBX_QTBL_STAGE + 2u * n + 1u, (uint32_t)m->add1[n]);
-    }
-    set_desc(0, 3u, 3u, 0u, 0u /* copy staging */, 0u, 0u, 0u, 0u);
-    set_desc(1, 4u, 0u, 0u, K_DIM, 0u, 0u, 0u, 0u);
-    barrier();
-
-    uint64_t cyc0 = nrd(R_PERF_CYCLE);
-    uint32_t mac0 = nrd(R_PERF_MAC);
-    uint64_t op0 = perf_op();
-    uint32_t jobs_before = mrd(MBX_JOBS);
-
-    uint32_t ack = 0, st = 0, jobs = 0;
-    int rc = mb_run_layer(0u, &ack, &st, &jobs);
-    if (rc != 0 || st != 5u || ack != 0x600D0000u) {
-        printf("{\"ok\":false,\"error\":\"mb layer0 rc=%d st=0x%08x ack=0x%08x\"}\n",
-               rc, st, ack);
+    int32_t acc1[HIDDEN];
+    uint32_t cyc1 = 0, cyc2 = 0;
+    double ms1 = 0.0, ms2 = 0.0;
+    int rc = npu_gemm_48(dev, &hw, x, m->w1, acc1, &cyc1, &ms1);
+    if (rc) {
+        printf("{\"ok\":false,\"error\":\"layer0 gemm rc=%d\"}\n", rc);
+        close(fd); free(dev); free(m);
         return 1;
     }
-
-    /* Read hidden int8 (ReLU requant output) from row 0, columns 0..47. */
-    int8_t h[HIDDEN];
-    nwr(R_C_OFF, 0u);
-    barrier();
-    for (int n = 0; n < HIDDEN; n++) {
-        int32_t v = (int32_t)nrd(R_C_AUTO);
+    /* Exact PS requant + ReLU matching train_risk_model.hw_forward_np. */
+    int8_t hid[HIDDEN];
+    for (int i = 0; i < HIDDEN; i++) {
+        int64_t v = ((int64_t)acc1[i] * (int64_t)m->mul1[i] +
+                     (int64_t)m->add1[i] + (1ll << (QSH - 1)));
+        v >>= QSH;
         if (v < -128) v = -128;
         if (v > 127) v = 127;
-        h[n] = (int8_t)v;
+        if (v < 0) v = 0;
+        hid[i] = (int8_t)v;
     }
 
-    /* Hidden row -> A page 1. */
-    load_a_row(1u, h);
-
-    /* Descriptor set: SET_QTBL(qctrl=0 scalar zeros) + HOST_GEMM(page1,wbase48). */
-    set_desc(0, 3u, 0u, 0u, 1u /* scalar */, 0u, 0u, 0u, 0u);
-    set_desc(1, 4u, 0u, 0u, K_DIM, 1u, HIDDEN, 0u, 0u);
-    barrier();
-
-    rc = mb_run_layer(1u, &ack, &st, &jobs);
-    if (rc != 0 || st != 5u || ack != 0x600D0001u) {
-        printf("{\"ok\":false,\"error\":\"mb layer1 rc=%d st=0x%08x ack=0x%08x jobs=%u\"}\n",
-               rc, st, ack, jobs);
+    int32_t logits64[HIDDEN];
+    rc = npu_gemm_48(dev, &hw, hid, m->w2, logits64, &cyc2, &ms2);
+    if (rc) {
+        printf("{\"ok\":false,\"error\":\"layer1 gemm rc=%d\"}\n", rc);
+        close(fd); free(dev); free(m);
         return 1;
     }
-
-    /* Read raw int32 logits from row 0, columns 0..3. */
     int32_t logits[CLASSES];
-    nwr(R_C_OFF, 0u);
-    barrier();
-    for (int c = 0; c < CLASSES; c++)
-        logits[c] = (int32_t)nrd(R_C_AUTO);
-
-    uint64_t cyc1 = nrd(R_PERF_CYCLE);
-    uint32_t mac1 = nrd(R_PERF_MAC);
-    uint64_t op1 = perf_op();
+    for (int c = 0; c < CLASSES; c++) logits[c] = logits64[c];
     double ms = now_ms() - t0;
 
     int pred = 0;
     for (int c = 1; c < CLASSES; c++)
         if (logits[c] > logits[pred]) pred = c;
-    uint32_t hh = fnv1a32((const uint8_t *)h, HIDDEN);
+    uint32_t hh = fnv1a32((const uint8_t *)hid, HIDDEN);
+    uint32_t did = hw.dma[0x000 / 4];
+    uint32_t dgs = hw.dma[0x00C / 4];
 
     printf("{\"ok\":true,\"pred\":%d,\"logits\":[%d,%d,%d,%d],\"hh\":\"%08x\","
-           "\"ms\":%.2f,\"npu\":{\"cyc\":%llu,\"mac\":%llu,\"op\":%llu},"
-           "\"mb\":{\"jobs\":%u,\"new\":%u,\"ack\":\"0x%08x\",\"st\":%u}",
+           "\"ms\":%.2f,"
+           "\"npu\":{\"cyc\":%u,\"mac\":0,\"op\":0,\"freq\":200,\"ms\":[%.3f,%.3f]},"
+           "\"dma\":{\"id\":%u,\"gstatus\":%u}",
            pred, logits[0], logits[1], logits[2], logits[3], hh, ms,
-           (unsigned long long)(cyc1 - cyc0),
-           (unsigned long long)(mac1 - mac0),
-           (unsigned long long)(op1 - op0),
-           jobs, jobs - jobs_before, ack, st);
+           (unsigned)(cyc1 + cyc2), ms1, ms2, did, dgs);
     if (verbose) {
         printf(",\"hidden\":[");
-        for (int n = 0; n < HIDDEN; n++) printf("%s%d", n ? "," : "", (int)h[n]);
+        for (int n = 0; n < HIDDEN; n++)
+            printf("%s%d", n ? "," : "", (int)hid[n]);
         printf("]");
     }
     printf("}\n");
     fflush(stdout);
     free(m);
+    free(dev);
+    close(fd);
     return 0;
 }

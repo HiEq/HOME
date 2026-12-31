@@ -226,9 +226,11 @@ def snap():
             "err": int(obj.get("err") or 0), "jobs": 0,
             "cyc": 0, "feed": 0, "ab": 0, "wb": 0, "cb": 0,
             "rb": 0, "wr": 0, "di": 0, "dc": 0,
-            "vid": int(obj.get("vpu_id") or 0), "vst": 0, "virq": 0,
+            "vid": int(obj.get("vpu_id") or 0),
+            "vst": int(obj.get("vpu_status") or 0), "virq": 0,
             "vcyc": 0, "vin": 0, "vout": 0, "vjobs": 0, "verr": 0,
-            "did": 0, "dgs": 0, "dirq": 0, "ds0": 0, "ds1": 0,
+            "did": int(obj.get("dma_id") or 0),
+            "dgs": int(obj.get("dma_gstatus") or 0), "dirq": 0, "ds0": 0, "ds1": 0,
             "dl0": 0, "dl1": 0, "dd0": 0, "dd1": 0, "dc0": 0, "dc1": 0,
             "f0": 0, "f1": 0, "thr1": 0, "pll": 0, "iopll": 0,
         }
