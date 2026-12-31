@@ -1,5 +1,5 @@
 [Unit]
-Description=HiEQ board telemetry uploader (hieq, NPU/MB status via setuid helper)
+Description=HiEQ board telemetry uploader (hieq, NPU2/VPU1/HDMA status via setuid helper)
 After=network-online.target
 Wants=network-online.target
 

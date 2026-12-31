@@ -1,5 +1,5 @@
 [Unit]
-Description=HiEQ edge traffic-risk monitor (hieq; NPU array + MicroBlaze -> TF card log)
+Description=HiEQ edge traffic-risk monitor (hieq; NPU array, legacy hardware -> TF card log)
 After=local-fs.target network-online.target
 Wants=network-online.target
 ConditionPathExists=/home/hieq/hieq-edge/hieq-edge-watch.py

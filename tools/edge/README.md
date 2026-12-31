@@ -1,7 +1,10 @@
-# HiEQ 边缘流量/风险异常监测（NPU 阵列 + MicroBlaze）
+# HiEQ 边缘流量/风险异常监测（Legacy V4.3：NPU 阵列 + MicroBlaze）
+
+> 当前 P2 硬件为 NPU2（32×64）+ VPU1 + HDMA，已无 MicroBlaze；此目录为旧版 V4.3
+> 实验资产，服务保持 disabled，不参与当前遥测/PerfMon。
 
 板端把这块 XC7Z100 当作轻量边缘推理节点：主动出站拉取网站每分钟流量摘要，
-在 PL 的 64×48 INT8 GEMM 阵列上运行一个小 MLP，由 MicroBlaze v4 固件通过
+在旧版 PL 的 64×48 INT8 GEMM 阵列上运行一个小 MLP，由 MicroBlaze v4 固件通过
 mailbox 调度，结果只在 TF 卡上低频落盘。**不发告警、不改网站/防火墙行为、不保存原始 IP/UA/路径。**
 
 ## 数据流

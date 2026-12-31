@@ -69,7 +69,7 @@
 - **SSH 终端（`#/ssh`，兼容旧 `#/serial`）**：浏览器 → WebSocket → 本机桥 → SSH → 开发板 PTY；默认 `root@192.168.31.132:22`，页面可改地址 / 端口 / 用户 / 密码；本地打包 **xterm.js 5.5.0** ＋ WebGL 渲染器（`vendor/xterm/`，MIT）真彩显示；离开页面自动断开，不自动对时。终端支持自定义背景图片（本机选择，存浏览器 IndexedDB；缩放方式可选保持比例裁剪填满 / 保持比例完整显示 / 原始大小居中 / 平铺，另有独立的不透明度、模糊和水平/垂直位置滑杆；有背景图时自动切到 DOM 渲染保证文字不透明清晰）和配色方案（共 15 套：经典暗色 / 黑白反色 / Solarized 暗色与亮色 / Dracula / Nord / One Dark / Gruvbox 暗色与亮色 / Monokai / Tokyo Night / Catppuccin Mocha 与 Latte / GitHub Dark 与 Light，包含前景色与 16 色 ANSI 调色板；选项菜单使用站内同款 LiquidGlass WebGL 液态玻璃折射效果，而不是普通高斯模糊毛玻璃）。
 - **TF 卡文件传输（`#/tf`）**：选择或拖拽电脑文件 → 本机桥流式 POST → SSH/SFTP 写入板子 `/mnt/tf`；支持多文件串行队列、进度/速度、取消、子目录（如 `uploads`）、自动重命名或覆盖同名文件；界面实时显示 TF 卡挂载状态、容量和文件列表。FAT32 单文件上限 4 GB。
 - **NPU 监测（`#/perfmon`）**：页面已更名为 **平台监测**，分两部分：
-  - **平台实时遥测（公网）**：从 Cloudflare D1 `/api/telemetry` 读取板端定时上报的 NPU / MicroBlaze / CPU / 内存 / 温度 / 运行时间，并绘制最近 20 分钟历史曲线；无需本机桥也能看
+  - **平台实时遥测（公网）**：从 Cloudflare D1 `/api/telemetry` 读取板端定时上报的 NPU2 / VPU1 / HDMA / CPU / 内存 / 温度 / 运行时间，并绘制最近 20 分钟历史曲线；无需本机桥也能看
   - **本机 SSH 实时监测**：通过本机 SSH 桥投放 `npu_perf.py --stream` 获取 0.5s 级实时数据和 60 秒曲线
   - 板端上报脚本在 `tools/telemetry/`，配置说明见 `DEPLOY.md` 的 D1 章节
 - **站点流量统计**：整体流量用 Cloudflare Web Analytics；页脚「总访问 / 近 15 分钟访客」由 Pages Function `/api/stats` + D1 计数（不再依赖已失效的 CountAPI）

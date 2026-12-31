@@ -16,13 +16,15 @@ import urllib.error
 import urllib.request
 
 FIELDS = [
-    'hw', 'leg',
-    'pl', 'nu', 'to', 'st', 'ws', 'kst', 'stall', 'run', 'op', 'cyc', 'mac', 'wc',
-    'mo', 'mf', 'mu', 'mh', 'mst', 'mprog', 'mhead', 'mtail', 'mack', 'mlast',
-    'mjobs', 'mbcy', 'mtcy',
+    'hw', 'leg', 'nid',
+    'pl', 'nu', 'to', 'st', 'ws', 'irq', 'err', 'jobs',
+    'cyc', 'feed', 'ab', 'wb', 'cb', 'rb', 'wr', 'di', 'dc',
     'f0', 'f1', 'thr1', 'pll', 'iopll',
     'cpu', 'cpuf', 'mem', 'memu', 'memt', 'temp', 'up',
-    'vint', 'vaux', 'vbram', 'l1', 'l5', 'l15'
+    'vint', 'vaux', 'vbram', 'l1', 'l5', 'l15',
+    'vid', 'vst', 'virq', 'vcyc', 'vin', 'vout', 'vjobs', 'verr', 'von',
+    'did', 'dgs', 'dirq', 'ds0', 'ds1', 'dl0', 'dl1',
+    'dd0', 'dd1', 'dc0', 'dc1', 'dsp0', 'dsp1', 'don'
 ]
 URL = os.environ.get('TELEMETRY_URL', 'https://hieq-home404.pages.dev/api/telemetry').strip()
 TOKEN = os.environ.get('TELEMETRY_TOKEN', '').strip()

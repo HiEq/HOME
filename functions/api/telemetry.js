@@ -12,15 +12,17 @@
    只保存白名单里的数值字段，不保存 IP、主机名、SSH 凭据等隐私信息。
    ============================================================ */
 const CORS_GET = { 'Access-Control-Allow-Origin': '*' };
-/* 设备遥测白名单：包含完整 NPU/MB 硬件状态（计数器、队列、ACK、busy/total 等）。 */
+/* 设备遥测白名单：P2 硬件状态（NPU2 / VPU1 / HDMA / PS / XADC）。 */
 const NUM_FIELDS = [
-  'hw', 'leg',
-  'pl', 'nu', 'to', 'st', 'ws', 'kst', 'stall', 'run', 'op', 'cyc', 'mac', 'wc',
-  'mo', 'mf', 'mu', 'mh', 'mst', 'mprog', 'mhead', 'mtail', 'mack', 'mlast',
-  'mjobs', 'mbcy', 'mtcy',
+  'hw', 'leg', 'nid',
+  'pl', 'nu', 'to', 'st', 'ws', 'irq', 'err', 'jobs',
+  'cyc', 'feed', 'ab', 'wb', 'cb', 'rb', 'wr', 'di', 'dc',
   'f0', 'f1', 'thr1', 'pll', 'iopll',
   'cpu', 'cpuf', 'mem', 'memu', 'memt', 'temp', 'up',
-  'vint', 'vaux', 'vbram', 'l1', 'l5', 'l15'
+  'vint', 'vaux', 'vbram', 'l1', 'l5', 'l15',
+  'vid', 'vst', 'virq', 'vcyc', 'vin', 'vout', 'vjobs', 'verr', 'von',
+  'did', 'dgs', 'dirq', 'ds0', 'ds1', 'dl0', 'dl1',
+  'dd0', 'dd1', 'dc0', 'dc1', 'dsp0', 'dsp1', 'don'
 ];
 const enc = new TextEncoder();
 

@@ -1,16 +1,19 @@
 #!/usr/bin/env python3
-# npu_perf.py -- PS Linux telemetry for the V4.3 NPU, MicroBlaze, CPU and XADC.
+# npu_perf.py -- PS Linux telemetry for the P2 NPU2 (32x64 INT8), VPU1,
+# HDMA (AXI DMA), CPU and XADC.
 #   --stream : emit one JSON line per sample, prefixed "@PM " (website PerfMon)
 #   default  : compact text table, refreshed every interval
 # Runs as hieq: /dev/mem is accessed through the setuid helper
 # /usr/local/bin/hieq_edge_infer --status when direct /dev/mem is not readable.
 import os, mmap, struct, time, json, sys, subprocess
 
-NPU_BASE = 0x43C00000
-MBX_BASE = 0x43C10000
+NPU_BASE = 0x43C20000
+DMA_BASE = 0x43C30000          # HDMA CSR (VPU1 CSRs are NPU_BASE + 0x800)
 SLCR_BASE = 0xF8000000
 XADC_BASE = 0xF8007000
 HWSTAT = os.environ.get("HIEQ_HWSTAT", "/usr/local/bin/hieq_edge_infer")
+NPU_HZ = 200.0e6               # fixed PL clock for NPU/VPU/DMA
+DMA_HZ = 200.0e6
 
 interval = 0.5
 if "--interval" in sys.argv:
@@ -35,7 +38,7 @@ def mp(base):
     except Exception:
         return None
 npu = mp(NPU_BASE)
-mbx = mp(MBX_BASE)
+dma = mp(DMA_BASE)
 slcr = mp(SLCR_BASE)
 xadc = mp(XADC_BASE)
 helper_ok = [False]
@@ -51,12 +54,6 @@ def w(m, off, v):
         struct.pack_into("<I", m, off, v & 0xFFFFFFFF)
     except Exception:
         pass
-
-def r64(m, lo, hi):
-    while True:
-        h0 = r(m, hi); l = r(m, lo); h1 = r(m, hi)
-        if h0 == h1:
-            return (h0 << 32) | l
 
 def hwstat():
     try:
@@ -193,71 +190,76 @@ def uptime():
         return 0.0
 
 def snap():
-    if fd is not None and npu is not None and mbx is not None:
-        cyc = r(npu, 0x140); mac = r(npu, 0x144)
-        leg = (cyc == 0xDEADBEEF or mac == 0xDEADBEEF)
-        if leg:
-            cyc = r(npu, 0x028); mac = r(npu, 0x024); op = r64(npu, 0x01C, 0x020)
-        else:
-            op = r64(npu, 0x148, 0x14C)
+    """Current P2 hardware snapshot: NPU2, VPU1 (NPU+0x800), HDMA."""
+    if fd is not None and npu is not None and dma is not None:
         return {
-            "leg": leg, "cyc": cyc, "mac": mac, "op": op, "st": r(npu, 0x008),
-            "kst": r(npu, 0x014), "stall": r(npu, 0x018),
-            "run": r(npu, 0x034), "wc": r(npu, 0x064),
-            "hb": r(mbx, 0x08), "ack": r(mbx, 0x04), "tel": r(mbx, 0x0C),
-            "prog": r(mbx, 0x10), "last": r(mbx, 0x14), "magic": r(mbx, 0x18),
-            "npuid": r(mbx, 0x1C), "head": r(mbx, 0x20), "tail": r(mbx, 0x24),
-            "mst": r(mbx, 0x28), "busy": r(mbx, 0x2C), "total": r(mbx, 0x30),
-            "jobs": r(mbx, 0x34),
+            "npu_ok": True,
+            "nid": r(npu, 0x000), "st": r(npu, 0x00C),
+            "irq": r(npu, 0x010), "err": r(npu, 0x018),
+            "jobs": r(npu, 0x028), "cyc": r(npu, 0x030),
+            "feed": r(npu, 0x034),
+            "ab": r(npu, 0x038), "wb": r(npu, 0x03C), "cb": r(npu, 0x040),
+            "rb": r(npu, 0x044), "wr": r(npu, 0x048),
+            "di": r(npu, 0x054), "dc": r(npu, 0x058),
+            "vid": r(npu, 0x800), "vst": r(npu, 0x808),
+            "virq": r(npu, 0x80C), "vcyc": r(npu, 0x830),
+            "vin": r(npu, 0x834), "vout": r(npu, 0x838),
+            "vjobs": r(npu, 0x83C), "verr": r(npu, 0x840),
+            "did": r(dma, 0x000), "dgs": r(dma, 0x00C),
+            "dirq": r(dma, 0x010),
+            "ds0": r(dma, 0x024), "ds1": r(dma, 0x044),
+            "dl0": r(dma, 0x030), "dl1": r(dma, 0x050),
+            "dd0": r(dma, 0x034), "dd1": r(dma, 0x054),
+            "dc0": r(dma, 0x038), "dc1": r(dma, 0x058),
             "f0": r(slcr, 0x170) if slcr else 0,
             "f1": r(slcr, 0x180) if slcr else 0,
             "thr1": r(slcr, 0x188) if slcr else 0,
             "pll": r(slcr, 0x10C) if slcr else 0,
             "iopll": r(slcr, 0x108) if slcr else 0,
         }
-    h = hwstat()
-    if not h:
+    # Non-root fallback: ask the setuid helper for the P2 identity/status.
+    obj = hwstat()
+    if obj:
         return {
-            "leg": False, "cyc": 0, "mac": 0, "op": 0, "st": 0,
-            "kst": 0, "stall": 0, "run": 0, "wc": 0,
-            "hb": 0, "ack": 0, "tel": 0, "prog": 0, "last": 0, "magic": 0,
-            "npuid": 0, "head": 0, "tail": 0, "mst": 0, "busy": 0, "total": 0,
-            "jobs": 0, "f0": 0, "f1": 0, "thr1": 0, "pll": 0, "iopll": 0,
+            "npu_ok": True, "nid": int(obj.get("npu_id") or 0),
+            "st": int(obj.get("status") or 0), "irq": 0,
+            "err": int(obj.get("err") or 0), "jobs": 0,
+            "cyc": 0, "feed": 0, "ab": 0, "wb": 0, "cb": 0,
+            "rb": 0, "wr": 0, "di": 0, "dc": 0,
+            "vid": int(obj.get("vpu_id") or 0), "vst": 0, "virq": 0,
+            "vcyc": 0, "vin": 0, "vout": 0, "vjobs": 0, "verr": 0,
+            "did": 0, "dgs": 0, "dirq": 0, "ds0": 0, "ds1": 0,
+            "dl0": 0, "dl1": 0, "dd0": 0, "dd1": 0, "dc0": 0, "dc1": 0,
+            "f0": 0, "f1": 0, "thr1": 0, "pll": 0, "iopll": 0,
         }
-    n = h.get("npu") or {}
-    m = h.get("mb") or {}
-    s = h.get("slcr") or {}
-    cyc = int(n.get("perf_cycle") or 0)
-    mac = int(n.get("perf_mac") or 0)
-    leg = (cyc == 0xDEADBEEF or mac == 0xDEADBEEF)
-    if leg:
-        cyc = int(n.get("legacy_cyc") or 0)
-        mac = int(n.get("legacy_mac") or 0)
-        op = (int(n.get("legacy_op_hi") or 0) << 32) | int(n.get("legacy_op_lo") or 0)
-    else:
-        op = (int(n.get("perf_op_hi") or 0) << 32) | int(n.get("perf_op_lo") or 0)
     return {
-        "leg": leg, "cyc": cyc, "mac": mac, "op": op,
-        "st": int(n.get("status") or 0), "kst": int(n.get("kstep") or 0),
-        "stall": int(n.get("stall") or 0), "run": int(n.get("run") or 0),
-        "wc": int(n.get("wc") or 0),
-        "hb": int(m.get("hb") or 0), "ack": int(m.get("ack") or 0),
-        "tel": int(m.get("tel") or 0), "prog": int(m.get("prog") or 0),
-        "last": int(m.get("last") or 0), "magic": int(m.get("magic") or 0),
-        "npuid": int(m.get("npuid") or 0), "head": int(m.get("head") or 0),
-        "tail": int(m.get("tail") or 0), "mst": int(m.get("status") or 0),
-        "busy": int(m.get("busy") or 0), "total": int(m.get("total") or 0),
-        "jobs": int(m.get("jobs") or 0),
-        "f0": int(s.get("f0") or 0), "f1": int(s.get("f1") or 0),
-        "thr1": int(s.get("thr1") or 0), "pll": int(s.get("pll") or 0),
-        "iopll": int(s.get("iopll") or 0),
+        "npu_ok": False, "nid": 0, "st": 0, "irq": 0, "err": 0, "jobs": 0,
+        "cyc": 0, "feed": 0, "ab": 0, "wb": 0, "cb": 0, "rb": 0, "wr": 0,
+        "di": 0, "dc": 0, "vid": 0, "vst": 0, "virq": 0, "vcyc": 0,
+        "vin": 0, "vout": 0, "vjobs": 0, "verr": 0,
+        "did": 0, "dgs": 0, "dirq": 0, "ds0": 0, "ds1": 0,
+        "dl0": 0, "dl1": 0, "dd0": 0, "dd1": 0, "dc0": 0, "dc1": 0,
+        "f0": 0, "f1": 0, "thr1": 0, "pll": 0, "iopll": 0,
     }
+
+def dma_speed_mbs(done, cyc):
+    if not cyc or cyc <= 0:
+        return 0.0
+    return (done * DMA_HZ / cyc) / 1e6
 
 prev = snap(); pt = time.monotonic(); prev_cpu = cpu_times()
 last_temp = last_vint = last_vaux = last_vbram = None
+busy_acc = 0.0; poll_tot = 0.0; tick_prev = time.monotonic()
 while True:
     time.sleep(0.05)
     now = time.monotonic()
+    tick_dt = max(0.0, now - tick_prev); tick_prev = now
+    if npu is not None:
+        # NPU stat_cycles resets on every batch start, so integrate the live
+        # busy flag at 20 Hz over the output interval for a real duty cycle.
+        poll_tot += tick_dt
+        if r(npu, 0x00C) & 1:
+            busy_acc += tick_dt
     if now - pt < interval:
         continue
     s = snap()
@@ -283,40 +285,27 @@ while True:
         if 'vbram' in vs: last_vbram = vs['vbram']
     la = loadavg(); up = uptime()
     dt = max(1e-6, now - pt)
-    dcyc = (s["cyc"] - prev["cyc"]) & 0xFFFFFFFF
-    dmac = (s["mac"] - prev["mac"]) & 0xFFFFFFFF
-    dop = (s["op"] - prev["op"]) & 0xFFFFFFFFFFFFFFFF
-    dh = (s["hb"] - prev["hb"]) & 0xFFFFFFFF
-    dbu = (s["busy"] - prev["busy"]) & 0xFFFFFFFF
-    dto = (s["total"] - prev["total"]) & 0xFFFFFFFF
-    if s.get("leg"):
-        # V4.2 legacy regs: 0x028 resets on every GEMM start, so freq/tops
-        # cannot be measured; use last-run MAC active / run wall cycles for
-        # a single-GEMM instantaneous utilization estimate.
-        freq = 0.0; tops = 0.0
-        run = s["run"]
-        nutil = min(100.0, 100.0 * s["mac"] / run) if run else 0.0
+    if s["npu_ok"] and poll_tot > 0:
+        nutil = min(100.0, 100.0 * busy_acc / poll_tot)
+        freq = NPU_HZ / 1e6
+        tops = (NPU_HZ * (nutil / 100.0)) * (32.0 * 64.0 * 2.0) / 1e12
     else:
-        freq = (dcyc / dt) / 1e6 if dcyc else 0.0
-        nutil = (100.0 * dmac / dcyc) if dcyc else 0.0
-        if nutil > 100.0: nutil = 100.0
-        tops = (2.0 * dop / dt) / 1e12
-    mbutil = (100.0 * dbu / dto) if dto else -1.0
-    if mbutil > 100.0: mbutil = 100.0
+        freq = NPU_HZ / 1e6 if s["npu_ok"] else 0.0
+        nutil = 0.0; tops = 0.0
+    busy_acc = 0.0; poll_tot = 0.0
+    v_online = (s["vid"] == 0x56505531)
+    d_online = (s["did"] == 0x48444D41)
     rec = {
-        "hw": 1 if (fd is not None or helper_ok[0]) else 0,
-        "leg": 1 if s.get("leg") else 0,
+        "hw": 1 if s["npu_ok"] else 0,
+        "leg": 0,
+        "nid": s["nid"],
         "pl": round(freq, 3), "nu": round(nutil, 3), "to": round(tops, 4),
         "st": s["st"], "ws": s["st"] & 1,
-        "kst": s["kst"], "stall": s["stall"], "run": s["run"],
-        "op": s["op"], "cyc": s["cyc"], "mac": s["mac"], "wc": s["wc"],
-        "mo": 1 if s["magic"] == 0x4D420003 else 0,
-        "mf": round(freq, 3),
-        "mu": round(mbutil, 3) if mbutil >= 0 else -1,
-        "mh": round(dh / dt, 1),
-        "mst": s["mst"], "mprog": s["prog"], "mhead": s["head"],
-        "mtail": s["tail"], "mack": s["ack"], "mlast": s["last"],
-        "mjobs": s["jobs"], "mbcy": s["busy"], "mtcy": s["total"],
+        "irq": s["irq"], "err": s["err"], "jobs": s["jobs"],
+        "cyc": s["cyc"], "feed": s["feed"],
+        "ab": s["ab"], "wb": s["wb"], "cb": s["cb"],
+        "rb": s["rb"], "wr": s["wr"],
+        "di": s["di"], "dc": s["dc"],
         "f0": s["f0"], "f1": s["f1"], "thr1": s["thr1"],
         "pll": s["pll"], "iopll": s["iopll"],
         "cpu": round(cpup, 1), "cpuf": round(cpu_mhz(), 1),
@@ -328,15 +317,27 @@ while True:
         "vbram": round(last_vbram, 3) if last_vbram is not None else None,
         "l1": round(la[0], 2), "l5": round(la[1], 2), "l15": round(la[2], 2),
         "up": int(up),
+        "vid": s["vid"], "vst": s["vst"], "virq": s["virq"],
+        "vcyc": s["vcyc"], "vin": s["vin"], "vout": s["vout"],
+        "vjobs": s["vjobs"], "verr": s["verr"], "von": 1 if v_online else 0,
+        "did": s["did"], "dgs": s["dgs"], "dirq": s["dirq"],
+        "ds0": s["ds0"], "ds1": s["ds1"],
+        "dl0": s["dl0"], "dl1": s["dl1"],
+        "dd0": s["dd0"], "dd1": s["dd1"],
+        "dc0": s["dc0"], "dc1": s["dc1"],
+        "dsp0": round(dma_speed_mbs(s["dd0"], s["dc0"]), 1),
+        "dsp1": round(dma_speed_mbs(s["dd1"], s["dc1"]), 1),
+        "don": 1 if d_online else 0,
     }
     if stream:
         print("@PM " + json.dumps(rec, separators=(",", ":")), flush=True)
     else:
-        print("NPU %6.2f MHz util %5.1f%% %7.3f TOPS | MB %s util %s hb %5.1f/s | CPU %4.1f%% %4.0fMHz MEM %4.1f%% TEMP %sC | %s" % (
-            freq, nutil, tops,
-            "on" if rec["mo"] else "off",
-            ("%5.1f%%" % mbutil) if mbutil >= 0 else "  n/a",
-            dh / dt, cpup, cpu_mhz(), memp,
+        print("NPU %5.1f%% @ %5.0fMHz %6.3f TOPS | VPU %s jobs %d | DMA %s H2D %5.1f D2H %5.1f MB/s | CPU %4.1f%% %4.0fMHz MEM %4.1f%% TEMP %sC | %s" % (
+            nutil, freq, tops,
+            ("on" if v_online else "off"), s["vjobs"],
+            ("on" if d_online else "off"),
+            rec["dsp0"], rec["dsp1"],
+            cpup, cpu_mhz(), memp,
             ("%.1f" % last_temp) if last_temp is not None else " -- ",
             time.strftime("%H:%M:%S")), flush=True)
     prev = s; pt = now
