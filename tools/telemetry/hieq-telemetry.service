@@ -1,12 +1,12 @@
 [Unit]
-Description=HiEQ board telemetry uploader (hieq, NPU2/VPU1/HDMA status via setuid helper)
+Description=HiEQ board telemetry uploader (P2 NPU2/VPU1/HDMA full register telemetry)
 After=network-online.target
 Wants=network-online.target
 
 [Service]
 Type=simple
-User=hieq
-Group=hieq
+User=root
+Group=root
 WorkingDirectory=/home/hieq/hieq-telemetry
 EnvironmentFile=-/home/hieq/hieq-telemetry.env
 ExecStart=/usr/bin/python3 -u /home/hieq/hieq-telemetry/agent.py
